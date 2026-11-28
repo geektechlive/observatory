@@ -5,6 +5,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { gotoPreview } from './openingPayload'
 import { offlineSun } from './swpc'
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -31,7 +32,7 @@ test('the default /orrery/ keeps the classic lines', async ({ page }) => {
 test('/?next=1 draws the A1 lines, compiles cleanly, and settles', async ({ page }) => {
   const errors = watchErrors(page)
   await offlineSun(page)
-  await page.goto('/?next=1')
+  await gotoPreview(page)
   await expect(canvas(page)).toHaveAttribute('data-orrery-lines', 'a1', { timeout: 60_000 })
   // The preview drifts at home (#279); a key press pauses it, and then the loop settles.
   await page.keyboard.press('Shift')
@@ -44,7 +45,7 @@ test('choosing a planet in the preview brightens its line once, then the loop st
 }) => {
   const errors = watchErrors(page)
   await offlineSun(page)
-  await page.goto('/?next=1')
+  await gotoPreview(page)
   await expect(canvas(page)).toHaveAttribute('data-orrery-lines', 'a1', { timeout: 60_000 })
   await page.keyboard.press('Shift')
   await expect(canvas(page)).toHaveAttribute('data-orrery-animating', 'false', { timeout: 60_000 })

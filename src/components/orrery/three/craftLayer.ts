@@ -300,6 +300,7 @@ export class CraftLayer {
       this.placeStalk(entry)
     }
     this.updateSplit(jd)
+    if (this.trails.length > 0) this.updateTrails(jd)
   }
 
   /**
@@ -548,8 +549,59 @@ export class CraftLayer {
     this.trajectory = null
   }
 
+  /** The opening's trails (#280): craft paths drawn out behind the craft as the clock runs. */
+  private trails: { path: NeonPath; jds: number[]; drawn: number }[] = []
+
+  /**
+   * Draw the past of these craft's paths as trails (the redesign's opening sweep, #280), or
+   * none. A1 lines only: the preview is the only caller. Each reveals as the sim date passes
+   * its points (`place` moves the head), the same path the chosen craft's trajectory draws.
+   */
+  setTrails(keys: readonly string[]): void {
+    for (const t of this.trails) {
+      this.paths.remove(t.path.object)
+      t.path.dispose()
+    }
+    this.trails = []
+    const kit = this.neonKit
+    if (!kit) return
+    for (const key of keys) {
+      const entry = this.entries.get(key)
+      const points = entry ? trajectoryPoints(entry.track) : []
+      if (points.length < 2) continue
+      const path = kit.create('trail', {
+        color: new Color(ISS_HEX),
+        opacity: TRAJECTORY_PAST_OPACITY,
+        capacity: points.length,
+      })
+      path.setPoints(this.flatPoints(points))
+      path.setDrawCount(0)
+      path.object.name = `opening-trail-${key}`
+      this.paths.add(path.object)
+      this.trails.push({ path, jds: points.map((p) => p.jd), drawn: 0 })
+    }
+  }
+
+  /** The opening's trails now, "drawn trails:points drawn" (the e2e hook `data-orrery-trails`). */
+  trailStats(): string {
+    let drawn = 0
+    for (const t of this.trails) drawn += t.drawn
+    return `${String(this.trails.length)}:${String(drawn)}`
+  }
+
+  private updateTrails(jd: number): void {
+    for (const t of this.trails) {
+      let k = 0
+      while (k < t.jds.length && (t.jds[k] ?? Infinity) <= jd) k += 1
+      t.drawn = k
+      t.path.setDrawCount(k)
+      t.path.setHead(t.jds.length > 1 ? Math.max(0, k - 1) / (t.jds.length - 1) : 0)
+    }
+  }
+
   dispose(): void {
     this.disposeTrajectory()
+    this.setTrails([])
     for (const e of this.entries.values()) {
       for (const line of [e.stalk.north, e.stalk.south, e.stalk.tick]) line.geometry.dispose()
     }

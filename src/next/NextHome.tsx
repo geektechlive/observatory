@@ -1,23 +1,47 @@
 import './look-a.css'
 
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
-import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
+import type { OrreryStage } from '@/components/orrery/OrreryPage'
+import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { loadOrreryPage } from '@/lib/orreryPrefetch'
 import { readLocation, subscribeLocation } from '@/lib/viewRoute'
 
 import styles from './NextHome.module.css'
+import { OpeningLayer } from './opening/OpeningLayer'
+import { ReportingBoundary } from './opening/ReportingBoundary'
+import { useOpening } from './opening/useOpening'
 
 // The same loader as App.tsx and the early prefetch (#168): one request for the chunk.
 const OrreryPage = lazy(() => loadOrreryPage().then((m) => ({ default: m.OrreryPage })))
+
+const LOADING_STAGE: OrreryStage = { mode: 'loading', renderer: null, craft: 'pending' }
 
 /**
  * The redesign's home (#274, ADR 0040), shown at `/` only behind the preview switch
  * (`?next=1`, #276). For now it is the orrery on the whole page with a Preview badge; the
  * build units (#277 to #291) grow it into the new site, and the flip (#292) makes it the
  * default.
+ *
+ * It opens with a poster over the load, then the Voyager 1977-to-now sweep (#280): the poster is
+ * drawn here, in the preview's lazy chunk, because the shell is shared with default visitors.
  */
 export function NextHome() {
+  const [stage, setStage] = useState<OrreryStage>(LOADING_STAGE)
+  // The orrery's code failed to load, or its page threw while rendering: the poster must go.
+  const [loadFailed, setLoadFailed] = useState(false)
+  const reducedMotion = useReducedMotion()
+  const hud = useRef<HTMLDivElement>(null)
+  const live = useRef<HTMLParagraphElement>(null)
+  const opening = useOpening({ hud, live, stage, reducedMotion, loadFailed })
+
+  // The orrery's code failing to load must not leave the poster up over the error.
+  useEffect(() => {
+    loadOrreryPage().catch(() => {
+      setLoadFailed(true)
+    })
+  }, [])
+
   // The preview has no view router yet (#289). When something in it moves the address off
   // home (the orrery's Sky view link calls `navigate`, or Back), load that address in full
   // so the default site draws it, rather than leaving the orrery under a `/sky/` address.
@@ -30,17 +54,34 @@ export function NextHome() {
   )
 
   return (
-    <main id="main-content" className={styles.home ?? ''} data-preview-home="">
+    <main
+      id="main-content"
+      className={styles.home ?? ''}
+      data-preview-home=""
+      data-sweep={opening.sweep}
+    >
       <h1 className="visually-hidden">Observatory (preview of the new site)</h1>
       <p className={styles.badge ?? ''}>
         <span>Preview</span>
         <a href="/?next=0">Leave preview</a>
       </p>
-      <ErrorBoundary label="Orrery">
+      <ReportingBoundary
+        label="Orrery"
+        onError={() => {
+          setLoadFailed(true)
+        }}
+      >
         <Suspense fallback={null}>
-          <OrreryPage lineStyle="a1" flightStyle="ship" drift />
+          <OrreryPage
+            lineStyle="a1"
+            flightStyle="ship"
+            drift
+            opening={opening.sweep === 'running'}
+            onStage={setStage}
+          />
         </Suspense>
-      </ErrorBoundary>
+      </ReportingBoundary>
+      <OpeningLayer opening={opening} hud={hud} live={live} />
     </main>
   )
 }

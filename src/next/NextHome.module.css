@@ -33,3 +33,8 @@
 .badge a:focus-visible {
   color: var(--next-ink);
 }
+
+/* The sweep (#280) runs over a clear stage: the badge waits until it ends. */
+.home[data-sweep='running'] .badge {
+  visibility: hidden;
+}

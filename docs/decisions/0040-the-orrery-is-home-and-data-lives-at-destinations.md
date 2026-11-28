@@ -93,3 +93,10 @@ The owner approved the combined journey (2026-11-26) and the build plan (2026-11
 ## Addendum 2026-11-28: fonts for numbers (owner decision)
 
 Big Shoulders has no `tnum` feature (proportional digits, checked with fontTools 2026-11-27). The line "Big Shoulders for headlines and numbers" above now reads: Big Shoulders for headlines, names and numbers that stay put; numbers that change live and table columns use Archivo with `font-variant-numeric: tabular-nums`. Approved by the owner 2026-11-28. The build spec's type section records it.
+
+## Addendum 2026-11-28: the opening, and where the poster is drawn (#280)
+
+The opening (a poster, then the Voyager 1977-to-now sweep) landed behind `?next=1`. Two decisions worth keeping here:
+
+- **The poster is drawn by `NextHome` for now, not by the shell.** The shell is shared with default visitors, the CSP forbids inline script, so the shell cannot read the flag, and anything it did to show or hide a poster would reach default visitors or grow the entry. Cost: the poster appears after the entry and the preview chunk load, not before any script runs. The shell version, for the flip, is planned in the spec README ("The opening as built"). The default first load is unchanged (entry gzip 165,704 to 165,701 bytes, the lazy chunks' hashed names).
+- **The sweep plays on every visit, with a visible Skip button for everyone** (owner, 2026-11-27, superseding the issue's repeat-visit shortcut). It runs on a clock handed to the renderer for its duration, not on a loop of its own, so `schedule()` stays the only frame request (#91).

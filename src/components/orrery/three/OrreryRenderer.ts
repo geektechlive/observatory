@@ -312,6 +312,17 @@ export interface ClockReader {
   motion: () => { playing: boolean; rate: number }
 }
 
+/**
+ * The redesign's opening sweep (#280, preview only), driven from outside the renderer chunk:
+ * it owns the sim time and the camera for as long as it runs (`startOpening`).
+ */
+export interface OpeningDriver {
+  /** The sim time to draw this frame, epoch ms. */
+  simTime: () => number
+  /** Once a frame before the bodies are placed. False: it is over, and the clock is back on now. */
+  frame: () => boolean
+}
+
 export interface OrreryRendererOptions {
   width: number
   height: number
@@ -441,7 +452,10 @@ export class OrreryRenderer {
   /** The visitor's setting; it can change while the page is open (setReducedMotion). */
   private reducedMotion: boolean
   private readonly onContextLost: () => void
-  private readonly clock: ClockReader
+  /** What the frame reads: the page's clock, or the opening's while it runs (startOpening). */
+  private clock: ClockReader
+  private readonly liveClock: ClockReader
+  private opening: OpeningDriver | null = null
   private readonly scratch = new Vector3()
   /**
    * Whether the camera follows the focus (#259). A pan lets go: the focus stays chosen and
@@ -520,6 +534,7 @@ export class OrreryRenderer {
     this.reducedMotion = options.reducedMotion
     this.onContextLost = options.onContextLost
     this.clock = options.clock
+    this.liveClock = options.clock
     // A pass or a group arriving asks for a frame.
     this.sats = new SatLayer(() => {
       this.markDirty()
@@ -1935,6 +1950,13 @@ export class OrreryRenderer {
     this.focusBody = null
     this.models.show(null, null)
     this.canvas.dataset['orreryFocus'] = preset
+    this.fitJd = this.lastJd
+    const view = this.sunPresetView(preset)
+    this.flyTo(view.position, view.target, instant, true)
+  }
+
+  /** A Sun-centred preset's framing for the craft and stage as they are now. */
+  private sunPresetView(preset: Exclude<FocusPreset, 'earth' | 'orbit'>) {
     const points =
       preset === 'heliosphere'
         ? this.craft
@@ -1942,12 +1964,74 @@ export class OrreryRenderer {
             .filter((c) => c.group === 'deep-space')
             .map((c) => c.mesh.position.clone())
         : []
-    this.fitJd = this.lastJd
-    const view = frameView(preset, this.width / Math.max(1, this.height), this.sceneRadius, {
+    return frameView(preset, this.width / Math.max(1, this.height), this.sceneRadius, {
       points,
       ...this.presetReserves(),
     })
-    this.flyTo(view.position, view.target, instant, true)
+  }
+
+  /** A Sun-centred preset's camera as plain numbers: the opening's start and end views (#280). */
+  viewFor(preset: 'outer' | 'heliosphere'): {
+    position: [number, number, number]
+    target: [number, number, number]
+  } {
+    const { position: p, target: t } = this.sunPresetView(preset)
+    return { position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] }
+  }
+
+  /**
+   * Hand the clock and the camera to the opening sweep (#280). The camera is nowhere in
+   * particular until `openingPose` places it, so no preset, focus or flight is in force.
+   */
+  startOpening(driver: OpeningDriver): void {
+    this.endFly(true)
+    this.flight = null
+    this.focusBody = null
+    this.preset = null
+    this.canvas.dataset['orreryFocus'] = ''
+    this.models.show(null, null)
+    this.opening = driver
+    this.clock = { simTime: driver.simTime, motion: this.liveClock.motion }
+    this.markDirty()
+  }
+
+  openingPose(position: readonly number[], target: readonly number[]): void {
+    this.camera.position.set(position[0] ?? 0, position[1] ?? 0, position[2] ?? 0)
+    this.controls.target.set(target[0] ?? 0, target[1] ?? 0, target[2] ?? 0)
+    this.reportTrails()
+  }
+
+  /** `data-orrery-trails`: the opening's trails and how many points they draw (e2e). */
+  private reportTrails(): void {
+    const stats = this.craft.trailStats()
+    if (this.canvas.dataset['orreryTrails'] !== stats) this.canvas.dataset['orreryTrails'] = stats
+  }
+
+  /** Craft whose paths draw out as trails while the sweep runs (A1 only), or none. */
+  setOpeningTrails(keys: readonly string[]): void {
+    this.craft.setTrails(keys)
+    this.reportTrails()
+    this.markDirty()
+  }
+
+  /**
+   * The sweep is over (it finished, or was skipped): the clock is the page's again, the trails
+   * go, and the camera takes the home view as an arrival, which frees the drift.
+   */
+  endOpening(driver: OpeningDriver): void {
+    if (this.opening !== driver) return
+    this.opening = null
+    this.clock = this.liveClock
+    this.craft.setTrails([])
+    this.reportTrails()
+    if (!this.disposed) {
+      // The bodies are still where the sweep date put them: place them at now before the home
+      // view is framed round the craft (the heliosphere frame holds the deep-space craft).
+      this.updateBodies(true)
+      this.applyPreset(DEFAULT_PRESET, true)
+      this.drift.arrive(performance.now())
+    }
+    this.markDirty()
   }
 
   /**
@@ -2658,6 +2742,12 @@ export class OrreryRenderer {
   private readonly frame = (now: number) => {
     this.frameId = 0
     if (!this.attached || this.disposed) return
+    // The opening sweep (#280) sets the sim time and the camera for each frame it runs.
+    const opening = this.opening
+    if (opening) {
+      if (opening.frame()) this.dirty = true
+      else this.endOpening(opening)
+    }
     const clock = this.clock.motion()
     const moving = clock.playing && clock.rate > 1
     const flying = this.flight !== null
@@ -2750,7 +2840,14 @@ export class OrreryRenderer {
     // The drift is the one thing that keeps it running at rest, and only while stepDrift
     // finds it wanted (not held, hidden, reduced, flying or off): `drifting` is that answer.
     const animating =
-      moving || flying || damping || this.dirty || flyMoving || this.lineEasing || this.drifting
+      moving ||
+      flying ||
+      damping ||
+      this.dirty ||
+      flyMoving ||
+      this.lineEasing ||
+      this.drifting ||
+      this.opening !== null
     this.canvas.dataset['orreryAnimating'] = String(animating)
     const drifting = String(this.drifting)
     if (this.canvas.dataset['orreryDrifting'] !== drifting) {

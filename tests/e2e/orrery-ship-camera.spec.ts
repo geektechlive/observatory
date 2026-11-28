@@ -7,6 +7,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { moonPayload } from './moonPayload'
 import { mockApproach, serveNeo } from './neoPayload'
+import { gotoPreview } from './openingPayload'
 import { offlineSun } from './swpc'
 
 /** A close approach, as the near-focus framing spec makes one. */
@@ -50,7 +51,7 @@ test('/?next=1 is the ship style and drifts at home at about 1.2 degrees a secon
   page,
 }) => {
   await offlineSun(page)
-  await page.goto('/?next=1')
+  await gotoPreview(page)
   await expect(canvas(page)).toHaveAttribute('data-orrery-flight-style', 'ship', {
     timeout: 60_000,
   })
@@ -64,7 +65,7 @@ test('/?next=1 is the ship style and drifts at home at about 1.2 degrees a secon
 
 test('a key press pauses the home drift and lets the loop stop', async ({ page }) => {
   await offlineSun(page)
-  await page.goto('/?next=1')
+  await gotoPreview(page)
   await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'true', { timeout: 60_000 })
   await page.keyboard.press('Shift')
   await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'false', { timeout: 5000 })
@@ -78,7 +79,7 @@ test('a hidden page stops requesting frames for the drift, and a visible one res
   page,
 }) => {
   await offlineSun(page)
-  await page.goto('/?next=1')
+  await gotoPreview(page)
   await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'true', { timeout: 60_000 })
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
@@ -97,7 +98,7 @@ test('picking Saturn flies in, then orbits slowly, and a key press pauses the or
   page,
 }) => {
   await offlineSun(page)
-  await page.goto('/?next=1')
+  await gotoPreview(page)
   await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'true', { timeout: 60_000 })
   // A drifting label never holds still for the click's stability wait: pause it first, as a
   // visitor reaching for it would (any input pauses the drift).
@@ -119,7 +120,7 @@ test('turning reduce motion on while the preview is open stops the drift at once
   page,
 }) => {
   await offlineSun(page)
-  await page.goto('/?next=1')
+  await gotoPreview(page)
   await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'true', { timeout: 60_000 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'false', { timeout: 5000 })
@@ -143,7 +144,7 @@ test('the inspector closing during an arrival orbit does not turn the camera bac
       body: JSON.stringify(payload),
     }),
   )
-  await page.goto('/?next=1')
+  await gotoPreview(page, { craft: false })
   await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'true', { timeout: 60_000 })
   await page.keyboard.press('Shift')
   await page.getByRole('combobox', { name: 'Find a body' }).fill('2026 TZ9')
@@ -172,7 +173,7 @@ test.describe('reduced motion', () => {
 
   test('cuts everything: no drift at all, and the loop stops', async ({ page }) => {
     await offlineSun(page)
-    await page.goto('/?next=1')
+    await gotoPreview(page)
     await expect(canvas(page)).toHaveAttribute('data-orrery-flight-style', 'ship', {
       timeout: 60_000,
     })

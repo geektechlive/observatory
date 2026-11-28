@@ -1149,3 +1149,10 @@
 .stage:focus {
   outline: none;
 }
+
+/* The redesign's opening sweep (#280) runs over a clear stage: the voice line, the control rail,
+   the guide button and its "New here?" chip, and the time bar (which reads the clock, not the
+   sweep) wait until it ends. */
+.page[data-opening] :is(.voiceStrip, .rail, .timeBar, .guideToggle, .guideChip) {
+  visibility: hidden;
+}

@@ -165,6 +165,23 @@ interface Look {
   drift?: boolean | undefined
 }
 
+/**
+ * What the page tells the redesign's opening (#280): whether the 3D view is up, is not coming
+ * (WebGL unavailable, or a context lost) and whether the craft data has arrived or failed. The
+ * renderer is the one the page drew with, for the sweep to drive.
+ */
+export interface OrreryStage {
+  mode: 'loading' | 'webgl' | 'unavailable'
+  renderer: OrreryRenderer | null
+  craft: 'pending' | 'ready' | 'failed'
+}
+
+interface OrreryPageProps extends Look {
+  /** The opening sweep is running (#280): the page's own chrome keeps out of its way. */
+  opening?: boolean | undefined
+  onStage?: ((stage: OrreryStage) => void) | undefined
+}
+
 /** The look the shared renderer was built with: its lines and flights are fixed at construction. */
 let sharedLook = ''
 
@@ -283,7 +300,13 @@ function craftStatusText(
  * spacecraft from JPL Horizons samples, a simulation clock, search, focus presets, scale
  * modes and an inspector. Lazy-loaded, so none of this is in the first load.
  */
-export function OrreryPage({ lineStyle, flightStyle, drift }: Look = {}) {
+export function OrreryPage({
+  lineStyle,
+  flightStyle,
+  drift,
+  opening,
+  onStage,
+}: OrreryPageProps = {}) {
   const root = useRef<HTMLDivElement>(null)
   // Renders so far, on the page root: the soak test checks camera drags cause none (#91).
   useEffect(() => {
@@ -676,6 +699,13 @@ export function OrreryPage({ lineStyle, flightStyle, drift }: Look = {}) {
   useEffect(() => {
     renderer?.setTracks(tracks)
   }, [renderer, tracks])
+
+  // Told after the tracks are set (effects run in order): the opening needs the craft in place.
+  const stageMode = failed || contextGone ? 'unavailable' : renderer ? 'webgl' : 'loading'
+  const stageCraft = bodies.data ? 'ready' : bodies.isPending ? 'pending' : 'failed'
+  useEffect(() => {
+    onStage?.({ mode: stageMode, renderer, craft: stageCraft })
+  }, [onStage, stageMode, renderer, stageCraft])
 
   useEffect(() => {
     renderer?.setMoons(moons)
@@ -1278,6 +1308,7 @@ export function OrreryPage({ lineStyle, flightStyle, drift }: Look = {}) {
       ref={root}
       className={styles.page ?? ''}
       data-orrery-page=""
+      data-opening={opening ? '' : undefined}
       data-detail={studioOpen ? 'open' : flyInOn ? 'fly-in' : undefined}
     >
       <div className={styles.voiceStrip ?? ''}>
