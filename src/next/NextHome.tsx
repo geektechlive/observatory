@@ -1,3 +1,5 @@
+import './look-a.css'
+
 import { lazy, Suspense, useEffect } from 'react'
 
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'

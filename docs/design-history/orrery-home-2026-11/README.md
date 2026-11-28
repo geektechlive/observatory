@@ -69,6 +69,36 @@ There is one dark look throughout. #277 turns these values into tokens, checks e
 
 Both faces are open-licence (OFL). #277 self-hosts Latin subsets in `public/fonts` with their licence files. The prototype's Archivo file was 90 kB, so it must be subset.
 
+### Tokens and fonts as built (#277)
+
+The tokens are in `src/next/look-a.css`, which only `NextHome.tsx` imports. They ship in the lazy preview chunk, so the default site's first load does not change, and no existing token was touched. Every name has a `--next-` prefix; the flip (#292) makes the file the site's tokens and drops the prefix. The file is listed in `design-lint.json`'s `exempt` like the other token sources. `tests/unit/look-a-tokens.test.ts` checks the values, the 4.5:1 contrast of every text pair, the 11 px floor, label tracking, the font files and their licences.
+
+| Token                                                            | Value                                                                                           |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `--next-field`                                                   | `#000`                                                                                          |
+| `--next-panel`                                                   | black at 78 percent (`rgb(0 0 0 / 0.78)`)                                                       |
+| `--next-rule-faint`, `--next-rule`, `--next-rule-strong`         | `#1f1f1f`, `#2a2a2a` (the panel's rule), `#3a3a3a`                                              |
+| `--next-ink`, `--next-ink-2`, `--next-ink-3`                     | `#f2f2f2`, `#bdbdbd`, `#9a9a9a`                                                                 |
+| `--next-spacecraft`, `--next-hazard`, `--next-live`              | aliases of `--signal` (cyan), `--mcrn` (red) and `--terminal` (green): same meaning as ADR 0005 |
+| `--next-font-headline`, `--next-font-number`, `--next-font-body` | Big Shoulders (headline and number), Archivo (body), each with a system fallback                |
+| `--next-weight-headline`, `-body`, `-label`, `-strong`           | 800, 400, 500, 600                                                                              |
+| `--next-text-source`, `-label`, `-body`, `-headline`, `-number`  | 11 px (the floor), 12 px, 14 px, then two fluid sizes                                           |
+| `--next-track-label`, `--next-track-headline`                    | 0.08em (inside the 0.06 to 0.1em range), 0.02em                                                 |
+
+**Contrast.** Every ink clears 4.5:1 on the field and on the panel over black. The panel is see-through, so the test also measures it over a mid-grey scene (`#808080`), where the dimmest ink (`#9a9a9a`) still clears. Over a pure white scene the panel lightens to about `#383838` and `#9a9a9a` falls to about 4.2:1 on it. Nothing in the scene is that bright behind a panel today; a surface that puts a panel over the Sun's disc or a bright texture checks that case itself.
+
+**Fonts.** Latin subsets, the same unicode range as the other self-hosted fonts, made with fontTools from the variable OFL files in `google/fonts` on GitHub (`ofl/bigshoulders`, `ofl/archivo`), not from the Google Fonts CSS. The font-instancing step pinned the axes the design does not use.
+
+| File                                         | Made from                                                               | Size         |
+| -------------------------------------------- | ----------------------------------------------------------------------- | ------------ |
+| `public/fonts/big-shoulders-800-latin.woff2` | `BigShoulders[opsz,wght].ttf`, weight 800, optical size 72              | 13,448 bytes |
+| `public/fonts/archivo-latin.woff2`           | `Archivo[wdth,wght].ttf`, width 100, weight 400 to 600 (still variable) | 21,748 bytes |
+
+Licences are `public/fonts/OFL-big-shoulders.txt` and `public/fonts/OFL-archivo.txt`, copied from the same directories.
+
+- **No preload.** Only the preview uses these fonts, and the preview is lazy, so a `<link rel="preload">` in `index.html` would make every default visitor fetch about 35 kB they never draw. The face loads when the preview's CSS first uses it, with `font-display: swap`. Revisit at the flip (#292): then Big Shoulders 800 (the headline) is the one to preload, and the sweep's poster in the shell needs the same face or none.
+- **Big Shoulders has no tabular figures.** Its digits are proportional (in the 800 instance `1` is 526 units wide and `4` is 984), and the font has no `tnum` feature, so `font-variant-numeric: tabular-nums` does nothing on it. Archivo does carry `tnum`. A number that changes in place or sits in a column should be set in Archivo with `tnum`, or given a fixed-width box; the spec's "tabular figures" for Big Shoulders cannot be met by the font alone. This is open for the owner.
+
 ## A1 orbit lines
 
 The orbit lines look like a neon tube crossed with a beam of light: a bright core that glows from inside, soft edges and no hard edge anywhere. The owner chose A1, the subtle strength.

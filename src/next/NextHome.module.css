@@ -1,33 +1,35 @@
-/* The redesign's home behind the preview switch (#276). A placeholder until #277 brings the
-   new tokens; it uses today's tokens only. */
+/* The redesign's home behind the preview switch (#276). The Preview badge wears the look-A
+   tokens (#277, ./look-a.css); the real chrome is #288. */
 
 .home {
   min-height: 100dvh;
   padding: var(--space-5) var(--gutter);
-  background: var(--void);
+  background: var(--next-field);
 }
 
+/* In the flow above the orrery, not floating over it: a fixed badge sat on the voice line. */
 .badge {
-  position: fixed;
-  top: var(--space-3);
-  left: 50%;
-  z-index: var(--z-popover);
   display: flex;
   gap: var(--space-4);
   align-items: center;
-  margin: 0;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--panel-border-strong);
-  border-radius: 4px;
-  background: var(--scrim);
-  color: var(--bone);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: var(--track-label);
+  width: fit-content;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--next-rule);
+  background: var(--next-panel);
+  color: var(--next-ink);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-source);
+  font-weight: var(--next-weight-strong);
+  letter-spacing: var(--next-track-label);
   text-transform: uppercase;
-  transform: translateX(-50%);
 }
 
 .badge a {
-  color: var(--bone-dim);
+  color: var(--next-ink-2);
+}
+
+.badge a:hover,
+.badge a:focus-visible {
+  color: var(--next-ink);
 }

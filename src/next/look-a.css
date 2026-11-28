@@ -1,0 +1,80 @@
+/* Look A tokens and fonts for the redesign (#277, ADR 0040).
+   Spec: docs/design-history/orrery-home-2026-11/README.md ("Look A").
+
+   Preview only: NextHome.tsx imports this file, so it ships in the lazy preview chunk and
+   the default site's first load does not grow. Nothing here changes a token the current
+   site reads; every name carries the --next- prefix. At the flip (#292) this file becomes
+   the site's tokens and the prefix goes.
+
+   Rules carried over from ADR 0005 and 0040:
+   1. Cyan means spacecraft and telemetry only. Red means hazard only. Both alias the
+      existing tokens so their meaning and their measured contrast stay in one place.
+   2. Text ink is solid and measured (tests/unit/look-a-tokens.test.ts, 4.5:1 or better).
+   3. Nothing under 11px. */
+
+/* Latin subsets, made from the OFL variable fonts in google/fonts (see public/fonts and the
+   spec README). Same unicode-range as the fonts in typography.css. Not preloaded: only the
+   preview uses them, and a preload would cost the default site a request. */
+@font-face {
+  font-family: 'Big Shoulders';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/big-shoulders-800-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: Archivo;
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/archivo-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* FIELD AND PANEL: black, square, no glass and no glow */
+  --next-field: #000;
+  --next-panel: rgb(0 0 0 / 0.78); /* over the scene; 1px --next-rule, square corners */
+
+  /* RULES: 1px hairlines, never text. #1f1f1f to #3a3a3a */
+  --next-rule-faint: #1f1f1f;
+  --next-rule: #2a2a2a; /* the panel's rule */
+  --next-rule-strong: #3a3a3a;
+
+  /* INK: solid. Ratios on field / panel over black / panel over mid grey are tested.
+     Over a near-white scene (the Sun's disc) the panel lightens and ink-3 drops to about
+     4.2:1: a panel that can sit over a bright body must not use ink-3 for text. */
+  --next-ink: #f2f2f2;
+  --next-ink-2: #bdbdbd;
+  --next-ink-3: #9a9a9a;
+
+  /* MEANING: aliases, so the rules above hold. LIVE is the existing nominal green. */
+  --next-spacecraft: var(--signal);
+  --next-hazard: var(--mcrn);
+  --next-live: var(--terminal);
+
+  /* TYPE FACES. Big Shoulders 800 has no tnum feature and its digits are proportional;
+     see the spec README before relying on column alignment. */
+  --next-font-headline: 'Big Shoulders', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+  --next-font-number: var(--next-font-headline);
+  --next-font-body: Archivo, system-ui, sans-serif;
+  --next-weight-headline: 800;
+  --next-weight-body: 400;
+  --next-weight-label: 500;
+  --next-weight-strong: 600;
+
+  /* TYPE SIZES. Source lines and the smallest labels sit on the 11px floor. */
+  --next-text-source: 0.6875rem; /* 11px */
+  --next-text-label: 0.75rem; /* 12px */
+  --next-text-body: 0.875rem; /* 14px */
+  --next-text-headline: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+  --next-text-number: clamp(2rem, 1.4rem + 2vw, 3.25rem);
+  --next-track-label: 0.08em; /* labels are uppercase, 0.06em to 0.1em */
+  --next-track-headline: 0.02em;
+}
