@@ -600,7 +600,12 @@ export function sunlitFocusDirection(
  * the planet: the camera is outside it, and the angle between Sun and planet exceeds the
  * corona's angular radius.
  */
-function sunClearOfTarget(target: Vector3, sun: Vector3, d: Vector3, clear: SunClearance): boolean {
+export function sunClearOfTarget(
+  target: Vector3,
+  sun: Vector3,
+  d: Vector3,
+  clear: SunClearance,
+): boolean {
   const camera = target.clone().addScaledVector(d, clear.distance)
   const toSun = sun.clone().sub(camera)
   const range = toSun.length()

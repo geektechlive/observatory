@@ -89,6 +89,7 @@ import type {
   SunImageState,
   Visibility,
 } from './three/OrreryRenderer'
+import type { FlightStyle } from './three/shipFlight'
 import { TimeBar } from './TimeBar'
 import { useDetailViewModule } from './useDetailViewModule'
 import { useGuide } from './useGuide'
@@ -157,7 +158,32 @@ function contextLost() {
 /** Whether a lost context may be started again (#238). */
 const canRestart = () => contextLosses <= MAX_CONTEXT_RESTARTS
 
-function acquire(width: number, height: number, reducedMotion: boolean, lineStyle?: LineStyle) {
+/** The redesign preview's looks (#278, #279); each defaults to today's behaviour. */
+interface Look {
+  lineStyle?: LineStyle | undefined
+  flightStyle?: FlightStyle | undefined
+  drift?: boolean | undefined
+}
+
+/** The look the shared renderer was built with: its lines and flights are fixed at construction. */
+let sharedLook = ''
+
+function acquire(width: number, height: number, reducedMotion: boolean, look: Look = {}) {
+  const { lineStyle, flightStyle, drift } = look
+  // A page that asks for a different look than the shared renderer was built with (the preview
+  // after the default site, or the reverse) gets a new one: the old one is retired, its canvas
+  // and GPU objects with it (review of #279). Reduced motion is not part of the look: the page
+  // sets it on the renderer when it changes (setReducedMotion).
+  const lookKey = `${lineStyle ?? 'classic'}|${flightStyle ?? 'classic'}|${String(drift === true)}`
+  if (shared && sharedLook !== lookKey) {
+    const old = shared
+    shared = null
+    void old.then((r) => {
+      r.detach()
+      r.dispose()
+    })
+  }
+  sharedLook = lookKey
   if (!shared) {
     shared = import('./three/OrreryRenderer').then(
       ({ OrreryRenderer }) =>
@@ -166,6 +192,8 @@ function acquire(width: number, height: number, reducedMotion: boolean, lineStyl
           height,
           reducedMotion,
           ...(lineStyle ? { lineStyle } : {}),
+          ...(flightStyle ? { flightStyle } : {}),
+          ...(drift ? { drift } : {}),
           onContextLost: contextLost,
           clock: CLOCK_READER,
           satSource: SAT_SOURCE,
@@ -255,7 +283,7 @@ function craftStatusText(
  * spacecraft from JPL Horizons samples, a simulation clock, search, focus presets, scale
  * modes and an inspector. Lazy-loaded, so none of this is in the first load.
  */
-export function OrreryPage({ lineStyle }: { lineStyle?: LineStyle } = {}) {
+export function OrreryPage({ lineStyle, flightStyle, drift }: Look = {}) {
   const root = useRef<HTMLDivElement>(null)
   // Renders so far, on the page root: the soak test checks camera drags cause none (#91).
   useEffect(() => {
@@ -377,9 +405,15 @@ export function OrreryPage({ lineStyle }: { lineStyle?: LineStyle } = {}) {
       setContextGone(true)
     }
     pageOnLost = onLost
-    acquire(el.clientWidth || 800, el.clientHeight || 600, reducedMotion, lineStyle)
+    acquire(el.clientWidth || 800, el.clientHeight || 600, reducedMotion, {
+      lineStyle,
+      flightStyle,
+      drift,
+    })
       .then((r) => {
         if (cancelled || !host.current) return
+        // The renderer outlives the page: the visitor's setting may have changed since it was built.
+        r.setReducedMotion(reducedMotion)
         r.resize(host.current.clientWidth, host.current.clientHeight)
         // A new renderer after a loss (a restart, or an effect re-run): the notice goes.
         setContextGone(false)
@@ -395,7 +429,7 @@ export function OrreryPage({ lineStyle }: { lineStyle?: LineStyle } = {}) {
       cancelled = true
       if (pageOnLost === onLost) pageOnLost = null
     }
-  }, [reducedMotion, attempt, lineStyle])
+  }, [reducedMotion, attempt, lineStyle, flightStyle, drift])
 
   const restart = useCallback(() => {
     setContextGone(false)
@@ -943,6 +977,13 @@ export function OrreryPage({ lineStyle }: { lineStyle?: LineStyle } = {}) {
       for (const [name, ring] of ringNodes.current) {
         if (!seen.has(name)) ring.hidden = true
       }
+      // A label that had focus and was just hidden (a ship flight clears them all) would drop
+      // focus to the page: hand it to the stage, so keyboard users keep their place (#279).
+      const active = document.activeElement
+      const stageEl = stage.current
+      if (active instanceof HTMLElement && active.hidden && stageEl?.contains(active)) {
+        if (stageEl.tabIndex === -1) stageEl.focus({ preventScroll: true })
+      }
     })
     return () => {
       renderer.setOnFrame(null)
@@ -1314,6 +1355,9 @@ export function OrreryPage({ lineStyle }: { lineStyle?: LineStyle } = {}) {
         ref={stage}
         className={styles.stage ?? ''}
         aria-label="Orrery"
+        // A ship flight hides the labels: a focused one hands its focus here, so a keyboard
+        // visitor keeps their place (#279). Only the ship style has labels vanish mid-view.
+        tabIndex={flightStyle === 'ship' ? -1 : undefined}
         data-guide={guide.mode}
         data-detail={studioOpen ? 'open' : flyInOn ? 'fly-in' : undefined}
         style={{ '--guide-bar-h': `${String(barHeight)}px` } as CSSProperties}
@@ -1323,7 +1367,13 @@ export function OrreryPage({ lineStyle }: { lineStyle?: LineStyle } = {}) {
           className={styles.canvasHost ?? ''}
           data-orrery-mode={failed || contextGone ? 'unavailable' : renderer ? 'webgl' : 'loading'}
         />
-        <div ref={labelsLayer} className={styles.labels ?? ''} aria-label="Bodies" role="group">
+        <div
+          ref={labelsLayer}
+          className={styles.labels ?? ''}
+          aria-label="Bodies"
+          role="group"
+          data-orrery-labels=""
+        >
           <span
             ref={ringLabel}
             hidden

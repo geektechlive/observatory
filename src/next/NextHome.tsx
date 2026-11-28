@@ -38,7 +38,7 @@ export function NextHome() {
       </p>
       <ErrorBoundary label="Orrery">
         <Suspense fallback={null}>
-          <OrreryPage lineStyle="a1" />
+          <OrreryPage lineStyle="a1" flightStyle="ship" drift />
         </Suspense>
       </ErrorBoundary>
     </main>

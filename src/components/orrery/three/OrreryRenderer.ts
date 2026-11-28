@@ -101,6 +101,7 @@ import {
   frameView,
   lookupFocusView,
   nearFocusView,
+  sunClearOfTarget,
   sunlitFocusDirection,
 } from './framing'
 import { loadGltfScene } from './gltfLoad'
@@ -119,6 +120,18 @@ import {
 } from './pxClamp'
 import { isSatKey, type SatInfo, satKey, SatLayer, type SatViewState } from './satLayer'
 import { satFacing, satModelPx, satRingPx, SceneModelCache, sunOnScreen } from './satModelFit'
+import { type DriftContext, DriftState, isRealTime, NO_DRIFT_WORLD, rotateAbout } from './shipDrift'
+import {
+  type FlightStyle,
+  type Keepout,
+  planShipFlight,
+  refitPose,
+  resolveFlightStyle,
+  shipDuration,
+  type ShipPlan,
+  shipPoseAt,
+  usesShipFlight,
+} from './shipFlight'
 import { type SmallBodyGroups, SmallBodyLayer } from './smallBodyLayer'
 import { buildStars, disposeStars, setStarsOpacity } from './starField'
 import { loadCorsImage, SunImage, type SunImageState } from './sunImage'
@@ -316,6 +329,18 @@ export interface OrreryRendererOptions {
    * redesign's neon tubes, which only the `?next=1` preview asks for until the flip (#292).
    */
   lineStyle?: LineStyle
+  /**
+   * How the camera moves between views (#279): `classic` is today's 0.9 s blend, the default;
+   * `ship` turns to face the target, then flies straight in, and out the same way round
+   * (shipFlight.ts). Only the `?next=1` preview asks for `ship` until the flip (#292).
+   */
+  flightStyle?: FlightStyle
+  /**
+   * A slow drift (about 1.2 degrees a second) round the body the camera has arrived at, and at
+   * home while the clock is at real time (#279, shipDrift.ts). Off by default; the preview
+   * turns it on. Input pauses it; reduced motion never runs it.
+   */
+  drift?: boolean
 }
 
 export class OrreryRenderer {
@@ -329,6 +354,13 @@ export class OrreryRenderer {
   /** The A1 style's planet orbits (#278), in place of `orbits`; each with its own brightening. */
   private readonly neonOrbits = new Map<PlanetName, { path: NeonPath; brighten: Brighten }>()
   readonly lineStyle: LineStyle
+  readonly flightStyle: FlightStyle
+  /** The drift's state: input holds, idle stop, angle for refits, reduced motion (shipDrift.ts). */
+  private readonly drift: DriftState
+  /** The drift is running this frame: keeps the loop alive, and nothing else does for it. */
+  private drifting = false
+  /** A preset refit (resize, reserve, inset) is placing the camera: keep the drift's angle. */
+  private refitting = false
   /** The A1 lines' shared state; null in the classic style. */
   private readonly neon: NeonKit | null
   /** A chosen line is still brightening: keep drawing until it holds (#278). */
@@ -406,7 +438,8 @@ export class OrreryRenderer {
   private attached = false
   private stopPixelWatch: () => void = () => undefined
   private disposed = false
-  private readonly reducedMotion: boolean
+  /** The visitor's setting; it can change while the page is open (setReducedMotion). */
+  private reducedMotion: boolean
   private readonly onContextLost: () => void
   private readonly clock: ClockReader
   private readonly scratch = new Vector3()
@@ -437,6 +470,8 @@ export class OrreryRenderer {
     toTarget: Vector3
     start: number
     ms: number
+    /** The ship style's turn-and-fly plan; null for the classic blend (#279). */
+    plan: ShipPlan | null
   } | null = null
   /** The spacecraft fly-in while it runs (#268): flyInDriver.ts. */
   private fly: FlyInDriver | null = null
@@ -465,6 +500,8 @@ export class OrreryRenderer {
 
   constructor(options: OrreryRendererOptions) {
     this.lineStyle = resolveLineStyle(options.lineStyle)
+    this.flightStyle = resolveFlightStyle(options.flightStyle)
+    this.drift = new DriftState(options.drift === true, options.reducedMotion, performance.now())
     this.neon = this.lineStyle === 'a1' ? new NeonKit() : null
     this.craft = new CraftLayer((pos) => this.toScene(pos), this.neon ?? undefined)
     this.moons = new MoonLayer(this.neon ?? undefined)
@@ -474,6 +511,9 @@ export class OrreryRenderer {
     this.canvas = this.renderer.domElement
     this.canvas.dataset['orreryWebgl'] = ''
     this.canvas.dataset['orreryLines'] = this.lineStyle
+    this.canvas.dataset['orreryFlightStyle'] = this.flightStyle
+    this.reportDriftOption()
+    this.canvas.dataset['orreryDrifting'] = 'false'
     this.canvas.setAttribute('aria-hidden', 'true')
     this.width = options.width
     this.height = options.height
@@ -988,10 +1028,15 @@ export class OrreryRenderer {
   private readonly flyHost: FlyInHost
 
   private makeFlyHost(): FlyInHost {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- the host's getter needs it
+    const self = this
     return {
       camera: this.camera,
       controls: this.controls,
-      reducedMotion: this.reducedMotion,
+      // A getter: the fly-in reads the setting each frame, and it can change (#279).
+      get reducedMotion() {
+        return self.reducedMotion
+      },
       unitsPerAu: LINEAR_K,
       fovDeg: FOV,
       aspect: () => this.width / Math.max(1, this.height),
@@ -1686,6 +1731,9 @@ export class OrreryRenderer {
     if (this.disposed) return
     el.append(this.canvas)
     this.attached = true
+    this.listenForDrift(true)
+    // Back on the page: the idle count (and the step clock) start over.
+    this.drift.restart(performance.now())
     this.sunImage.start()
     // A display change or browser zoom changes the pixel ratio without resizing the stage (#200).
     this.stopPixelWatch()
@@ -1695,7 +1743,76 @@ export class OrreryRenderer {
     this.markDirty()
   }
 
+  /**
+   * The drift's listeners, only when the drift is on (a classic page adds none): any key, press,
+   * touch or wheel anywhere on the page holds it (a wheel over a label never reaches the canvas,
+   * #272), and a page coming back into view wakes the loop the drift let go of.
+   */
+  private listenForDrift(on: boolean): void {
+    if (!this.drift.enabled) return
+    const act = on ? 'addEventListener' : 'removeEventListener'
+    for (const type of ['keydown', 'pointerdown', 'wheel', 'touchstart'] as const) {
+      window[act](type, this.holdDrift, { capture: true, passive: true })
+    }
+    // The pointer over a label holds it while it is there (the label must not slide away).
+    window[act]('pointerover', this.onPointerOver, { capture: true, passive: true })
+    window[act]('pointerout', this.onPointerOut, { capture: true, passive: true })
+    document[act]('visibilitychange', this.onVisible)
+  }
+
+  private readonly holdDrift = () => {
+    this.drift.hold(performance.now())
+  }
+
+  private readonly onPointerOver = (e: Event) => {
+    if (e.target instanceof Element && e.target.closest('[data-orrery-labels]')) {
+      this.drift.setHover(true)
+    }
+  }
+
+  private readonly onPointerOut = (e: Event) => {
+    if (!(e.target instanceof Element) || !e.target.closest('[data-orrery-labels]')) return
+    this.drift.setHover(false)
+    // The loop let go of the drift while it was held: wake it.
+    this.markDirty()
+  }
+
+  private readonly onVisible = () => {
+    if (document.visibilityState !== 'visible') return
+    // No lurch for the time spent hidden, and a loop the drift let go of starts again.
+    this.drift.restart(performance.now())
+    this.markDirty()
+  }
+
+  /**
+   * The visitor turned "reduce motion" on or off while the page was open: the renderer is
+   * shared across visits, so it cannot wait for a rebuild. On, the drift stops at the next frame,
+   * damping goes, and a flight in progress is cut to its end (#279).
+   */
+  /** `data-orrery-drift`: on only while the drift was asked for and reduced motion is off. */
+  private reportDriftOption(): void {
+    const on = this.drift.enabled && !this.drift.reducedMotion
+    this.canvas.dataset['orreryDrift'] = on ? 'on' : 'off'
+  }
+
+  setReducedMotion(on: boolean): void {
+    if (on === this.reducedMotion) return
+    this.reducedMotion = on
+    this.drift.setReducedMotion(on)
+    this.controls.enableDamping = !on
+    this.reportDriftOption()
+    const f = this.flight
+    if (on && f) {
+      this.camera.position.copy(f.toPos)
+      this.controls.target.copy(f.toTarget)
+      this.flight = null
+      this.drift.arrive(performance.now())
+    }
+    this.markDirty()
+  }
+
   detach(): void {
+    this.listenForDrift(false)
     this.attached = false
     this.stopPixelWatch()
     this.stopPixelWatch = () => undefined
@@ -1746,7 +1863,7 @@ export class OrreryRenderer {
     const focus = this.focusBody
     if (changed && this.focusFramed && focus && this.drawnPosition(focus) !== null) {
       if (this.lookup.has(focus) || this.small.has(focus)) {
-        this.focusLookup(focus, this.reducedMotion)
+        this.focusLookup(focus, this.reducedMotion, false)
       } else if (this.mode !== 'proportional' && this.isNearEarthFocus(focus)) {
         this.focusNear(focus, this.reducedMotion, undefined, true)
       }
@@ -1830,7 +1947,7 @@ export class OrreryRenderer {
       points,
       ...this.presetReserves(),
     })
-    this.flyTo(view.position, view.target, instant)
+    this.flyTo(view.position, view.target, instant, true)
   }
 
   /**
@@ -1847,7 +1964,7 @@ export class OrreryRenderer {
     this.canvas.dataset['orreryFocus'] = preset
     this.updateBodies(true)
     const view = this.earthView(preset)
-    this.flyTo(view.position, view.target, instant)
+    this.flyTo(view.position, view.target, instant, true)
   }
 
   /** The Earth–Moon/L1 framing (#92), also the distance for focusing Earth; or Earth orbit. */
@@ -1901,7 +2018,15 @@ export class OrreryRenderer {
 
   /** Refit the current preset while the user hasn't moved the camera. */
   private refitPreset(): void {
-    if (this.preset && this.presetPristine) this.applyPreset(this.preset, true)
+    if (!this.preset || !this.presetPristine) return
+    // The drift's angle survives the refit: otherwise a resize, or the heliosphere's refit as
+    // craft move, would snap the picture back mid-drift (#279).
+    this.refitting = true
+    try {
+      this.applyPreset(this.preset, true)
+    } finally {
+      this.refitting = false
+    }
   }
 
   /** Fly to a body or craft and keep following it as it moves. */
@@ -1962,9 +2087,16 @@ export class OrreryRenderer {
           ? Math.max(r * FOCUS_RADII, FOCUS_MIN_DISTANCE)
           : CRAFT_FOCUS_DISTANCE[this.mode]
 
-    let dir = this.camera.position.clone().sub(this.controls.target).normalize()
+    // The ship flies straight in (#279): it arrives on the line in from where the camera is,
+    // not on the sunlit side or three-quarter on, which swing it round the target (owner,
+    // 2026-11-20). A cut and the classic flight keep those framings.
+    const ship = this.flightStyle === 'ship' && !instant
+    let dir = this.camera.position
+      .clone()
+      .sub(ship ? target : this.controls.target)
+      .normalize()
     if (dir.lengthSq() === 0) dir.set(0, 0.5, 1).normalize()
-    if (facing) {
+    if (facing && !ship) {
       const v = threeQuarterView(facing)
       dir.set(v.x, v.y, v.z)
     } else if (isBody(name) && name !== 'Sun') {
@@ -1976,9 +2108,13 @@ export class OrreryRenderer {
         (sun?.scale.x ?? this.radiusOf('Sun')) *
         (SUVI_FRAME.crop / SUVI_FRAME.discRadius) *
         SUN_CLEARANCE_MARGIN
-      dir = sunlitFocusDirection(target, this.bodyPosition('Sun'), dir, { distance, sunClearance })
+      const clear = { distance, sunClearance }
+      // The ship keeps its line in unless the Sun's corona would sit on the planet there.
+      if (!ship || !sunClearOfTarget(target, this.bodyPosition('Sun'), dir, clear)) {
+        dir = sunlitFocusDirection(target, this.bodyPosition('Sun'), dir, clear)
+      }
     }
-    this.flyTo(target.clone().add(dir.multiplyScalar(distance)), target, instant)
+    this.flyTo(target.clone().add(dir.multiplyScalar(distance)), target, instant, true)
   }
 
   /**
@@ -1987,7 +2123,7 @@ export class OrreryRenderer {
    * inspector and time bar leave free: alone, a far visitor like 3I/ATLAS at 13 au read
    * as nowhere.
    */
-  private focusLookup(name: SceneKey, instant: boolean): void {
+  private focusLookup(name: SceneKey, instant: boolean, ship = true): void {
     const others = [this.bodyPosition('Sun')]
     const helio = this.small.has(name) ? this.small.helio(name) : this.lookup.helioNow()
     if (helio) {
@@ -1998,7 +2134,7 @@ export class OrreryRenderer {
     }
     const aspect = this.width / Math.max(1, this.height)
     const view = lookupFocusView(this.bodyPosition(name), others, aspect, this.focusRoom())
-    this.flyTo(view.position, view.target, instant)
+    this.flyTo(view.position, view.target, instant, ship, !ship)
     this.focusFramed = true
   }
 
@@ -2037,7 +2173,7 @@ export class OrreryRenderer {
       // A little inside the fully open distance, so the frame stays open on arrival.
       maxEarthDistance: EARTH_FRAME_UNIT * EARTH_FRAME_OPEN_CAMERA.open * NEAR_OPEN_MARGIN,
     })
-    this.flyTo(view.position, view.target, instant)
+    this.flyTo(view.position, view.target, instant, !refit)
     this.focusFramed = true
   }
 
@@ -2062,25 +2198,75 @@ export class OrreryRenderer {
     }
   }
 
-  private flyTo(toPos: Vector3, toTarget: Vector3, instant: boolean): void {
+  /**
+   * Move the camera to a view: a cut when `instant`, else one flight. With `ship` (a pick, a
+   * preset: not a refit) and the ship style it turns and flies (shipFlight.ts); otherwise it is
+   * the classic 0.9 s blend, as ever.
+   */
+  private flyTo(
+    toPos: Vector3,
+    toTarget: Vector3,
+    instant: boolean,
+    ship = false,
+    reapplyDrift = false,
+  ): void {
     if (instant) {
       this.flight = null
       this.camera.position.copy(toPos)
       this.controls.target.copy(toTarget)
+      // A refit keeps the drift's angle, so the picture does not jump back (shipDrift.ts).
+      if (this.refitting) rotateAbout(this.camera.position, toTarget, this.drift.angle)
+      else this.drift.resetAngle()
       this.syncMinDistance()
       this.controls.update()
       this.markDirty()
       return
     }
+    // A pick starts over from no drift. A refit (the inspector opening or closing) at rest keeps
+    // it: a view that does not carry the camera's side (`reapplyDrift`) is turned by the angle so
+    // far, or opening the inspector mid-orbit would swing the camera back. A refit while a ship
+    // plan runs re-aims that plan from where the camera is; it never swaps it for a blend.
+    const planActive = this.flight?.plan != null
+    const asShip = usesShipFlight(this.flightStyle, ship, planActive)
+    if (ship || planActive) this.drift.resetAngle()
+    else if (reapplyDrift) toPos = refitPose(toPos, toTarget, this.drift.angle)
+    const fromPos = this.camera.position.clone()
+    const fromTarget = this.controls.target.clone()
+    const plan = asShip
+      ? planShipFlight(
+          { position: fromPos, target: fromTarget },
+          { position: toPos, target: toTarget },
+          this.shipKeepouts(fromTarget),
+        )
+      : null
     this.flight = {
-      fromPos: this.camera.position.clone(),
+      fromPos,
       toPos,
-      fromTarget: this.controls.target.clone(),
+      fromTarget,
       toTarget,
       start: performance.now(),
-      ms: 900,
+      ms: plan ? shipDuration(plan) : 900,
+      plan,
     }
     this.markDirty()
+  }
+
+  /**
+   * What a ship's straight way must keep out of: the Sun's drawn corona (never the Sun's own
+   * view), and the body it is leaving, half its present range round (a drifted orbit can put
+   * the camera behind it, and the straight way home would cross it).
+   */
+  private shipKeepouts(leaving: Vector3): Keepout[] {
+    const out: Keepout[] = []
+    const sun = this.bodies.get('Sun')
+    if (sun) {
+      const radius = sun.scale.x * (SUVI_FRAME.crop / SUVI_FRAME.discRadius) * SUN_CLEARANCE_MARGIN
+      out.push({ center: sun.position.clone(), radius })
+    }
+    if (this.focusBody && this.following) {
+      out.push({ center: leaving.clone(), radius: this.camera.position.distanceTo(leaving) * 0.5 })
+    }
+    return out
   }
 
   /** syncMinDistance's per-frame list in Proportional, reused (#271). */
@@ -2112,6 +2298,8 @@ export class OrreryRenderer {
     // A drag or zoom in the fly-in's flight stops it where it is; in the way back, finishes it.
     if (this.fly && this.fly.interrupt() === 'done') this.endFly(true)
     this.flight = null
+    // Any input holds the drift until the next arrival (shipDrift.ts, #279).
+    this.drift.hold(performance.now())
     this.presetPristine = false
     this.focusFramed = false
     this.pan.begin(this.controls.target)
@@ -2413,6 +2601,42 @@ export class OrreryRenderer {
     this.pan.moved(target)
   }
 
+  /** The ship's pose each frame of a flight (shipPoseAt writes it), kept to avoid garbage. */
+  private readonly shipPose = { position: new Vector3(), target: new Vector3() }
+
+  /** Where a drift would run now: round the body the camera is at, or at the solar-system view. */
+  private driftContext(): DriftContext {
+    if (this.focusBody && this.following) return 'arrival'
+    if (!this.focusBody && this.preset && this.presetPristine) return 'home'
+    return null
+  }
+
+  /**
+   * One step of the slow drift (#279), or false when it is not wanted. The answer is also what
+   * keeps the loop alive (`animating`), so the loop stops the moment input held it, the page
+   * went hidden, a flight began, the clock left real time at home, or reduced motion is on.
+   * Steps come at most every DRIFT_STEP_MS (shipDrift.ts): at 60 Hz a drifting page redraws at
+   * 30 fps, the cap a fast clock has too (MIN_FRAME_MS), not at the display's rate. After
+   * DRIFT_IDLE_MS with no input it stops until the next arrival.
+   */
+  private stepDrift(now: number): boolean {
+    const context = this.drift.enabled ? this.driftContext() : null
+    if (context === null) return this.drift.step(now, NO_DRIFT_WORLD).wanted
+    const { wanted, rad } = this.drift.step(now, {
+      hidden: document.visibilityState === 'hidden',
+      flying: this.flight !== null,
+      flyIn: this.fly !== null,
+      context,
+      realTime:
+        context === 'home' && isRealTime(this.clock.motion(), this.clock.simTime(), Date.now()),
+    })
+    if (rad !== 0) {
+      rotateAbout(this.camera.position, this.controls.target, rad)
+      this.dirty = true
+    }
+    return wanted
+  }
+
   /**
    * Where the focus and Earth were drawn, "x,y,radiusPx" in canvas px, for the e2e check
    * that a close approach's framing keeps both clear of the inspector and time bar (#133).
@@ -2439,13 +2663,31 @@ export class OrreryRenderer {
     const flying = this.flight !== null
     if (flying && this.flight) {
       const f = this.flight
-      const t = Math.min(1, (now - f.start) / f.ms)
-      const k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
-      this.camera.position.lerpVectors(f.fromPos, f.toPos, k)
-      this.controls.target.lerpVectors(f.fromTarget, f.toTarget, k)
-      if (t >= 1) this.flight = null
+      if (f.plan) {
+        // The ship: turn, then fly straight (or fly, then turn): one animator, two legs.
+        const done = shipPoseAt(f.plan, now - f.start, this.shipPose)
+        this.camera.position.copy(this.shipPose.position)
+        this.controls.target.copy(this.shipPose.target)
+        if (done) {
+          this.flight = null
+          // Arrived: the drift may run again, from here (input since the last arrival held it).
+          this.drift.arrive(now)
+        }
+      } else {
+        const t = Math.min(1, (now - f.start) / f.ms)
+        const k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+        this.camera.position.lerpVectors(f.fromPos, f.toPos, k)
+        this.controls.target.lerpVectors(f.fromTarget, f.toTarget, k)
+        if (t >= 1) {
+          this.flight = null
+          // Any arrival frees the drift (a classic blend too); a refit blend keeps the angle.
+          this.drift.arrive(now, true)
+        }
+      }
     }
     this.stepFly(now)
+    // The slow drift (#279): a step of the camera round its target, only while it is wanted.
+    this.drifting = this.stepDrift(now)
     // The fly-in sets its own camera limits (flyInDriver.ts).
     if (!this.fly) this.syncMinDistance()
     const damping = this.controls.update()
@@ -2492,8 +2734,9 @@ export class OrreryRenderer {
         // In the fly-in the labels go with the rest of the furniture (#268); the craft's own
         // is the target bracket. Hidden labels are not on the page to tab to or tap.
         const flyKey = this.fly?.key
+        // A ship's flight hides them too, until it arrives (#279).
         const labels =
-          this.visibility.labels && this.decorShown > DECOR_HIDDEN
+          this.visibility.labels && this.decorShown > DECOR_HIDDEN && !this.flight?.plan
             ? flyKey
               ? projected.filter((p) => p.name !== flyKey)
               : projected
@@ -2504,8 +2747,15 @@ export class OrreryRenderer {
     }
     // Loop only while something moves on screen. When it settles, stop; a 1x clock
     // then wakes the renderer once a second, and nothing else runs.
-    const animating = moving || flying || damping || this.dirty || flyMoving || this.lineEasing
+    // The drift is the one thing that keeps it running at rest, and only while stepDrift
+    // finds it wanted (not held, hidden, reduced, flying or off): `drifting` is that answer.
+    const animating =
+      moving || flying || damping || this.dirty || flyMoving || this.lineEasing || this.drifting
     this.canvas.dataset['orreryAnimating'] = String(animating)
+    const drifting = String(this.drifting)
+    if (this.canvas.dataset['orreryDrifting'] !== drifting) {
+      this.canvas.dataset['orreryDrifting'] = drifting
+    }
     if (animating) this.schedule()
     else if (clock.playing) this.scheduleTick()
   }
@@ -2610,6 +2860,7 @@ export class OrreryRenderer {
 
   dispose(): void {
     this.disposed = true
+    this.listenForDrift(false)
     this.stopPixelWatch()
     cancelAnimationFrame(this.frameId)
     this.clearTick()

@@ -685,3 +685,66 @@ preview) passes `'a1'`, until the flip (#292). The canvas says which is active i
 - **Bundle:** the fat-line modules are pinned into three's own lazy chunk (`vite.config.ts`), so
   the entry's dependency map names no new file. A default visitor to `/orrery/` now downloads that
   code too (about 5 kB gzip more in `three.module`, 4 kB more in `OrreryRenderer`).
+
+## Ship camera and drift, `flightStyle` and `drift` (#279)
+
+`OrreryPage` takes `flightStyle` (`'classic' | 'ship'`) and `drift` (boolean), and the renderer takes
+the options of the same names (`OrreryRendererOptions`, `three/shipFlight.ts`, `three/shipDrift.ts`).
+**The defaults are `classic` and off, which behave exactly as before.** Only `src/next/NextHome.tsx`
+(the `?next=1` preview) passes `ship` and `drift`, until the flip (#292). The canvas reports
+`data-orrery-flight-style`, `data-orrery-drift` (`on` or `off`) and `data-orrery-drifting` (the drift is
+running this frame).
+
+- **One animator.** `flight` carries an optional `plan` (`planShipFlight`); `frame()` reads the pose
+  from `shipPoseAt` when there is one and runs the old 0.9 s cubic blend when there is not. The
+  fly-in's own timeline (`flyInDriver.ts`, the 0.7 s ease, ADR 0038's two-pass near draw) is untouched,
+  and drift is off while it runs.
+- **In: turn, then fly.** The camera does not move while it turns to face the new target (the gaze
+  slerps, the range changes geometrically; at most 0.9 s, 0.35 s minimum, none under 0.5 degrees),
+  then flies a straight line (3.4 s) with its eyes on the target. `focusOn` puts the arrival on the line
+  in from where the camera is (it drops the sunlit-side and three-quarter framings, which swung the
+  camera round the target); it keeps `sunlitFocusDirection` only where the Sun's corona would sit on
+  the planet. A cut (reduced motion, `instant`) keeps the old framings.
+- **Out: fly, then turn.** The mirror image, in time. It is chosen when the new range is larger than
+  the old one (a preset, Back): fly straight out, eyes on where it was (2.8 s), then turn to the new
+  view. `tests/unit/orrery-ship-flight.test.ts` pins that it retraces the flight in.
+- **Keep-outs.** If the straight line would enter the Sun's corona, or the body being left (half the
+  present range round it: a long orbit can put the camera behind it), the path bends into one
+  quadratic arc that clears it. It still ends exactly on the pose.
+- **Labels hide** for the whole ship flight and return on arrival. A label that had focus hands it to
+  the stage (`tabindex="-1"` in the ship style only), so a keyboard visitor keeps their place.
+  Refits (the inspector opening, a resize) stay the 0.9 s classic blend or a cut, except one that
+  lands while a ship plan runs: that re-aims the plan from where the camera is (`usesShipFlight`),
+  it does not swap it for a blend.
+- **Drift.** About 1.2 degrees a second round the ecliptic's normal through the target. Two contexts:
+  arrival (a followed focus, any clock) and home (a pristine Sun-centred preset with the clock playing
+  at 1x within 2 s of the wall clock: the clock is never changed, it only gates the drift). The
+  predicate is `driftWanted`, and it is also what keeps the loop alive: `animating` includes the
+  drift only while it is wanted, so `schedule()` stays the only request. It is not wanted when input
+  holds it, the page is hidden (`document.visibilityState`), a flight or fly-in runs, reduced motion
+  is on, or it was not asked for.
+- **Pause and resume.** Any key, press, touch or wheel on the page (window listeners, so a wheel over
+  a label counts, #272) and any camera gesture holds it. It stays held **until the next arrival** (a
+  ship flight to a body or home, or a classic blend). Why: nothing moves on its own while someone
+  reads or points, and there is no idle timer to resume it. The pointer over a label holds it only
+  while it is there (a label must not slide from under a cursor). After **3 minutes with no input**
+  (`DRIFT_IDLE_MS`) it stops until the next arrival: it is decoration, and a tab left open should not
+  redraw the scene all afternoon. A page that becomes visible again, or is attached again, wakes the
+  loop and starts the idle count over. All of this state is `DriftState` (`shipDrift.ts`).
+- **Reduced motion at runtime.** The renderer is shared across visits, so the page calls
+  `setReducedMotion` whenever the setting changes: the drift stops at the next frame, damping goes
+  and a flight in progress is cut to its end. A page that asks for a different `lineStyle`,
+  `flightStyle` or `drift` than the shared renderer was built with gets a new renderer (the old one
+  is detached and disposed).
+- **Frame rate.** A drift step is taken at most every 30 ms: at 60 Hz that is every second frame
+  (30 fps, the clock's own `MIN_FRAME_MS` cap), at 120 Hz every fourth; the rAF callbacks in between
+  do no drawing. A step is time-based (capped at 0.5 s) so a slow GPU still drifts at 1.2 degrees a
+  second in wall time. The 1x clock's once-a-second tick is moot while drifting.
+- **Refits keep the angle.** `refitPreset` re-applies the drift's accumulated angle (kept inside one
+  turn) after a resize, `setFrameReserve` or the heliosphere refit; the inspector opening or closing
+  on a looked-up object does the same through `refitPose`, and on a close approach (whose view keeps
+  the camera's side) the angle is simply not reset. The picture does not snap back mid-drift.
+- **Bundle.** The new modules live in the `OrreryRenderer` chunk; its budget is raised (see the commit
+  message and `scripts/check-bundle.mjs`). The first load does not change.
+- **Tests:** `orrery-ship-flight.test.ts`, `orrery-ship-drift.test.ts`, `tests/e2e/orrery-ship-camera.spec.ts`.
+  The preview e2e tests that wait for the loop to stop press a key first (the drift is on there).

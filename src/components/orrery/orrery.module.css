@@ -1143,3 +1143,9 @@
     display: none;
   }
 }
+
+/* The stage takes focus (tabindex -1, ship style) when a label that had it is hidden; it is not
+   a control, so it shows no ring (#279). */
+.stage:focus {
+  outline: none;
+}

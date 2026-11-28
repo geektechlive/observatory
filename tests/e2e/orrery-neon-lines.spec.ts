@@ -33,6 +33,8 @@ test('/?next=1 draws the A1 lines, compiles cleanly, and settles', async ({ page
   await offlineSun(page)
   await page.goto('/?next=1')
   await expect(canvas(page)).toHaveAttribute('data-orrery-lines', 'a1', { timeout: 60_000 })
+  // The preview drifts at home (#279); a key press pauses it, and then the loop settles.
+  await page.keyboard.press('Shift')
   await expect(canvas(page)).toHaveAttribute('data-orrery-animating', 'false', { timeout: 30_000 })
   expect(errors.filter((e) => /shader|program|WebGL|GLSL/i.test(e))).toEqual([])
 })
@@ -43,9 +45,14 @@ test('choosing a planet in the preview brightens its line once, then the loop st
   const errors = watchErrors(page)
   await offlineSun(page)
   await page.goto('/?next=1')
+  await expect(canvas(page)).toHaveAttribute('data-orrery-lines', 'a1', { timeout: 60_000 })
+  await page.keyboard.press('Shift')
   await expect(canvas(page)).toHaveAttribute('data-orrery-animating', 'false', { timeout: 60_000 })
   await page.getByRole('button', { name: 'Saturn', exact: true }).first().click()
   await expect(page.getByRole('heading', { name: 'Saturn' }).first()).toBeVisible()
+  // The ship flies in, then the arrival orbit runs (#279); a key press after arrival pauses it.
+  await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'true', { timeout: 30_000 })
+  await page.keyboard.press('Shift')
   // The camera flight and the 0.6 s brightening run, then nothing is left running: within
   // 20 s there is a 3 s window with only the clock's own once-a-second redraw (three ticks
   // and a boundary frame at most; a live loop draws about 180 in that time).

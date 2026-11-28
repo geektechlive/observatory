@@ -37,7 +37,9 @@ export const BUDGETS = {
   // #268 moved the spacecraft fly-in into the orrery: OrreryPage 37.7 to 38.7 kB, and
   // OrreryRenderer 26.4 to 36.3 kB, mostly the stars and the close-up's framing maths moved
   // in from the DetailView chunk (now 3.2 kB). 42 kB leaves room.
-  orreryGzip: 42_000,
+  // #279 (the ship camera and drift, with its review fixes) took OrreryRenderer from 41,202 to
+  // 43,508 bytes gzip (+2,306); 44 kB leaves room.
+  orreryGzip: 44_000,
   satBrowserGzip: 6_000,
   textureBytes: 1_500_000,
   // #105 measured the orrery's planet maps and ring strip at 486 kB together (Earth reuses
@@ -223,8 +225,7 @@ export function checkBundle(distDir, budgets = BUDGETS) {
   // was ~34 kB gzip of it), so no chunk may carry it.
   const withWasm = readdirSync(join(distDir, 'assets')).filter(
     (name) =>
-      name.endsWith('.js') &&
-      WASM_MARKER.test(readFileSync(join(distDir, 'assets', name), 'utf8')),
+      name.endsWith('.js') && WASM_MARKER.test(readFileSync(join(distDir, 'assets', name), 'utf8')),
   )
   add(
     'no-wasm',
