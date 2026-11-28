@@ -52,3 +52,7 @@ asks for every source on its list.
 - `src/lib/health.ts` (`VIEW_HEADLINES`, `deriveLiveStatus`),
   `src/components/status-bar/HeaderPlate.tsx`, `tests/unit/health.test.ts`,
   `tests/e2e/view-headlines.spec.ts`.
+
+## Addendum 2026-11-27: headlines per stop
+
+With the views becoming stops in the orrery ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md)), `VIEW_HEADLINES` becomes a headline list per stop, and the LIVE light judges the stop on screen (#288). The rule itself is unchanged: judge what the visitor is looking at, by its own sources.

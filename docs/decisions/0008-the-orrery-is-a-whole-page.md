@@ -1,6 +1,6 @@
 # 0008. The orrery is a whole page with its own dial tab, not a lens
 
-Status: Accepted · Date: 2026-11-06
+Status: Superseded by ADR 0040 (2026-11-27); in force for the default site until the flip (#292) · Date: 2026-11-06
 
 ## Context
 
@@ -36,3 +36,7 @@ dropped.
 
 The orrery's address is now `/orrery/`, not `#orrery`; "a direct `#orrery` load" above means a
 direct load of `/orrery/` (or an old `/#orrery` link, which is rewritten to it).
+
+## Addendum 2026-11-27: superseded by ADR 0040
+
+The orrery becomes the home page (`/`) in the redesign, and the other views become stops inside it ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md)). It stops being a page of its own with a dial tab. The `entry-has-no-orrery` bundle rule stays: the orrery is still lazy, behind a small entry. Until the flip (#292) this ADR describes the default site.

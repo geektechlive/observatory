@@ -1,0 +1,33 @@
+/* The redesign's home behind the preview switch (#276). A placeholder until #277 brings the
+   new tokens; it uses today's tokens only. */
+
+.home {
+  min-height: 100dvh;
+  padding: var(--space-5) var(--gutter);
+  background: var(--void);
+}
+
+.badge {
+  position: fixed;
+  top: var(--space-3);
+  left: 50%;
+  z-index: var(--z-popover);
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--panel-border-strong);
+  border-radius: 4px;
+  background: var(--scrim);
+  color: var(--bone);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  transform: translateX(-50%);
+}
+
+.badge a {
+  color: var(--bone-dim);
+}

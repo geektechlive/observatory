@@ -1,0 +1,91 @@
+# 0040. The orrery is the home page, and the data lives at destinations inside it
+
+Status: Accepted · Date: 2026-11-27 (direction agreed 2026-11-24 to 2026-11-26)
+
+## Context
+
+- The site is five tab pages: the Earth, Sun, Sky and Orbit consoles, plus the orrery. They wear the ROCI v2 "Instrument" look (ADR 0005).
+- The owner asked for a full redesign (#274). His reasons: the look is dated and generic, things are hard to find, and the views don't match each other.
+- He rejected a first round of three directions as flat and boring.
+- The second round ran in this order:
+  1. a moodboard of space and science sites;
+  2. questions about what the site is for;
+  3. static mockups in two looks;
+  4. motion tests recorded in the real orrery renderer;
+  5. one combined journey.
+- **His answers along the way:**
+  - The data is why the site exists. The wow should come from showing that data, with the orrery as the vehicle.
+  - A first visit should impress before a word is read.
+  - People come back to check on things they follow and to see what changed.
+  - The tabs should go. You fly to an object and its data opens beside it.
+  - There should be one look throughout.
+  - He liked dense, practical sites people use, more than showcase sites.
+- **What the motion tests measured.** Prototype, phone size, CPU slowed 4x, on a desktop GPU:
+  - **Frame rate:** 59 to 60 fps through the whole journey.
+  - **Slow 4G:** a static poster painted at 0.75 s. The orrery's first frame came at 5.6 s, close to production's 5.5 s for `/orrery/` today.
+  - **Bundle:** the A1 lines cost about 5 kB gzip in the orrery's lazy chunks, and the first load about 25 bytes. Separately, the preview switch itself adds 363 bytes gzip to the first load (measured 2026-11-27: 165,339 to 165,702 bytes of first-load JS and CSS); that goes away at the flip, when the switch is removed.
+  - Details and stills: [the build spec](../design-history/orrery-home-2026-11/README.md).
+
+## Decision
+
+The owner approved the combined journey (2026-11-26) and the build plan (2026-11-27).
+
+**The orrery is the vehicle and the data is the destination.**
+
+- **Home (`/`) is the live orrery.** Every visit opens with the same Voyager sweep from 1977 to now (about 14 s), with a visible Skip. A light static poster covers the load before it.
+- **Home stays live.** It drifts slowly at real time and shows LIVE. The clock never runs fast at rest.
+- **Picking anything is a ship flight.** The camera turns, flies straight in, and eases into a slow orbit. The object stays on screen, smaller and to one side, and its data opens beside it in tabs.
+- **Every tab has an Expand view** with the full tables, filters and the MapLibre map, so **no data is lost**. A coverage test enforces this.
+- **Stops:**
+  - a home Today hub, with Today, Launches, News and Picture of the day;
+  - Earth;
+  - Earth orbit;
+  - Sun;
+  - Moon;
+  - Mars;
+  - Near Earth;
+  - Beyond;
+  - a card of live numbers for every other body or craft.
+- **The ticker folds into Today** and into one gentle pulse on objects with news. That pulse is the only looping motion.
+- **Followed objects** are kept in the browser (localStorage).
+- **Old view links** (`/sun/`, `/sky/`, `/orbit/`, `/orrery/…`) keep working and arrive at their stop.
+
+**There is one dark look,** look A: black, hairline rules, Big Shoulders for headlines and numbers, Archivo for body text.
+
+**Orbit lines are style A1,** a subtle neon tube: a bright core and a soft glow, fading along the orbit behind the body. No line has any looping motion. The selected line brightens once and holds.
+
+**Unchanged from ADR 0005:**
+
+- cyan means spacecraft and telemetry only;
+- red means hazard only;
+- glyph shape is required where colour alone would carry meaning;
+- nothing is under 11 px;
+- reduced motion stops every motion.
+
+**The build lands on main behind a preview switch.** `?next=1` turns it on and remembers it in the browser, and `?next=0` turns it off (`src/lib/previewFlag.ts`, #276). A default visitor sees today's site until the flip (#292). The orrery stays lazy behind a small entry: check-bundle's `entry-has-no-orrery` rule stands.
+
+**This ADR supersedes:**
+
+- ADR 0005 (the Instrument look) for the new site;
+- ADR 0008 (the orrery as a separate page).
+
+**It amends** ADRs 0014, 0017, 0018, 0021, 0033, 0036, 0038 and 0039. Each carries a dated addendum.
+
+## Consequences
+
+- **The whole site is one place.** A visitor finds things by flying to them rather than by learning five pages. The data each page held moves to a tab and an Expand view, not away.
+- **Cost:** about 46 hours of agent time across 17 units (#276 to #292), plus the owner's reviews at the spec, the Earth-renderer spike (#282), the preview and the flip.
+- **What it rules out:**
+  - The five-tab layout and the fixed bottom dial on phones.
+  - ROCI's copper hull, rivets, scanlines, Special Elite and the one-Fraunces-line rule.
+  - Removing data to simplify a page. The coverage test forbids it.
+- **The orrery becomes the first thing every visitor loads.** Phone performance at `/` has to be re-measured (#290). ADR 0017's Earth first-load figure no longer describes the home page after the flip.
+- **Open:** which renderer draws Earth when you arrive there. It is either the existing globe on a second WebGL context or markers on the orrery's own Earth. Spike #282 decides, with an addendum here.
+- **Revisit:** if real-visitor data after the flip shows phones failing to reach a usable orrery at `/`, or the owner finds the destinations harder to use than the old pages.
+
+## Evidence
+
+- #274: the brief, the direction comments, and the build plan with links to #276 to #292.
+- [docs/design-history/orrery-home-2026-11/README.md](../design-history/orrery-home-2026-11/README.md): the build spec, the data map and the stills.
+- `src/lib/previewFlag.ts`, `src/next/NextHome.tsx`, `tests/unit/preview-flag.test.ts` and `tests/e2e/preview-flag.spec.ts`: the preview switch.
+- ADR 0005, ADR 0008, and the addenda added to ADRs 0014, 0017, 0018, 0021, 0033, 0036, 0038 and 0039 in the same change.

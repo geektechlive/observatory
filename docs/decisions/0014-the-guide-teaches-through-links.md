@@ -32,3 +32,7 @@ and the quoted arithmetic is tested. A first-visit chip is a note, never a modal
 - `src/components/orrery/guide/`, `src/lib/orrery/glossary.ts`,
   `tests/unit/orrery-guide-facts.test.ts`.
 - [reference/orrery.md](../reference/orrery.md#the-guide-159).
+
+## Addendum 2026-11-27: the guide's links follow the new addresses
+
+The guide keeps teaching through the same links a visitor can share. When the redesign changes the addresses (stops and tabs inside the orrery, [ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md), #289), the lessons' links change with them. `guide/sections.ts` is updated in #291.

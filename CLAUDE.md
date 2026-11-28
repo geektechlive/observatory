@@ -3,7 +3,7 @@
 > See /Users/chrisfavero/Source/CLAUDE.md for global conventions.
 > **Decisions → [`docs/decisions/`](docs/decisions/README.md).** Settled choices and why; read before re-proposing anything they cover. A new decision gets an ADR in the same change (template `0000-template.md`). ADRs are **public**: no secrets, account or zone IDs, email addresses or personal details (ADR 0016).
 > **Details, measurements, history → [`docs/`](docs/README.md)**, by area. This file holds only rules, one-line gotchas and pointers (ADR 0015). Never add history or numbers here; add them to the reference doc and, if needed, a one-line rule here. `tests/unit/claude-md-size.test.ts` fails past 20 KB.
-> **Visual change → read [`docs/design-history/roci-retrofit-v2.md`](docs/design-history/roci-retrofit-v2.md) first** (ROCI v2 "the Instrument", ADR 0005). The old "Glass / Luxury Futurist" direction is history only.
+> **Visual change → read [`docs/design-history/orrery-home-2026-11/README.md`](docs/design-history/orrery-home-2026-11/README.md) first** (the redesign, ADR 0040, built behind `?next=1` until the flip, #292). The default site keeps ROCI v2 ([`roci-retrofit-v2.md`](docs/design-history/roci-retrofit-v2.md), ADR 0005) until then. The old "Glass / Luxury Futurist" direction is history only.
 
 NASA live-data dashboard at observatory.geektechlive.com, a TypeScript web port of cosmo-tui, with a full-page 3D orrery.
 
@@ -79,6 +79,7 @@ Details: [docs/reference/bundle-and-loading.md](docs/reference/bundle-and-loadin
 - **Never grade the map with a CSS `filter`**: `src/lib/basemap.ts` repaints CARTO's layers.
 - **Globe nameplates: occlusion runs BEFORE the draw** (`syncOcclusion`, #60). Keep layer props stable (shared empty arrays).
 - **Bloom is high tier only and `pnpm verify` never draws it.** A change to `three/bloom.ts` needs a real-GPU look. Never use `UnrealBloomPass.renderToScreen`.
+- `?next=1` previews the redesign at `/` only (`src/lib/previewFlag.ts`, ADR 0040).
 - Expand is a CSS full-screen lens, not the Fullscreen API (#89). A new stage takes `size` from `useLensSize`.
 - **The orrery's renderer: `schedule()` is the only place a frame is requested** (#91 frame-loop leak).
 - **No `'wasm-unsafe-eval'` in the CSP**: SGP4 runs in JS only (`check-bundle`'s `no-wasm`), and craft models are Draco-decoded at build time (ADR 0011).

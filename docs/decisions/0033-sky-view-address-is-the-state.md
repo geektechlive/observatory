@@ -68,3 +68,7 @@ The view name moved from the hash to the path: the sky view's address is now
 `/sky/#target=sbc:<SPK-ID>[&t=<ISO UTC>]`. The state is still the address and the panel still only
 reads it (`useSkyLink`). The old `#sky?target=…` form is rewritten to the new one on read, and
 `useHashView.buildHash` is now `buildUrl`.
+
+## Addendum 2026-11-27: the sky view becomes a tab
+
+In the redesign the sky view becomes the Tonight's sky tab at the Earth stop ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md), #283). Its state stays in the address, in the new form for stops and tabs (#289), and old `/sky/#target=…` links keep working.

@@ -28,3 +28,7 @@ shows a problem.
 
 - #155, #162, #167, #168, #169, #177; commits 1e504d4, 151e622.
 - [reference/bundle-and-loading.md](../reference/bundle-and-loading.md#measurements-2026-11-08).
+
+## Addendum 2026-11-27: the home page becomes the orrery
+
+After the flip (#292) the home page is the orrery ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md)), so the ~0.4 s Earth first-load figure no longer describes `/`. A static poster covers the gap before the first frame: on the prototype under Slow 4G it painted at 0.75 s, and the orrery's first frame came at 5.6 s. #290 re-measures `/` on a cold phone and a real device, then adds an addendum here. The bundle budgets and the first-load guard stay.

@@ -1,15 +1,18 @@
 import '@/styles/global.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode } from 'react'
+import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { defaultRetry, defaultRetryDelay } from '@/hooks/useSourceQuery'
 import { onRevalidating } from '@/lib/api/client'
 import { refetchOnceAfter, revalidateFeeds } from '@/lib/api/revalidate'
 import { prefetchOrrery, scheduleOrreryIdlePrefetch } from '@/lib/orreryPrefetch'
+import { readPreviewFlag, showsPreview } from '@/lib/previewFlag'
 import { preloadTexturesAtBoot } from '@/lib/texturePreload'
 import { currentView } from '@/lib/viewRoute'
+import { NextHomeLazy } from '@/next/nextHomeLazy'
+import { useUiStore } from '@/store/ui'
 
 import { App } from './App'
 
@@ -41,7 +44,22 @@ onRevalidating(
 // globe and on desktop-size screens only; a phone gets them from GlobeHost after first
 // paint (#87). Static links in index.html made a desktop /orrery/, /sun/ or /sky/ fetch them.
 // `currentView` also rewrites an old `#orrery?…` link to its path (ADR 0036).
-const bootView = currentView()
+// The preview (#276) replaces `/` only; every other path is the default site while it is on.
+// The legacy rewrite in `currentView` runs first, so `/?next=1#sun` is the Sun.
+const addressView = currentView()
+const previewOn = readPreviewFlag()
+const preview = showsPreview(previewOn, addressView)
+const bootView = preview ? 'orrery' : addressView
+
+// With the switch on, a visitor on the default site who goes back to Earth (the dial, or
+// Back) gets the preview: a full page load to `/`, since the switch is read only at boot.
+if (previewOn && !preview) {
+  useUiStore.subscribe((s) => {
+    if (s.view !== 'earth') return
+    if (window.location.pathname === '/') window.location.reload()
+    else window.location.assign('/')
+  })
+}
 preloadTexturesAtBoot(bootView)
 
 // The orrery's code arrived in two hops, each a round trip (#168). When the page is the
@@ -61,7 +79,13 @@ if (!root) throw new Error('Root element not found')
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      {preview ? (
+        <Suspense fallback={null}>
+          <NextHomeLazy />
+        </Suspense>
+      ) : (
+        <App />
+      )}
     </QueryClientProvider>
   </StrictMode>,
 )

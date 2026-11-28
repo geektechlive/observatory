@@ -1,0 +1,131 @@
+# The orrery home: build spec (#274, ADR 0040)
+
+The owner approved the direction on 2026-11-26, after the combined journey, and the build plan on 2026-11-27. This file is the spec the build units (#276 to #292) build against. The stills here are frames from the prototype, which ran in the real orrery renderer with live production data on 26 Nov 2026. The prototype's code was never landed. The videos are not in the repo, on the owner's call.
+
+## The idea
+
+**The orrery is the vehicle and the data is the destination.** You are a ship with a camera, so every move is a flight. You fly to something, go into a slow orbit, and its data opens beside it. When you fly back out, you are in the solar system again.
+
+What the owner asked for:
+
+- the site should impress before a word is read;
+- it should show the data the site was built for, with none of it lost;
+- people coming back should see what changed and reach the things they follow;
+- it should have one look throughout, dense and practical like the tools people actually use.
+
+## The journey
+
+| Stop                                                             | Still                                               |
+| ---------------------------------------------------------------- | --------------------------------------------------- |
+| Poster: static HTML in the shell; covers the load                | ![poster](journey-0-poster-1440.webp)               |
+| Opening: the Voyager sweep, 1977 to now                          | ![sweep](journey-1-sweep-1440.webp)                 |
+| Home at real-time drift, with the Today list                     | ![home](journey-2-home-1440.webp)                   |
+| A minor object: Europa Clipper's card                            | ![clipper](journey-3-clipper-1440.webp)             |
+| Earth: the Quakes tab                                            | ![quakes](journey-4-earth-quakes-1440.webp)         |
+| Earth: the Satellites tab                                        | ![satellites](journey-5-earth-satellites-1440.webp) |
+| Earth: the Tonight's sky tab                                     | ![tonight](journey-6-earth-tonight-1440.webp)       |
+| Phone: home                                                      | ![home phone](journey-2-home-390.webp)              |
+| Phone: Earth, as a bottom sheet with the tabs scrolling sideways | ![earth phone](journey-4-earth-quakes-390.webp)     |
+
+## Motion
+
+| Motion         | Spec                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Poster         | Static, with no animation. It paints from the shell before any script runs (0.75 s on the prototype under Slow 4G). The page removes it when the renderer is ready **or fails**, so it never covers the WebGL-failure message.                                                                                                                                                                                                                                                                                |
+| Opening sweep  | Plays on **every visit**, the same each time: September 1977 to now in about 14 s. Time follows `sweepClock` (a monotone Fritsch-Carlson ease that settles on the wall clock with zero speed). Voyager 1, Voyager 2 and New Horizons trails draw out as it runs. Captions come from data: the Jupiter, Saturn, Uranus and Neptune flybys, New Horizons' launch, and Voyager 1 leaving the heliosphere. It ends on LIVE. A **visible Skip button** for everyone, plus a tap or any key, cuts straight to LIVE. |
+| Ship flight    | Turn to face the target from where you are, then fly straight in. Never swing round the scene: the owner rejected a 108 to 180 degree swing on 2026-11-20. Labels hide during the flight. Flying out is the mirror image.                                                                                                                                                                                                                                                                                     |
+| Arrival orbit  | A slow, continuous drift round the body, about 1.2 degrees a second. Any input pauses it.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Home drift     | The same slow drift, with the clock at real time and LIVE. The clock never runs fast at rest.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Panel          | Slides in once the flight settles, while the body moves aside to make room (view inset).                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Selected line  | Brightens once over 0.6 s and holds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Fly-in ease    | 0.7 s, unchanged from ADR 0038.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| News pulse     | One gentle ring on objects with news. It is the **only** looping motion.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Reduced motion | Every motion cuts to its end state. Nothing loops. The sweep is skipped.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+On this site, motion means something real. Decorative motion, such as a pulse running along an orbit, would read as an object or a signal. That is why lines never animate.
+
+## Look A
+
+There is one dark look throughout. #277 turns these values into tokens, checks every text pair for contrast against its background (4.5:1 or better), and keeps the 11 px floor.
+
+| Role         | Prototype value                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------- |
+| Field        | Pure black, `#000`                                                                                       |
+| Panel        | Black at 78 percent over the scene, with a 1 px rule at `#2a2a2a`. Square corners, no glass and no glow. |
+| Ink          | `#f2f2f2` primary, `#bdbdbd` and `#9a9a9a` secondary. Source lines are 11 px.                            |
+| Rules        | 1 px hairlines, `#1f1f1f` to `#3a3a3a`                                                                   |
+| Selected tab | Underlined with a 2 px rule in the ink colour                                                            |
+| Hazard       | Red, for hazard only (quakes M5 and above, tsunami flags)                                                |
+| Spacecraft   | Cyan, for spacecraft and telemetry only                                                                  |
+| LIVE         | A green dot and the word, in a hairline box                                                              |
+
+**Type**
+
+| Role                             | Face                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| Headlines, big numbers, the date | **Big Shoulders**, weight 800, uppercase for names, tabular figures                 |
+| Body, labels, tables             | **Archivo**, weights 400 to 600. Labels are uppercase with 0.06 to 0.1 em tracking. |
+| Floor                            | 11 px                                                                               |
+
+Both faces are open-licence (OFL). #277 self-hosts Latin subsets in `public/fonts` with their licence files. The prototype's Archivo file was 90 kB, so it must be subset.
+
+## A1 orbit lines
+
+The orbit lines look like a neon tube crossed with a beam of light: a bright core that glows from inside, soft edges and no hard edge anywhere. The owner chose A1, the subtle strength.
+
+| A, A1, A2 on the inner planets           | Saturn on arrival                          |
+| ---------------------------------------- | ------------------------------------------ |
+| ![inner](lines-compare2-inner-1440.webp) | ![saturn](lines-compare2-saturn-1440.webp) |
+
+- **Width:** about 4 px, mostly core. Lines are combined so the brightest wins, which stops overlaps from beading.
+- **Fade:** each orbit is brightest at its body and fades along the trail behind it. Spacecraft trails brighten towards the craft. Faded tails are see-through, so stars show behind them.
+- **Depth:** a gentle taper, from 1.3 times wider nearer than the focus to 0.75 times farther away, in screen pixels. There are no ribbons or bands; the owner rejected them on 2026-11-26.
+- **Selection:** the selected object's line is brightest. The others are quieter versions of the same treatment.
+- **Clearance:** while you are at a body, its own orbit fades out round it on screen, so Saturn's orbit no longer crosses the planet.
+- **Colour:** planet orbits are blended halfway to a warm neutral, because Mars's orbit read as hazard red. Spacecraft trails stay cyan.
+- **Unchanged:** the asteroid and comet swarms, the dashed heliopause ring and the ecliptic drop lines stay 1 px.
+
+## No data is lost
+
+Every current panel, lens layer and ticker source moves to a tab at a stop. A **coverage test** (#281) fails if a source in `src/lib/health.ts` SourceNames, or a panel component, is mounted by no stop.
+
+| Stop                                  | Tabs, each with Expand                                                                                                                                                                                                                                                                                                                                                                                                                                                   | From today's                               |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| **Home: Today hub**                   | **Today:** a feed from quakes, close approaches, re-entries, space weather, EONET, DONKI flares and CMEs, Sentry and fireballs (the old ticker sources), plus sentences in the style of today's voice line. **Launches:** LaunchPanel. **News:** SpaceNewsPanel. **Picture of the day:** ApodCard.                                                                                                                                                                       | Ticker, ConsoleVoice, Orbit and Sky panels |
+| **Earth**                             | **Quakes:** SeismicPanel and aftershocks, plus depth, tsunami, link and one-day odds. **Hazards and weather:** NWS alerts and polygons, EONET, GDACS, fires, buoys, air quality, aircraft. **Aurora and Kp:** GeomagKpPanel and aurora. **Climate:** CO₂ and EPIC with its full caption. **Tonight's sky:** PlanetsPanel, SunMoonPanel (plus transit and civil end), TonightPanel, CometsTonight, SkyViewPanel and the SkyStage chart. **Deep Space Network:** DsnPanel. | Earth panels, Sky lead panels, map layers  |
+| **Earth orbit**                       | **Now:** the ISS plate and people in space (plus agency). **Satellites:** the satellite browser, the Space-Track box score and re-entries. **Launches:** shared with home. **ISS altitude:** a new chart from GP_HISTORY.                                                                                                                                                                                                                                                | Orbit view, IssPlate                       |
+| **Sun**                               | **Now:** the SunStage disc, wavelengths, region marks and X-ray (plus current flux). **Wind and storms:** solar wind, geomag, CME, Kp. **Forecast:** solar regions (plus spot class and the C, X and proton odds), SWPC alerts, the solar cycle, DONKI. **Imagery:** HMI, LASCO C2 and C3.                                                                                                                                                                               | Sun panels                                 |
+| **Moon**                              | Phase, rise and set, next phases, its orbit                                                                                                                                                                                                                                                                                                                                                                                                                              | Sky lead panels                            |
+| **Mars**                              | Weather, plus sunrise and sunset (the feed is broken: #267)                                                                                                                                                                                                                                                                                                                                                                                                              | Sky panels                                 |
+| **Near Earth** (the Earth-Moon frame) | **Close approaches:** AsteroidTable and the orrery's close approaches. **Impact risk:** Sentry. **Fireballs:** fireballs, also drawn on the Earth globe.                                                                                                                                                                                                                                                                                                                 | Sky panels, orrery                         |
+| **Beyond** (the heliopause)           | Exoplanets, Voyager facts                                                                                                                                                                                                                                                                                                                                                                                                                                                | Sky panels                                 |
+| **Every other body or craft**         | A card of live numbers, with Follow                                                                                                                                                                                                                                                                                                                                                                                                                                      | Inspector                                  |
+
+Lists that panels cut short today show in full in Expand. Today's limits are NEO 12, Sentry 8, fireballs 8, SWPC alerts 6, news 7, NWS alerts 4 and quakes 4. About lists every source, where today it lists 8.
+
+## The panel, Expand and the phone sheet
+
+- **Panel.** It sits beside the body, about 440 px wide on desktop. It holds the name (Big Shoulders), one line of context, the tabs, then for each tab: big numbers on top, one sentence, then a table or chart, with the source line at the foot. It also has Follow and "Back out to the solar system". Tabs use roving tabindex with full arrow, Home and End keys.
+- **Expand.** It widens the panel over most of the screen, with the body kept at the edge. It shows full tables with sorting and filters, longer histories, and the MapLibre flat map with every layer and its credits. Back returns to the short tab.
+- **Phone, under 600 px.** The panel is a bottom sheet over the body. The tab row scrolls sideways inside it and is never cut off. Expand fills the screen.
+- **Address.** The stop and tab live in the address through `src/lib/viewRoute.ts`, for example `/#place=earth&tab=quakes` (#289).
+- **Following.** A star on any object, kept in localStorage. Followed objects show first on the next visit.
+
+## The preview switch (#276)
+
+- `?next=1` turns the new home on at `/` and remembers it in this browser. `?next=0` turns it off and forgets it. Storage access is guarded, so a blocked store still follows the address for that load. The code is in `src/lib/previewFlag.ts`.
+- Only `/` changes. Every other path is the default site while the preview is on. The switch is stored or cleared on any path, on purpose: `/sun/?next=1` turns it on for the next visit to `/`.
+- **Limits until #289 brings the new router.** The switch is read once per page load, so moving between the preview and the default site is a full page load:
+  - in the preview, anything that moves the address off `/` (the orrery's Sky view link, or Back) loads that address in full, and the default site draws it;
+  - on the default site with the switch on, going back to Earth (the dial, or Back) loads `/` in full and shows the preview;
+  - at `/` the orrery does not write its shareable link to the address, because the link writer only works on `/orrery/`.
+- The switch adds 363 bytes gzip to the first load, which goes away at the flip.
+- For now the new home (`src/next/NextHome.tsx`) is the orrery on the whole page with a Preview badge. Each build unit grows it. The flip (#292) makes it the default and removes the switch.
+
+## Measured on the prototype
+
+All runs at phone size with the CPU slowed 4x, on a desktop GPU. A real phone is still to be measured (#290).
+
+- **Frame rate:** 59 to 60 fps through the whole journey, including with every layer on. The slowest single frame was 83 ms, once, during a flight.
+- **Slow 4G, cold cache, iPhone 13 emulation:** the poster appeared at 0.75 s, the orrery's first frame at 5.6 s, and the sweep began at 8.0 s, once the spacecraft data arrived.
+- **Bundle:** the A1 lines added about 5 kB gzip to the orrery's lazy chunks. The first load grew about 25 bytes, from naming the fat-line chunk the globe and the orrery share. The fonts are 127 kB before subsetting.

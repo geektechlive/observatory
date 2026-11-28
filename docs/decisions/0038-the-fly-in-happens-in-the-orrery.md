@@ -63,3 +63,7 @@ Status: Accepted · Date: 2026-11-20
 - `OrreryRenderer.ts`: `enterFlyIn(`, `drawScene(`, `blend(`, `applyDecor(`.
 - `tests/unit/orrery-fly-in-path.test.ts`, `tests/unit/orrery-fly-in-driver.test.ts`, `tests/unit/orrery-fly-in-overlay.test.tsx`, `tests/e2e/orrery-fly-in.spec.ts`.
 - [reference/orrery.md](../reference/orrery.md), "The detail view".
+
+## Addendum 2026-11-27: one ship animator
+
+The redesign makes every move a ship flight: turn to face, fly straight in, then a slow orbit on arrival, with a slow drift at real time on the home view ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md), #279). This is built into the same camera animator as the fly-in, not beside it. The fly-in's ease and true-scale flight are unchanged.

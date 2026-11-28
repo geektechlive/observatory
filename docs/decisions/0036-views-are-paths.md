@@ -90,3 +90,7 @@ The decision above said AI crawlers are allowed and that `public/robots.txt` rep
 ## Addendum, 2026-11-15 (#255): the orrery's share card
 
 The orrery card the decision left out now exists. `/orrery/` shares `og-orrery.png` (the inner solar system from above, with the live Sun) and its own alt text. The other shells keep the home card. `scripts/og-image.mjs` builds both cards, and `scripts/view-shells.mjs` sets the image per view (`SHELL_COPY[view].image`).
+
+## Addendum 2026-11-27: path meanings change at the flip
+
+At the flip (#292) `/` becomes the orrery ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md)). `/orrery/` puts its canonical on `/`, and `/sun/`, `/sky/` and `/orbit/` open the orrery arrived at their stop (#289). Old hash forms are still rewritten. Before the flip, the preview switch (`?next=1`) changes `/` only, for visitors who turn it on.

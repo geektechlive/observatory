@@ -60,3 +60,7 @@ preload map names one more lazy chunk, the shared GLB loader. One effect on the 
 ## Addendum 2026-11-20: the spacecraft fly-in moved into the orrery
 
 The fly-in (ADR 0037) now happens in the orrery itself, on its own canvas: ADR 0038. That gives `OrreryRenderer` the close-up mode this ADR kept out of it, built as this ADR's exit names: a driver outside the renderer (`flyInDriver.ts`), and a second pass for the model in a scene of its own (`nearPass.ts`). The studio close-up for satellites and for craft without DISCOS sizes keeps its own canvas, as decided here.
+
+## Addendum 2026-11-27: Earth's renderer at arrival is open
+
+The redesign's Earth stop needs quakes, fires, satellites and the other globe markers ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md)). Whether the existing globe draws them on a second WebGL context or the orrery's own Earth draws them is decided by the spike in #282. The result gets an addendum here and in ADR 0040.

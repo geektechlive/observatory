@@ -1,6 +1,6 @@
 # 0005. The visual direction is ROCI Retrofit v2, "the Instrument"
 
-Status: Accepted · Date: 2026-10-10
+Status: Superseded by ADR 0040 (2026-11-27); in force for the default site until the flip (#292) · Date: 2026-10-10
 
 ## Context
 
@@ -33,3 +33,7 @@ self-hosted, sprite glow on phones and real bloom on desktop, a single-green aur
 - [design-history/roci-retrofit-v2.md](../design-history/roci-retrofit-v2.md),
   `docs/design-history/mockups-v2.html`.
 - [reference/globe-and-design.md](../reference/globe-and-design.md).
+
+## Addendum 2026-11-27: superseded for the new site by ADR 0040
+
+The owner chose a new look for the redesign (#274), recorded in [ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md): one dark look, black with hairline rules, Big Shoulders and Archivo. The copper hull, rivets, scanlines, Special Elite and the one-Fraunces-line rule do not carry over. What carries over: cyan means spacecraft and telemetry only, red means hazard only, glyph shape is required, nothing is under 11 px, and reduced motion stops all motion. This ADR still governs the default site until the flip (#292).

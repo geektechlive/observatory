@@ -59,3 +59,7 @@ owner's answer, so Learn stays a group of its own.
 - Mockups and measurements: `docs/design-history/rail-2026-11/` (`measure.json`, contact sheets).
 - `tests/e2e/orrery-rail-folds.spec.ts`, `tests/unit/orrery-fold-group.test.tsx`,
   `tests/unit/orrery-rail-folds.test.ts`.
+
+## Addendum 2026-11-27: the rail is replaced by stops
+
+The site-wide redesign (#274) replaces the control rail's role. Layers and presets move into the stops and their tabs, and Find moves into the corner chrome ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md), #281, #288). The rail stays on the default site until the flip (#292).
