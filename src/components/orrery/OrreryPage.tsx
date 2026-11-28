@@ -79,6 +79,7 @@ import {
 } from './satToggles'
 import { SmallBodyControls } from './SmallBodyControls'
 import type { DetailStats } from './three/DetailScene'
+import type { LineStyle } from './three/neonLines'
 import type {
   FocusPreset,
   OrreryRenderer,
@@ -156,7 +157,7 @@ function contextLost() {
 /** Whether a lost context may be started again (#238). */
 const canRestart = () => contextLosses <= MAX_CONTEXT_RESTARTS
 
-function acquire(width: number, height: number, reducedMotion: boolean) {
+function acquire(width: number, height: number, reducedMotion: boolean, lineStyle?: LineStyle) {
   if (!shared) {
     shared = import('./three/OrreryRenderer').then(
       ({ OrreryRenderer }) =>
@@ -164,6 +165,7 @@ function acquire(width: number, height: number, reducedMotion: boolean) {
           width,
           height,
           reducedMotion,
+          ...(lineStyle ? { lineStyle } : {}),
           onContextLost: contextLost,
           clock: CLOCK_READER,
           satSource: SAT_SOURCE,
@@ -253,7 +255,7 @@ function craftStatusText(
  * spacecraft from JPL Horizons samples, a simulation clock, search, focus presets, scale
  * modes and an inspector. Lazy-loaded, so none of this is in the first load.
  */
-export function OrreryPage() {
+export function OrreryPage({ lineStyle }: { lineStyle?: LineStyle } = {}) {
   const root = useRef<HTMLDivElement>(null)
   // Renders so far, on the page root: the soak test checks camera drags cause none (#91).
   useEffect(() => {
@@ -375,7 +377,7 @@ export function OrreryPage() {
       setContextGone(true)
     }
     pageOnLost = onLost
-    acquire(el.clientWidth || 800, el.clientHeight || 600, reducedMotion)
+    acquire(el.clientWidth || 800, el.clientHeight || 600, reducedMotion, lineStyle)
       .then((r) => {
         if (cancelled || !host.current) return
         r.resize(host.current.clientWidth, host.current.clientHeight)
@@ -393,7 +395,7 @@ export function OrreryPage() {
       cancelled = true
       if (pageOnLost === onLost) pageOnLost = null
     }
-  }, [reducedMotion, attempt])
+  }, [reducedMotion, attempt, lineStyle])
 
   const restart = useCallback(() => {
     setContextGone(false)

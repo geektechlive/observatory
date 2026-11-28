@@ -14,6 +14,7 @@ import {
   LineBasicMaterial,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
   SphereGeometry,
   Vector3,
 } from 'three'
@@ -32,10 +33,13 @@ import { STATUS_HEX } from '@/lib/palette'
 import type { OrreryTrack } from '@/schemas/orreryBodies'
 import type { OrreryApproach } from '@/schemas/orreryNeo'
 
+import { type NeonKit, type NeonPath } from './neonLines'
+
 /** An asteroid's radius as a share of Earth's drawn radius (the renderer keeps a px floor). */
 export const ASTEROID_SHARE = 0.09
 /** Samples in the longest path (±10 days at 3 h is 161). */
 const PATH_POINTS = 200
+const PATH_OPACITY = 0.45
 
 /** Where Earth is drawn this frame, and how open its frame is. */
 export interface EarthFrameView {
@@ -66,27 +70,44 @@ export class AsteroidLayer {
   private readonly geometry = new SphereGeometry(1, 12, 8)
   private readonly amber = new MeshBasicMaterial({ color: new Color(STATUS_HEX.watch) })
   private readonly red = new MeshBasicMaterial({ color: new Color(STATUS_HEX.hazard) })
-  private readonly path: Line<BufferGeometry, LineBasicMaterial>
+  /** The selected object's path: a 1 px Line, or under the A1 style (#278) a Line2. */
+  private readonly path: Object3D
+  private readonly pathLine: Line<BufferGeometry, LineBasicMaterial> | null
+  private readonly pathNeon: NeonPath | null
+  /** The A1 path's points, rewritten each frame without a new array. */
+  private readonly pathFlat = new Float32Array(PATH_POINTS * 3)
   private earthTrack: OrreryTrack | null = null
   private filter: NeoFilter = DEFAULT_NEO_FILTER
   private selected: string | null = null
   private readonly scratch = new Vector3()
 
-  constructor() {
-    const geometry = new BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new Float32BufferAttribute(new Float32Array(PATH_POINTS * 3), 3),
-    )
-    geometry.setDrawRange(0, 0)
-    this.path = new Line(
-      geometry,
-      new LineBasicMaterial({
+  constructor(neon?: NeonKit) {
+    this.pathNeon =
+      neon?.create('near', {
         color: new Color(STATUS_HEX.watch),
-        transparent: true,
-        opacity: 0.45,
-      }),
-    )
+        opacity: PATH_OPACITY,
+        capacity: PATH_POINTS,
+      }) ?? null
+    if (this.pathNeon) {
+      this.pathLine = null
+      this.path = this.pathNeon.object
+    } else {
+      const geometry = new BufferGeometry()
+      geometry.setAttribute(
+        'position',
+        new Float32BufferAttribute(new Float32Array(PATH_POINTS * 3), 3),
+      )
+      geometry.setDrawRange(0, 0)
+      this.pathLine = new Line(
+        geometry,
+        new LineBasicMaterial({
+          color: new Color(STATUS_HEX.watch),
+          transparent: true,
+          opacity: PATH_OPACITY,
+        }),
+      )
+      this.path = this.pathLine
+    }
     this.path.name = 'asteroid-path'
     this.path.visible = false
     this.group.add(this.path)
@@ -172,21 +193,32 @@ export class AsteroidLayer {
   /** The selected object's sampled pass, through the frame as it is now. */
   private placePath(frame: EarthFrameView): void {
     const entry = this.selected ? this.entries.get(this.selected) : undefined
-    const attr = this.path.geometry.getAttribute('position') as Float32BufferAttribute
+    const attr = this.pathLine?.geometry.getAttribute('position') as
+      Float32BufferAttribute | undefined
+    const flat = this.pathFlat
     let n = 0
     if (entry) {
       const p = new Vector3()
       // Dense around closest approach, daily elsewhere (#136).
       for (const t of approachPathTimes(entry.approach, PATH_POINTS)) {
         if (!this.placeAt(entry.approach, t, frame, p)) continue
-        attr.setXYZ(n, p.x, p.y, p.z)
+        if (attr) attr.setXYZ(n, p.x, p.y, p.z)
+        else {
+          flat[n * 3] = p.x
+          flat[n * 3 + 1] = p.y
+          flat[n * 3 + 2] = p.z
+        }
         n += 1
       }
-      this.path.material.color.set(entry.approach.pha ? STATUS_HEX.hazard : STATUS_HEX.watch)
+      const hex = entry.approach.pha ? STATUS_HEX.hazard : STATUS_HEX.watch
+      if (this.pathLine) this.pathLine.material.color.set(hex)
+      else this.pathNeon?.setColor(hex)
     }
-    attr.needsUpdate = n > 0
-    this.path.geometry.setDrawRange(0, n)
-    if (n > 0) this.path.geometry.computeBoundingSphere()
+    if (this.pathLine && attr) {
+      attr.needsUpdate = n > 0
+      this.pathLine.geometry.setDrawRange(0, n)
+      if (n > 0) this.pathLine.geometry.computeBoundingSphere()
+    } else if (this.pathNeon) this.pathNeon.setPoints(flat, n)
     this.path.visible = n > 1
   }
 
@@ -211,14 +243,18 @@ export class AsteroidLayer {
 
   /** Points in the selected object's path, for the e2e checks. */
   pathPoints(): number {
-    return this.path.visible ? this.path.geometry.drawRange.count : 0
+    if (!this.path.visible) return 0
+    return this.pathNeon ? this.pathNeon.points : (this.pathLine?.geometry.drawRange.count ?? 0)
   }
 
   dispose(): void {
     this.geometry.dispose()
     this.amber.dispose()
     this.red.dispose()
-    this.path.geometry.dispose()
-    this.path.material.dispose()
+    if (this.pathNeon) this.pathNeon.dispose()
+    else {
+      this.pathLine?.geometry.dispose()
+      this.pathLine?.material.dispose()
+    }
   }
 }

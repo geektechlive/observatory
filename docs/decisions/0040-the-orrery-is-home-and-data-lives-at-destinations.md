@@ -89,3 +89,7 @@ The owner approved the combined journey (2026-11-26) and the build plan (2026-11
 - [docs/design-history/orrery-home-2026-11/README.md](../design-history/orrery-home-2026-11/README.md): the build spec, the data map and the stills.
 - `src/lib/previewFlag.ts`, `src/next/NextHome.tsx`, `tests/unit/preview-flag.test.ts` and `tests/e2e/preview-flag.spec.ts`: the preview switch.
 - ADR 0005, ADR 0008, and the addenda added to ADRs 0014, 0017, 0018, 0021, 0033, 0036, 0038 and 0039 in the same change.
+
+## Addendum 2026-11-28: fonts for numbers (owner decision)
+
+Big Shoulders has no `tnum` feature (proportional digits, checked with fontTools 2026-11-27). The line "Big Shoulders for headlines and numbers" above now reads: Big Shoulders for headlines, names and numbers that stay put; numbers that change live and table columns use Archivo with `font-variant-numeric: tabular-nums`. Approved by the owner 2026-11-28. The build spec's type section records it.

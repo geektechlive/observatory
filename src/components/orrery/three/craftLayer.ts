@@ -13,6 +13,7 @@ import {
   LineBasicMaterial,
   LineDashedMaterial,
   LineSegments,
+  type Object3D,
   Sprite,
   SpriteMaterial,
   type Texture,
@@ -27,6 +28,12 @@ import type { OrreryBodyGroup, OrreryTrack } from '@/schemas/orreryBodies'
 
 import { type CraftFilter, DEFAULT_CRAFT_FILTER } from '../craftFilter'
 import { silhouetteTexture } from './craftSilhouettes'
+import { Brighten, type NeonKit, type NeonPath } from './neonLines'
+
+const TRAJECTORY_PAST_OPACITY = 0.6
+const TRAJECTORY_FUTURE_OPACITY = 0.5
+const TRAJECTORY_DASH = 0.18
+const TRAJECTORY_GAP = 0.12
 
 interface CraftEntry {
   key: string
@@ -118,17 +125,26 @@ export class CraftLayer {
   private dsnIds: ReadonlySet<string> = new Set()
   private trajectoryKey: string | null = null
   private trajectory: {
-    past: Line
-    future: Line
+    past: Object3D
+    future: Object3D
+    /** The A1 style's lines (#278), when it draws the path; `past` and `future` are theirs. */
+    neon: { past: NeonPath; future: NeonPath } | null
+    /** Points drawn each side of the split, kept for the checks (the A1 lines have no drawRange). */
+    counts: { past: number; future: number }
     jds: number[]
     /** The path's points, au, kept so the fly-in's ease can re-place them each frame. */
     points: readonly Vec3[]
   } | null = null
 
   private readonly toScene: (pos: Vec3) => Vector3
+  private readonly neonKit: NeonKit | null
+  /** The drawn path's brightening: once when its craft is chosen, then it holds (#278). */
+  private trajectoryBrighten = new Brighten()
 
-  constructor(toScene: (pos: Vec3) => Vector3) {
+  /** `neon` draws the path as A1 lines (#278); without it, today's 1 px lines. */
+  constructor(toScene: (pos: Vec3) => Vector3, neon?: NeonKit) {
     this.toScene = toScene
+    this.neonKit = neon ?? null
   }
 
   /** Replace the craft from a new payload; markers are reused by id. */
@@ -348,6 +364,8 @@ export class CraftLayer {
   setTrajectory(key: string | null): void {
     if (key === this.trajectoryKey) return
     this.trajectoryKey = key
+    // A new choice brightens once; the rebuilds at the fly-in's ends keep the state.
+    this.trajectoryBrighten = new Brighten()
     this.rebuildTrajectory()
   }
 
@@ -362,8 +380,16 @@ export class CraftLayer {
       this.rebuildTrajectory()
       return
     }
-    const past = t.past.geometry.getAttribute('position') as Float32BufferAttribute
-    const future = t.future.geometry.getAttribute('position') as Float32BufferAttribute
+    if (t.neon) {
+      const flat = this.flatPoints(t.points)
+      t.neon.past.setPoints(flat)
+      t.neon.future.setPoints(flat)
+      return
+    }
+    const pastLine = t.past as Line
+    const futureLine = t.future as Line
+    const past = pastLine.geometry.getAttribute('position') as Float32BufferAttribute
+    const future = futureLine.geometry.getAttribute('position') as Float32BufferAttribute
     t.points.forEach((p, i) => {
       const v = this.toScene(p)
       past.setXYZ(i, v.x, v.y, v.z)
@@ -371,9 +397,24 @@ export class CraftLayer {
     })
     past.needsUpdate = true
     future.needsUpdate = true
-    t.past.geometry.computeBoundingSphere()
-    t.future.geometry.computeBoundingSphere()
-    t.future.computeLineDistances()
+    pastLine.geometry.computeBoundingSphere()
+    futureLine.geometry.computeBoundingSphere()
+    futureLine.computeLineDistances()
+  }
+
+  /** The path's points in scene units, in a buffer kept between calls (the fly-in's ease asks every frame). */
+  private flat = new Float32Array(0)
+
+  private flatPoints(points: readonly Vec3[]): Float32Array {
+    if (this.flat.length !== points.length * 3) this.flat = new Float32Array(points.length * 3)
+    const flat = this.flat
+    points.forEach((p, i) => {
+      const v = this.toScene(p)
+      flat[i * 3] = v.x
+      flat[i * 3 + 1] = v.y
+      flat[i * 3 + 2] = v.z
+    })
+    return flat
   }
 
   /** Re-place the trajectory through the current scale (call on a scale-mode change). */
@@ -383,35 +424,66 @@ export class CraftLayer {
     if (!entry) return
     const points = trajectoryPoints(entry.track)
     if (points.length < 2) return
-    const flat: number[] = []
-    for (const p of points) {
-      const v = this.toScene(p)
-      flat.push(v.x, v.y, v.z)
+    const flat = this.flatPoints(points)
+    const jds = points.map((p) => p.jd)
+    const color = new Color(ISS_HEX)
+    if (this.neonKit) {
+      const past = this.neonKit.create('trail', {
+        color,
+        opacity: TRAJECTORY_PAST_OPACITY,
+        capacity: points.length,
+      })
+      const future = this.neonKit.create('future', {
+        color,
+        opacity: TRAJECTORY_FUTURE_OPACITY,
+        dash: { size: TRAJECTORY_DASH, gap: TRAJECTORY_GAP },
+        capacity: points.length,
+      })
+      past.setPoints(flat)
+      future.setPoints(flat)
+      past.object.name = 'trajectory-past'
+      future.object.name = 'trajectory-future'
+      this.paths.add(past.object, future.object)
+      this.trajectory = {
+        past: past.object,
+        future: future.object,
+        neon: { past, future },
+        counts: { past: points.length, future: points.length },
+        jds,
+        points,
+      }
+      return
     }
     const pastGeometry = new BufferGeometry()
     pastGeometry.setAttribute('position', new Float32BufferAttribute(flat, 3))
     const futureGeometry = new BufferGeometry()
     futureGeometry.setAttribute('position', new Float32BufferAttribute(flat, 3))
-    const color = new Color(ISS_HEX)
     const past = new Line(
       pastGeometry,
-      new LineBasicMaterial({ color, transparent: true, opacity: 0.6 }),
+      new LineBasicMaterial({ color, transparent: true, opacity: TRAJECTORY_PAST_OPACITY }),
     )
     const future = new Line(
       futureGeometry,
       new LineDashedMaterial({
         color,
-        dashSize: 0.18,
-        gapSize: 0.12,
+        dashSize: TRAJECTORY_DASH,
+        gapSize: TRAJECTORY_GAP,
         transparent: true,
-        opacity: 0.5,
+        opacity: TRAJECTORY_FUTURE_OPACITY,
       }),
     )
     future.computeLineDistances()
     past.name = 'trajectory-past'
     future.name = 'trajectory-future'
     this.paths.add(past, future)
-    this.trajectory = { past, future, jds: points.map((p) => p.jd), points }
+    this.trajectory = {
+      past,
+      future,
+      neon: null,
+      counts: { past: points.length, future: points.length },
+      jds,
+      points,
+    }
   }
 
   /** Split the path at the sim date: solid behind it, dashed ahead. */
@@ -421,24 +493,57 @@ export class CraftLayer {
     let k = 0
     while (k < t.jds.length && (t.jds[k] ?? Infinity) <= jd) k += 1
     const n = t.jds.length
-    t.past.geometry.setDrawRange(0, k)
-    t.future.geometry.setDrawRange(Math.max(0, k - 1), n - Math.max(0, k - 1))
+    const from = Math.max(0, k - 1)
+    t.counts = { past: k, future: n - from }
+    if (t.neon) {
+      // One vertex's place along the path is its index over the last index.
+      const place = (i: number) => (n > 1 ? i / (n - 1) : 0)
+      t.neon.past.setDrawCount(k)
+      t.neon.past.setHead(place(Math.max(0, k - 1)))
+      // Instancing cannot start part way in: the part behind the split is trimmed instead.
+      t.neon.future.setFrom(place(from))
+      return
+    }
+    ;(t.past as Line).geometry.setDrawRange(0, k)
+    ;(t.future as Line).geometry.setDrawRange(from, n - from)
+  }
+
+  /**
+   * Step the A1 path's one-time brightening (#278): true while it eases, so the renderer
+   * asks for frames only then. The path drawn is the chosen craft's, so it is always chosen.
+   */
+  styleNeon(now: number, reducedMotion: boolean): boolean {
+    const t = this.trajectory
+    if (!t?.neon) return false
+    const value = this.trajectoryBrighten.step(true, now, reducedMotion)
+    t.neon.past.setBrighten(value)
+    t.neon.future.setBrighten(value)
+    return this.trajectoryBrighten.easing
   }
 
   /** For the e2e checks: how many points each half of the path draws. */
   trajectoryCounts(): { past: number; future: number } | null {
     const t = this.trajectory
     if (!t) return null
-    return { past: t.past.geometry.drawRange.count, future: t.future.geometry.drawRange.count }
+    if (t.neon) return { ...t.counts }
+    return {
+      past: (t.past as Line).geometry.drawRange.count,
+      future: (t.future as Line).geometry.drawRange.count,
+    }
   }
 
   private disposeTrajectory(): void {
     const t = this.trajectory
     if (!t) return
-    for (const line of [t.past, t.future]) {
-      this.paths.remove(line)
-      line.geometry.dispose()
-      ;(line.material as LineBasicMaterial).dispose()
+    for (const line of [t.past, t.future]) this.paths.remove(line)
+    if (t.neon) {
+      t.neon.past.dispose()
+      t.neon.future.dispose()
+    } else {
+      for (const line of [t.past as Line, t.future as Line]) {
+        line.geometry.dispose()
+        ;(line.material as LineBasicMaterial).dispose()
+      }
     }
     this.trajectory = null
   }

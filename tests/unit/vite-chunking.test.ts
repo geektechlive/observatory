@@ -17,4 +17,10 @@ describe('vite.config.ts chunking', () => {
     expect(config).toMatch(/name: 'vendor'[^}]*tags: \['\$initial'\]/)
     expect(config).toMatch(/name: 'app'[^}]*tags: \['\$initial'\]/)
   })
+
+  // #278: left alone the fat lines (shared by the globe and the orrery's A1 orbit lines) became
+  // a chunk of their own, and the entry's dependency map named one more file.
+  it('keeps the fat lines in three’s own lazy chunk (#278)', () => {
+    expect(config).toMatch(/name: 'three\.module'[^}]*jsm\\\/lines/)
+  })
 })

@@ -646,3 +646,42 @@ craft without them, opens the studio with a canvas of its own (ADR 0021).
 - **`check-bundle` rules:** `orrery-detail-gzip`, `orrery-detail-found`, `entry-has-no-detail`,
   `orrery-page-has-no-detail`. `gltfLoad.ts` is the one GLB loader both the focused-model layer and
   this view call, so GLTFLoader stays a single chunk.
+
+## Orbit line style, `classic` or `a1` (#278)
+
+`OrreryPage` takes `lineStyle` and the renderer takes the option of the same name
+(`OrreryRendererOptions.lineStyle`, `src/components/orrery/three/neonLines.ts`). **`classic` is the
+default and draws the 1 px lines exactly as before.** Only `src/next/NextHome.tsx` (the `?next=1`
+preview) passes `'a1'`, until the flip (#292). The canvas says which is active in
+`data-orrery-lines`.
+
+- **A1 is built into each layer's own line construction**, no twin objects. The planet orbits
+  (`OrreryRenderer`), moon loops (`moonLayer`), the Sun-Earth line and the selected close
+  approach's path (`earthNeighbourhood`, `asteroidLayer`) and the chosen craft's trajectory
+  (`craftLayer`, past and dashed future) take an optional `NeonKit` and build a `NeonPath`
+  (a `Line2`) when they have one. Unchanged at 1 px: the asteroid and comet swarms, the heliopause
+  ring, the ecliptic stalks, looked-up objects' paths and the satellites' lines.
+- **Brightest wins.** The material blends by MAX, so crossings and joints never bead, and a faded
+  tail leaves the stars behind it as they are. Its strength scales with the material's own
+  `opacity`, so `applyDecor`'s fly-in fade and each layer's fades work as they did (the fade
+  matches `LineSegments2` as well as `Line`).
+- **The patch is pinned.** `neonShader.ts` rewrites three's `LineMaterial` shader at five anchors;
+  `patchLineShaders` throws if any anchor is missing or doubled, and
+  `tests/unit/orrery-neon-shader.test.ts` runs it against the real shader, so a `three` bump that
+  changes the shader fails there first.
+- **Where things live in the vertex data.** A `NeonPath` writes each vertex's place along the path
+  (0 to 1) into the colour attribute's red; the line's colour is the `diffuse` uniform. The orbit
+  fade, a trajectory's head and the part of the dashed future behind the split are all uniforms
+  on that, so nothing is repainted per frame and no buffer is rebuilt. Points are rewritten in
+  place (the fly-in's ease resamples orbits every frame).
+- **The chosen line brightens once** over 0.6 s (`Brighten`), then holds; under reduced motion it
+  is an instant change. `lineEasing` keeps frames coming only while it runs, so `schedule()` stays
+  the only place a frame is requested (#91).
+- **A planet's own orbit clears round it on screen** while it is the chosen body (the clearance is
+  in screen angle from the planet, so an orbit that runs behind it or out past the camera still
+  clears).
+- **Colour:** planet orbits are blended halfway to a warm neutral from the bone and HUD tokens;
+  spacecraft trails stay cyan.
+- **Bundle:** the fat-line modules are pinned into three's own lazy chunk (`vite.config.ts`), so
+  the entry's dependency map names no new file. A default visitor to `/orrery/` now downloads that
+  code too (about 5 kB gzip more in `three.module`, 4 kB more in `OrreryRenderer`).

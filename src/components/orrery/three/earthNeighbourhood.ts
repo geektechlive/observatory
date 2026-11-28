@@ -14,6 +14,7 @@ import {
   LineBasicMaterial,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
   OctahedronGeometry,
   Vector3,
 } from 'three'
@@ -26,31 +27,52 @@ import { HUD_HEX } from '@/lib/palette'
 import type { OrreryTrack } from '@/schemas/orreryBodies'
 
 import { AsteroidLayer, type EarthFrameView } from './asteroidLayer'
+import { type NeonKit, type NeonPath } from './neonLines'
+
+const SUN_LINE_OPACITY = 0.3
 
 /** The L1 marker's size as a share of Earth's drawn radius (the renderer keeps a px floor). */
 const L1_SHARE = 0.12
 
 export class EarthNeighbourhood {
   readonly group = new Group()
-  readonly asteroids = new AsteroidLayer()
+  readonly asteroids: AsteroidLayer
   /** A faint line from the Sun to Earth, and a small diamond at L1 on it. */
   readonly l1 = new Mesh(
     new OctahedronGeometry(1),
     new MeshBasicMaterial({ color: new Color(HUD_HEX) }),
   )
-  private readonly sunLine: Line<BufferGeometry, LineBasicMaterial>
+  /** A 1 px Line, or under the A1 style (#278) a Line2. */
+  private readonly sunLine: Object3D
+  private readonly sunLineClassic: Line<BufferGeometry, LineBasicMaterial> | null
+  private readonly sunLineNeon: NeonPath | null
+  /** The Sun end (the origin) and Earth's end of the A1 Sun-Earth line. */
+  private readonly sunEnd = [0, 0, 0, 0, 0, 0]
   private earthTrack: OrreryTrack | null = null
   private sunLineOn = true
   private t = 0
   private earthHelio: Vec3 | null = null
 
-  constructor() {
-    const geometry = new BufferGeometry()
-    geometry.setAttribute('position', new Float32BufferAttribute(new Float32Array(6), 3))
-    this.sunLine = new Line(
-      geometry,
-      new LineBasicMaterial({ color: new Color(HUD_HEX), transparent: true, opacity: 0.3 }),
-    )
+  constructor(neon?: NeonKit) {
+    this.asteroids = new AsteroidLayer(neon)
+    this.sunLineNeon =
+      neon?.create('near', { color: new Color(HUD_HEX), opacity: SUN_LINE_OPACITY }) ?? null
+    if (this.sunLineNeon) {
+      this.sunLineClassic = null
+      this.sunLine = this.sunLineNeon.object
+    } else {
+      const geometry = new BufferGeometry()
+      geometry.setAttribute('position', new Float32BufferAttribute(new Float32Array(6), 3))
+      this.sunLineClassic = new Line(
+        geometry,
+        new LineBasicMaterial({
+          color: new Color(HUD_HEX),
+          transparent: true,
+          opacity: SUN_LINE_OPACITY,
+        }),
+      )
+      this.sunLine = this.sunLineClassic
+    }
     this.sunLine.name = 'sun-earth-line'
     this.l1.name = 'L1'
     this.l1.visible = false
@@ -132,10 +154,17 @@ export class EarthNeighbourhood {
   /** Place the approaches, the Sun–Earth line and the L1 marker. */
   place(jd: number, frame: EarthFrameView): void {
     this.asteroids.place(jd, frame)
-    const attr = this.sunLine.geometry.getAttribute('position') as Float32BufferAttribute
-    attr.setXYZ(1, frame.earth.x, frame.earth.y, frame.earth.z)
-    attr.needsUpdate = true
-    this.sunLine.geometry.computeBoundingSphere()
+    if (this.sunLineClassic) {
+      const attr = this.sunLineClassic.geometry.getAttribute('position') as Float32BufferAttribute
+      attr.setXYZ(1, frame.earth.x, frame.earth.y, frame.earth.z)
+      attr.needsUpdate = true
+      this.sunLineClassic.geometry.computeBoundingSphere()
+    } else if (this.sunLineNeon) {
+      this.sunEnd[3] = frame.earth.x
+      this.sunEnd[4] = frame.earth.y
+      this.sunEnd[5] = frame.earth.z
+      this.sunLineNeon.setPoints(this.sunEnd)
+    }
     this.sunLine.visible = this.sunLineOn
     const e = this.earthHelio
     const l1 =
@@ -149,8 +178,11 @@ export class EarthNeighbourhood {
 
   dispose(): void {
     this.asteroids.dispose()
-    this.sunLine.geometry.dispose()
-    this.sunLine.material.dispose()
+    if (this.sunLineNeon) this.sunLineNeon.dispose()
+    else {
+      this.sunLineClassic?.geometry.dispose()
+      this.sunLineClassic?.material.dispose()
+    }
     this.l1.geometry.dispose()
     this.l1.material.dispose()
   }

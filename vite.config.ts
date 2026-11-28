@@ -61,6 +61,15 @@ export default defineConfig({
             // across deploys), our own code in the entry's chunk.
             { name: 'vendor', test: /node_modules/, tags: ['$initial'], priority: 10 },
             { name: 'app', tags: ['$initial'] },
+            // The fat lines (Line2, LineMaterial) are used by the globe and by the orrery's
+            // A1 orbit lines (#278). Left alone they became a chunk of their own, and the
+            // entry's dependency map then named one more file (+48 bytes gzip in the first
+            // load). They ride in three's own lazy chunk, which both already load.
+            {
+              name: 'three.module',
+              test: /node_modules\/three\/examples\/jsm\/lines\//,
+              priority: 5,
+            },
           ],
         },
       },

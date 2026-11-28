@@ -63,7 +63,8 @@ There is one dark look throughout. #277 turns these values into tokens, checks e
 
 | Role                             | Face                                                                                |
 | -------------------------------- | ----------------------------------------------------------------------------------- |
-| Headlines, big numbers, the date | **Big Shoulders**, weight 800, uppercase for names, tabular figures                 |
+| Headlines, static numbers, names | **Big Shoulders**, weight 800, uppercase for names                                  |
+| Live numbers and table columns   | **Archivo** with `font-variant-numeric: tabular-nums`                               |
 | Body, labels, tables             | **Archivo**, weights 400 to 600. Labels are uppercase with 0.06 to 0.1 em tracking. |
 | Floor                            | 11 px                                                                               |
 
@@ -97,7 +98,8 @@ The tokens are in `src/next/look-a.css`, which only `NextHome.tsx` imports. They
 Licences are `public/fonts/OFL-big-shoulders.txt` and `public/fonts/OFL-archivo.txt`, copied from the same directories.
 
 - **No preload.** Only the preview uses these fonts, and the preview is lazy, so a `<link rel="preload">` in `index.html` would make every default visitor fetch about 35 kB they never draw. The face loads when the preview's CSS first uses it, with `font-display: swap`. Revisit at the flip (#292): then Big Shoulders 800 (the headline) is the one to preload, and the sweep's poster in the shell needs the same face or none.
-- **Big Shoulders has no tabular figures.** Its digits are proportional (in the 800 instance `1` is 526 units wide and `4` is 984), and the font has no `tnum` feature, so `font-variant-numeric: tabular-nums` does nothing on it. Archivo does carry `tnum`. A number that changes in place or sits in a column should be set in Archivo with `tnum`, or given a fixed-width box; the spec's "tabular figures" for Big Shoulders cannot be met by the font alone. This is open for the owner.
+- **Big Shoulders has no tabular figures.** Its digits are proportional (in the 800 instance `1` is 526 units wide and `4` is 984), and the font has no `tnum` feature, so `font-variant-numeric: tabular-nums` does nothing on it. Archivo does carry `tnum`. A number that changes in place or sits in a column should be set in Archivo with `tnum`, or given a fixed-width box; the spec's "tabular figures" for Big Shoulders cannot be met by the font alone (checked with fontTools, 2026-11-27).
+- **Decision (owner, 2026-11-28):** Big Shoulders is for headline numbers and names that stay put. A number that changes in place, and every table column, is set in Archivo with `font-variant-numeric: tabular-nums`.
 
 ## A1 orbit lines
 

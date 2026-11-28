@@ -27,6 +27,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
 import type { SatFieldInfo } from '@/lib/orbit/bulk/satHandler'
@@ -106,6 +107,7 @@ import { loadGltfScene } from './gltfLoad'
 import { type LookupData, LookupLayer, lookupMarkerRadius } from './lookupLayer'
 import { MoonLayer } from './moonLayer'
 import { bodyNearPlane, FILL_INTENSITY, NearPass } from './nearPass'
+import { Brighten, type LineStyle, NeonKit, type NeonPath, resolveLineStyle } from './neonLines'
 import { cappedPixelRatio, watchPixelRatio } from './pixelRatio'
 import {
   clampRadius,
@@ -232,6 +234,8 @@ const CRAFT_FOCUS_DISTANCE = { exaggerated: 4, log: 4, proportional: 40 } as con
 const LINEAR_K = 10
 /** Orbit samples per planet. */
 const ORBIT_SAMPLES = 256
+/** The planets' orbit lines' own opacity; A1 scales its strength by it (#278). */
+const ORBIT_OPACITY = 0.32
 /** Resample orbits when the sim date has moved this far (their elements drift slowly). */
 const ORBIT_RESAMPLE_DAYS = 3650
 /**
@@ -307,6 +311,11 @@ export interface OrreryRendererOptions {
    * out of the entry into a chunk of its own, a fifth first-load request and +0.6 kB.
    */
   satSource: SatSource
+  /**
+   * How orbit lines are drawn (#278): `classic` is today's 1 px lines, the default; `a1` is the
+   * redesign's neon tubes, which only the `?next=1` preview asks for until the flip (#292).
+   */
+  lineStyle?: LineStyle
 }
 
 export class OrreryRenderer {
@@ -317,12 +326,19 @@ export class OrreryRenderer {
   private readonly controls: OrbitControls
   private readonly bodies = new Map<BodyName, Mesh>()
   private readonly orbits = new Map<PlanetName, Line>()
+  /** The A1 style's planet orbits (#278), in place of `orbits`; each with its own brightening. */
+  private readonly neonOrbits = new Map<PlanetName, { path: NeonPath; brighten: Brighten }>()
+  readonly lineStyle: LineStyle
+  /** The A1 lines' shared state; null in the classic style. */
+  private readonly neon: NeonKit | null
+  /** A chosen line is still brightening: keep drawing until it holds (#278). */
+  private lineEasing = false
   private readonly orbitGroup = new Group()
   private readonly bodyGroup = new Group()
   /** Spacecraft from JPL Horizons (#93); placed through the same scale as the planets. */
-  private readonly craft = new CraftLayer((pos) => this.toScene(pos))
+  private readonly craft: CraftLayer
   /** Major moons and Earth's Moon (#107), around their planets as drawn. */
-  private readonly moons = new MoonLayer()
+  private readonly moons: MoonLayer
   /**
    * The focused craft as a 3D model (#115). GLTFLoader is its own chunk, fetched with the
    * first model, through the loader the detail view shares (gltfLoad.ts).
@@ -339,7 +355,7 @@ export class OrreryRenderer {
     this.markDirty()
   })
   /** Earth's neighbourhood (#92): the Earth frame, close approaches, Sun–Earth line, L1. */
-  private readonly near = new EarthNeighbourhood()
+  private readonly near: EarthNeighbourhood
   /** An object looked up at JPL and shown (#145): its marker and orbit line. */
   private readonly lookup = new LookupLayer()
   /** Comets and the interstellar objects (#99), each group behind its own switch. */
@@ -448,9 +464,16 @@ export class OrreryRenderer {
   private readonly stars = buildStars(STAR_RADIUS)
 
   constructor(options: OrreryRendererOptions) {
+    this.lineStyle = resolveLineStyle(options.lineStyle)
+    this.neon = this.lineStyle === 'a1' ? new NeonKit() : null
+    this.craft = new CraftLayer((pos) => this.toScene(pos), this.neon ?? undefined)
+    this.moons = new MoonLayer(this.neon ?? undefined)
+    this.near = new EarthNeighbourhood(this.neon ?? undefined)
+    this.neon?.setSize(options.width, options.height)
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true })
     this.canvas = this.renderer.domElement
     this.canvas.dataset['orreryWebgl'] = ''
+    this.canvas.dataset['orreryLines'] = this.lineStyle
     this.canvas.setAttribute('aria-hidden', 'true')
     this.width = options.width
     this.height = options.height
@@ -526,13 +549,20 @@ export class OrreryRenderer {
       this.bodyGroup.add(mesh)
     }
     for (const planet of PLANETS) {
+      const color = new Color(BODY_HEX[planet] ?? HUD_HEX)
+      if (this.neon) {
+        const path = this.neon.create('planet', {
+          color,
+          opacity: ORBIT_OPACITY,
+          capacity: ORBIT_SAMPLES + 1,
+        })
+        this.neonOrbits.set(planet, { path, brighten: new Brighten() })
+        this.orbitGroup.add(path.object)
+        continue
+      }
       const line = new Line(
         new BufferGeometry(),
-        new LineBasicMaterial({
-          color: new Color(BODY_HEX[planet] ?? HUD_HEX),
-          transparent: true,
-          opacity: 0.32,
-        }),
+        new LineBasicMaterial({ color, transparent: true, opacity: ORBIT_OPACITY }),
       )
       this.orbits.set(planet, line)
       this.orbitGroup.add(line)
@@ -1064,7 +1094,7 @@ export class OrreryRenderer {
       return
     }
     this.decorGroup.traverse((o) => {
-      if (!(o instanceof Line || o instanceof Sprite)) return
+      if (!(o instanceof Line || o instanceof Sprite || o instanceof LineSegments2)) return
       const materials = Array.isArray(o.material) ? o.material : [o.material]
       for (const m of materials as Material[]) {
         let base = this.decorBase.get(m)
@@ -1082,7 +1112,45 @@ export class OrreryRenderer {
    * Draw the frame. In the fly-in, two passes (nearPass.ts): the orrery with its near plane
    * set from the nearest body's surface, then, over a cleared depth buffer, the model.
    */
+  /**
+   * The A1 lines' state for this frame (#278): the depth their width tapers against, where
+   * the chosen planet is (its own orbit clears round it), each orbit's brightest place, and
+   * the one-time brightening of the chosen line. Sets `lineEasing` while a brightening runs.
+   */
+  private styleNeonLines(now: number): void {
+    const kit = this.neon
+    if (!kit) return
+    this.camera.updateMatrixWorld()
+    kit.setDepth(this.camera.position.distanceTo(this.controls.target))
+    const focus = this.focusBody
+    const chosen = focus !== null && (PLANETS as readonly string[]).includes(focus)
+    const mesh = chosen && focus ? this.bodies.get(focus as BodyName) : undefined
+    kit.setFocus(mesh?.position ?? null, mesh?.scale.x ?? 0, this.camera.matrixWorldInverse)
+    let easing = false
+    let chosenLit = 0
+    for (const planet of PLANETS) {
+      const orbit = this.neonOrbits.get(planet)
+      if (!orbit) continue
+      const days = periodYears(planet) * DAYS_PER_YEAR
+      const phase = ((((this.lastJd - this.orbitJd) / days) % 1) + 1) % 1
+      orbit.path.setPhase(phase)
+      orbit.path.setClears(chosen && focus === planet)
+      const lit = orbit.brighten.step(focus === planet, now, this.reducedMotion)
+      orbit.path.setBrighten(lit)
+      if (focus === planet) chosenLit = lit
+      if (orbit.brighten.easing) easing = true
+    }
+    // For the e2e checks: how bright the chosen planet's orbit is, 0 to 1.
+    const litText = chosenLit.toFixed(2)
+    if (this.canvas.dataset['orreryLineBrighten'] !== litText) {
+      this.canvas.dataset['orreryLineBrighten'] = litText
+    }
+    if (this.craft.styleNeon(now, this.reducedMotion)) easing = true
+    this.lineEasing = easing
+  }
+
   private drawScene(): void {
+    this.styleNeonLines(performance.now())
     const fly = this.fly
     const flying = fly !== null && fly.phase !== 'waiting'
     // Proportional comes in to true size (#271): its near plane follows the nearest
@@ -1357,6 +1425,11 @@ export class OrreryRenderer {
         const t = jd + (i / ORBIT_SAMPLES) * years * DAYS_PER_YEAR
         const v = this.toScene(heliocentric(planet, t))
         points.push(v.x, v.y, v.z)
+      }
+      const neon = this.neonOrbits.get(planet)
+      if (neon) {
+        neon.path.setPoints(points)
+        continue
       }
       const line = this.orbits.get(planet)
       if (!line) continue
@@ -1641,6 +1714,7 @@ export class OrreryRenderer {
     // The satellite layer reads the ratio from the renderer each frame (placeSats).
     this.renderer.setPixelRatio(cappedPixelRatio(window))
     this.renderer.setSize(width, height, false)
+    this.neon?.setSize(width, height)
     this.camera.aspect = width / height
     this.applyInset()
     // A preset is framed for an aspect; refit it while the user hasn't moved the camera.
@@ -2377,8 +2451,14 @@ export class OrreryRenderer {
     const damping = this.controls.update()
     // The fly-in's timeline (or its wait for the model) moves things every frame.
     const flyMoving = this.fly !== null && this.fly.phase !== 'arrived'
-    if (this.dirty || moving || flying || damping || flyMoving) {
-      if (now - this.lastDraw >= MIN_FRAME_MS || this.dirty || flying || flyMoving) {
+    if (this.dirty || moving || flying || damping || flyMoving || this.lineEasing) {
+      if (
+        now - this.lastDraw >= MIN_FRAME_MS ||
+        this.dirty ||
+        flying ||
+        flyMoving ||
+        this.lineEasing
+      ) {
         this.updateBodies()
         const fly = this.fly
         if (fly) {
@@ -2424,7 +2504,7 @@ export class OrreryRenderer {
     }
     // Loop only while something moves on screen. When it settles, stop; a 1x clock
     // then wakes the renderer once a second, and nothing else runs.
-    const animating = moving || flying || damping || this.dirty || flyMoving
+    const animating = moving || flying || damping || this.dirty || flyMoving || this.lineEasing
     this.canvas.dataset['orreryAnimating'] = String(animating)
     if (animating) this.schedule()
     else if (clock.playing) this.scheduleTick()
@@ -2549,6 +2629,7 @@ export class OrreryRenderer {
       line.geometry.dispose()
       ;(line.material as LineBasicMaterial).dispose()
     }
+    for (const { path } of this.neonOrbits.values()) path.dispose()
     this.craft.dispose()
     this.near.dispose()
     this.lookup.dispose()
