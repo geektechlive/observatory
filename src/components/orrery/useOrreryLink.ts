@@ -1,21 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { isDwarfFocus } from '@/lib/orrery/dwarfs'
-import { lookupSpkid } from '@/lib/orrery/lookupTrack'
-import { isSmallBodyKey } from '@/lib/orrery/smallBodyView'
 import { readLocation, replaceHash, subscribeLocation } from '@/lib/viewRoute'
 import { simTimeAt, useOrreryClock } from '@/store/orreryClock'
 import { useOrreryView } from '@/store/orreryView'
 
 import { DEFAULT_PRESET } from './defaultView'
-import {
-  clockIsLive,
-  type OrreryLink,
-  parseOrreryLink,
-  resolveFocus,
-  serialiseOrreryLink,
-} from './orreryLink'
-import { satIdFromFocus, satLinkStep } from './satLink'
+import { type FocusResolver, stepFocus } from './linkFocus'
+import { clockIsLive, type OrreryLink, parseOrreryLink, serialiseOrreryLink } from './orreryLink'
 import type { FocusPreset, OrreryRenderer, SceneKey } from './three/OrreryRenderer'
 
 /** A scrub is many clock changes in a row; the address is written once it settles. */
@@ -23,48 +14,12 @@ const CLOCK_SETTLE_MS = 400
 /** How often the address follows a playing clock (#246). */
 const PLAYING_WRITE_MS = 5000
 
-interface LinkOptions {
+interface LinkOptions extends FocusResolver {
   renderer: OrreryRenderer | null
-  /** `available`: data covers the date (catalog.ts); a looked-up object waits for it. */
-  catalog: readonly { key: string; label: string; available?: boolean }[]
-  /**
-   * The bodies have arrived and the close approaches have answered or failed: a focus
-   * not in the catalog now is unknown. A failed bodies fetch is not settled, so a shared
-   * link waits for the next one instead of losing its focus.
-   */
-  settled: boolean
   selected: SceneKey | null
   preset: FocusPreset | null
   select: (key: SceneKey) => void
   applyPreset: (preset: FocusPreset) => void
-  /**
-   * A link to an object looked up at JPL (`lookup:<SPK-ID>`, #145) asks for it here; its
-   * catalog entry appears once JPL answers. `lookupFailed`: JPL said no for good.
-   */
-  requestLookup: (spkid: string) => void
-  lookupFailed: boolean
-  /**
-   * Comets, the interstellar objects and the dwarf planets (`sbc:<SPK-ID>`, #99) load only
-   * when asked. A link to such a key the catalog lacks, or to a dwarf planet by name
-   * (`focus=pluto`), asks for them and waits until they have answered (`settled`): the
-   * comets' payload or the dwarf planets' own, whichever the focus needs. No other focus asks.
-   */
-  smallBodies?: { request: (focus: string) => void; settled: boolean } | undefined
-  /**
-   * A link to a satellite (`sat:<NORAD id>`, #158) opens the Earth orbit view, waits for
-   * its group, and widens to every group once if it isn't in the loaded ones (see
-   * satLinkStep). `version` changes whenever the loaded satellites do.
-   */
-  sats: {
-    has: (key: string) => boolean
-    settled: boolean
-    allOn: boolean
-    version: unknown
-    openOrbit: () => void
-    widen: () => void
-    /** Puts the switches back as they were before `widen`, keeping the found satellite's group. */
-    restore: (focus: string | null) => void
-  }
   /**
    * Whether the object has a model for the "Look closer" view (#203). A link's `detail`
    * opens the view only when the focus resolved to an object this says yes to; otherwise
@@ -171,45 +126,13 @@ export function useOrreryLink(o: LinkOptions): (link: OrreryLink, opts?: ApplyLi
   useEffect(() => {
     const want = pending.current
     if (!want || !renderer) return
-    // A looked-up object is fetched for the link (#145), and waits until JPL's samples
-    // cover the link's date, so the camera has somewhere to fly; or until JPL says no.
-    const spkid = want.focus === null ? null : lookupSpkid(want.focus)
-    if (spkid !== null) {
-      latest.current.requestLookup(spkid)
-      const ready = catalog.some((i) => i.key === want.focus && i.available)
-      if (!ready && !lookupFailed) return
-    }
-    // A satellite (#158) is found among the loaded groups, not the catalog.
-    const satId = want.focus === null ? null : satIdFromFocus(want.focus)
-    let key: string | null
-    if (satId !== null && want.focus !== null) {
-      const { sats } = latest.current
-      if (!satOpened.current) {
-        satOpened.current = true
-        sats.openOrbit()
-      }
-      const step = satLinkStep({
-        found: sats.has(want.focus),
-        settled: sats.settled,
-        allOn: sats.allOn,
-      })
-      if (step === 'wait') return
-      if (step === 'widen') {
-        sats.widen()
-        return
-      }
-      key = step === 'select' ? want.focus : null
-      sats.restore(key)
-    } else {
-      key = want.focus === null ? null : resolveFocus(want.focus, catalog)
-      if (spkid === null && want.focus !== null && key === null && !settled) return // still loading
-      const small = latest.current.smallBodies
-      const wantsSmall =
-        want.focus !== null && (isSmallBodyKey(want.focus) || isDwarfFocus(want.focus))
-      if (key === null && small && want.focus !== null && wantsSmall) {
-        small.request(want.focus)
-        if (!small.settled) return
-      }
+    // What the link names is requested and waited for by the shared step (linkFocus.ts), which
+    // the redesign preview's address uses too.
+    let key: string | null = null
+    if (want.focus !== null) {
+      const step = stepFocus(latest.current, want.focus, satOpened)
+      if (!step.done) return
+      key = step.key
     }
     satOpened.current = false
     pending.current = null

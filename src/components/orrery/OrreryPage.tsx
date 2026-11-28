@@ -44,6 +44,7 @@ import { CanvasClick, escDeselects } from './canvasClick'
 import { buildCatalog, L1_KEY, noDataNotice } from './catalog'
 import { ControlRail } from './ControlRail'
 import { type CraftFilter, DEFAULT_CRAFT_FILTER } from './craftFilter'
+import type { DestinationSlot } from './destinationSlot'
 import { DetailLoading } from './DetailLoading'
 import { DETAIL_VIEW_ID } from './detailViewId'
 import { flyInOptions, orreryJdNow } from './flyIn'
@@ -63,6 +64,7 @@ import {
   rimPoint,
   SMALL_STAGE_PX,
 } from './labelLayout'
+import { type FocusResolver, stepFocus } from './linkFocus'
 import { useLookupStore } from './lookupStore'
 import { NeoControls } from './NeoControls'
 import styles from './orrery.module.css'
@@ -177,6 +179,8 @@ export interface OrreryStage {
 }
 
 interface OrreryPageProps extends Look {
+  /** The redesign's destination panel and its address (#281); classic when absent. */
+  destination?: DestinationSlot | undefined
   /** The opening sweep is running (#280): the page's own chrome keeps out of its way. */
   opening?: boolean | undefined
   onStage?: ((stage: OrreryStage) => void) | undefined
@@ -222,6 +226,12 @@ function acquire(width: number, height: number, reducedMotion: boolean, look: Lo
 
 /** The view store's setters are stable: the page uses them like state setters. */
 const { setSelected, setScale, setPreset, openDetail, closeDetail } = useOrreryView.getState()
+const clearSelection = () => {
+  setSelected(null)
+}
+/** A panel that says which side it takes (the redesign's expanded drawer, #281). */
+const panelSide = (el: HTMLElement | null): 'right' | undefined =>
+  el?.dataset.side === 'right' ? 'right' : undefined
 
 const PAGE_REFRESH_MS = 1000
 /** Re-entry predictions are judged against the wall clock, a minute at a time (#101). */
@@ -306,6 +316,7 @@ export function OrreryPage({
   drift,
   opening,
   onStage,
+  destination,
 }: OrreryPageProps = {}) {
   const root = useRef<HTMLDivElement>(null)
   // Renders so far, on the page root: the soak test checks camera drags cause none (#91).
@@ -798,7 +809,7 @@ export function OrreryPage({
       if (bar) furniture.push(local(bar))
       // The inspector takes the right or the bottom of the stage: the rim runs inside what
       // it leaves, and what lies under it is out of view, like what lies under the time bar.
-      const inset = panelInset({ width, height }, panel)
+      const inset = panelInset({ width, height }, panel, panelSide(inspectorRef.current))
       const rimBottom = Math.max(bottomInset, inset.bottom + RIM_INSET)
       const freeRight = width - inset.right
       const inView = (i: ProjectedBody) =>
@@ -1158,18 +1169,22 @@ export function OrreryPage({
   )
 
   // The address carries time, focus and preset, so a view can be shared (#108).
-  const applyLink = useOrreryLink({
+  // What a link naming an object needs to find it, shared with the preview's address (#281).
+  const focusResolver: FocusResolver = {
     sats: satLink,
-    renderer,
     catalog: items,
     settled: bodies.status === 'success' && near.settled,
+    requestLookup: useLookupStore.getState().request,
+    lookupFailed: lookup.failed,
+    smallBodies: { request: small.request, settled: small.settled },
+  }
+  const applyLink = useOrreryLink({
+    ...focusResolver,
+    renderer,
     selected,
     preset,
     select,
     applyPreset: onPreset,
-    requestLookup: useLookupStore.getState().request,
-    lookupFailed: lookup.failed,
-    smallBodies: { request: small.request, settled: small.settled },
     // A `detail` link to an object with no model falls back to the focus alone.
     hasModel: (key) => modelForKey(key, (k) => renderer?.satellite(k) ?? null) !== undefined,
     clearSelection: () => {
@@ -1242,6 +1257,7 @@ export function OrreryPage({
         p
           ? { l: p.left - s.left, r: p.right - s.left, t: p.top - s.top, b: p.bottom - s.top }
           : null,
+        panelSide(panel),
       )
       const bar = box.querySelector<HTMLElement>('[data-guide-bar]')
       const b = bar?.getBoundingClientRect()
@@ -1727,6 +1743,7 @@ export function OrreryPage({
         {selected && (
           <Inspector
             ref={inspectorRef}
+            frame={destination?.Frame}
             body={selected}
             simMs={sim}
             tracks={tracks}
@@ -1769,6 +1786,15 @@ export function OrreryPage({
             onClose={() => {
               setSelected(null)
             }}
+          />
+        )}
+        {destination && (
+          <destination.Address
+            selected={selected}
+            select={select}
+            clear={clearSelection}
+            step={(place, satOpened) => stepFocus(focusResolver, place, satOpened)}
+            ready={renderer !== null}
           />
         )}
         <TimeBar />

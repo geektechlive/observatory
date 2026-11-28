@@ -128,6 +128,10 @@ export function replaceHash(hash: string): void {
   window.history.replaceState(window.history.state, '', `${pathname}${search}${hash}`)
 }
 
+/** The current path and query string with this hash (`#…`, or '' for none), for `navigate`. */
+export const urlWithHash = (hash: string): string =>
+  `${window.location.pathname}${window.location.search}${hash}`
+
 interface ClickLike {
   button: number
   metaKey: boolean

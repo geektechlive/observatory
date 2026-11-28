@@ -1,4 +1,4 @@
-import { type Ref, useId } from 'react'
+import { type ComponentType, type ReactNode, type Ref, useId } from 'react'
 
 import { Label } from '@/components/ui/Label'
 import { Readout } from '@/components/ui/Readout'
@@ -101,7 +101,7 @@ function FactsButton({
   )
 }
 
-interface InspectorProps {
+export interface InspectorProps {
   /** The page measures the drawer to keep the focused body out from under it. */
   ref?: Ref<HTMLElement> | undefined
   /** A planet's name, 'Sun', or a craft or Moon id (`naif:-31`). */
@@ -142,15 +142,95 @@ interface InspectorProps {
   facts?: FactsToggle | undefined
   /** The selected comet, interstellar object or dwarf planet (#99), when that is what `body` names. */
   smallBody?: OrreryEntry | undefined
+  /** What is drawn round the facts; today's drawer unless the redesign preview passes its own (#281). */
+  frame?: InspectorFrame | undefined
 }
 
 const BODY_NAMES = new Set<string>(['Sun', ...PLANETS])
 const isBodyName = (key: string): key is BodyName => BODY_NAMES.has(key)
 
+/** The drawer's class names (`orrery.module.css`). */
+export interface InspectorClasses {
+  inspector: string
+  head: string
+  title: string
+  body: string
+  button: string
+}
+
+const CLASSES: InspectorClasses = {
+  inspector: styles.inspector ?? '',
+  head: styles.inspectorHead ?? '',
+  title: styles.inspectorTitle ?? '',
+  body: styles.inspectorBody ?? '',
+  button: styles.chipBtn ?? '',
+}
+
+/** What a frame is given to draw round the facts (#281): the title, the buttons and the body. */
+export interface InspectorFrameProps {
+  /** The page measures the frame to keep the focused body out from under it. */
+  ref?: Ref<HTMLElement> | undefined
+  title: string
+  headingId: string
+  /** The id the Facts toggle points at: the element holding the body. */
+  bodyId: string
+  /** The Facts toggle, or null when the detail view is not open. */
+  factsButton: ReactNode
+  factsState: 'open' | 'collapsed' | undefined
+  /** The scene key of the chosen object. */
+  objectKey: string
+  /**
+   * The drawer's own class names, so a frame in another chunk wears them without importing the
+   * page's stylesheet (which would split it into a chunk the classic page also loads, #281).
+   */
+  classes: InspectorClasses
+  onClose: () => void
+  children: ReactNode
+}
+
+export type InspectorFrame = ComponentType<InspectorFrameProps>
+
+/** Today's frame: a titled aside with a Close button, round the facts. */
+function ClassicFrame({
+  ref,
+  title,
+  headingId,
+  bodyId,
+  factsButton,
+  factsState: state,
+  onClose,
+  children,
+}: InspectorFrameProps) {
+  return (
+    <aside
+      ref={ref}
+      className={styles.inspector ?? ''}
+      aria-labelledby={headingId}
+      data-facts={state}
+    >
+      <div className={styles.inspectorHead ?? ''}>
+        <h2 id={headingId} className={styles.inspectorTitle ?? ''}>
+          {title}
+        </h2>
+        {factsButton}
+        <button type="button" className={styles.chipBtn ?? ''} onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <div id={bodyId} className={styles.inspectorBody ?? ''}>
+        {children}
+      </div>
+    </aside>
+  )
+}
+
 /**
  * What the orrery knows about the selected body (#91; spec Parts 10 and 16). Concise
  * first, with the state vector behind a disclosure. Planet positions are a model
  * (JPL's approximate elements), and the panel says so.
+ *
+ * `frame` is what is drawn round the facts. The default is today's drawer; the redesign's
+ * preview passes its destination panel (#281), so the facts stay one component.
  */
 export function Inspector({
   ref,
@@ -175,106 +255,73 @@ export function Inspector({
   sceneModel,
   facts,
   smallBody,
+  frame: Frame = ClassicFrame,
 }: InspectorProps) {
   const headingId = useId()
   const bodyId = useId()
+  const framed = (title: string, children: ReactNode) => (
+    <Frame
+      ref={ref}
+      title={title}
+      headingId={headingId}
+      bodyId={bodyId}
+      factsButton={<FactsButton facts={facts} controls={bodyId} />}
+      factsState={factsState(facts)}
+      objectKey={body}
+      classes={CLASSES}
+      onClose={onClose}
+    >
+      {children}
+    </Frame>
+  )
   if (smallBody && smallBody.key === body) {
-    return (
-      <aside
-        ref={ref}
-        className={styles.inspector ?? ''}
-        aria-labelledby={headingId}
-        data-facts={factsState(facts)}
-      >
-        <div className={styles.inspectorHead ?? ''}>
-          <h2 id={headingId} className={styles.inspectorTitle ?? ''}>
-            {smallBody.label}
-          </h2>
-          <FactsButton facts={facts} controls={bodyId} />
-          <button type="button" className={styles.chipBtn ?? ''} onClick={onClose}>
-            Close
-          </button>
-        </div>
-        <div id={bodyId} className={styles.inspectorBody ?? ''}>
-          {smallBody.group === 'dwarfs' && smallBody.kind === 'moon' ? (
-            <DwarfMoonFacts entry={smallBody} simMs={simMs} />
-          ) : smallBody.group === 'dwarfs' ? (
-            <DwarfFacts entry={smallBody} simMs={simMs} />
-          ) : (
-            <SmallBodyFacts entry={smallBody} simMs={simMs} />
-          )}
-        </div>
-      </aside>
+    return framed(
+      smallBody.label,
+      smallBody.group === 'dwarfs' && smallBody.kind === 'moon' ? (
+        <DwarfMoonFacts entry={smallBody} simMs={simMs} />
+      ) : smallBody.group === 'dwarfs' ? (
+        <DwarfFacts entry={smallBody} simMs={simMs} />
+      ) : (
+        <SmallBodyFacts entry={smallBody} simMs={simMs} />
+      ),
     )
   }
   if (isLookupKey(body)) {
-    return (
-      <aside
-        ref={ref}
-        className={styles.inspector ?? ''}
-        aria-labelledby={headingId}
-        data-facts={factsState(facts)}
-      >
-        <div className={styles.inspectorHead ?? ''}>
-          <h2 id={headingId} className={styles.inspectorTitle ?? ''}>
-            {lookup?.object?.name ?? 'Looked up at JPL'}
-          </h2>
-          <FactsButton facts={facts} controls={bodyId} />
-          <button type="button" className={styles.chipBtn ?? ''} onClick={onClose}>
-            Close
-          </button>
-        </div>
-        <div id={bodyId} className={styles.inspectorBody ?? ''}>
-          <LookupFacts
-            object={lookup?.object ?? null}
-            trajectory={lookup?.trajectory ?? null}
-            closest={lookup?.closest ?? null}
-            earth={tracks?.find((t) => t.naifId === '399') ?? null}
-            simMs={simMs}
-            problem={lookup?.problem ?? null}
-            onRetry={lookup?.gaveUp ? lookup.retry : undefined}
-            loading={lookup?.loading ?? false}
-            onRemove={onRemoveLookup ?? onClose}
-          />
-        </div>
-      </aside>
+    return framed(
+      lookup?.object?.name ?? 'Looked up at JPL',
+      <LookupFacts
+        object={lookup?.object ?? null}
+        trajectory={lookup?.trajectory ?? null}
+        closest={lookup?.closest ?? null}
+        earth={tracks?.find((t) => t.naifId === '399') ?? null}
+        simMs={simMs}
+        problem={lookup?.problem ?? null}
+        onRetry={lookup?.gaveUp ? lookup.retry : undefined}
+        loading={lookup?.loading ?? false}
+        onRemove={onRemoveLookup ?? onClose}
+      />,
     )
   }
   if (isSatKey(body)) {
-    return (
-      <aside
-        ref={ref}
-        className={styles.inspector ?? ''}
-        aria-labelledby={headingId}
-        data-facts={factsState(facts)}
-      >
-        <div className={styles.inspectorHead ?? ''}>
-          <h2 id={headingId} className={styles.inspectorTitle ?? ''}>
-            {satellite?.name ?? 'Satellite'}
-          </h2>
-          <FactsButton facts={facts} controls={bodyId} />
-          <button type="button" className={styles.chipBtn ?? ''} onClick={onClose}>
-            Close
-          </button>
-        </div>
-        <div id={bodyId} className={styles.inspectorBody ?? ''}>
-          <LookCloserButton lookCloser={lookCloser} buttonRef={lookCloserRef} />
-          {satellite ? (
-            <SatFacts
-              info={satellite}
-              simMs={simMs}
-              catalog={satCatalog}
-              physical={discos?.satellites[satellite.noradId] ?? null}
-              reentry={reentries?.find((r) => r.noradId === satellite.noradId) ?? null}
-              sceneModel={sceneModel}
-            />
-          ) : (
-            <p className={styles.inspectorText ?? ''} role="status">
-              Loading its orbit data from CelesTrak…
-            </p>
-          )}
-        </div>
-      </aside>
+    return framed(
+      satellite?.name ?? 'Satellite',
+      <>
+        <LookCloserButton lookCloser={lookCloser} buttonRef={lookCloserRef} />
+        {satellite ? (
+          <SatFacts
+            info={satellite}
+            simMs={simMs}
+            catalog={satCatalog}
+            physical={discos?.satellites[satellite.noradId] ?? null}
+            reentry={reentries?.find((r) => r.noradId === satellite.noradId) ?? null}
+            sceneModel={sceneModel}
+          />
+        ) : (
+          <p className={styles.inspectorText ?? ''} role="status">
+            Loading its orbit data from CelesTrak…
+          </p>
+        )}
+      </>,
     )
   }
   const jd = jdFromDate(new Date(simMs))
@@ -293,102 +340,50 @@ export function Inspector({
     ) : null
   const nearTitle =
     body === L1_KEY ? 'L1' : approach ? shortName(approach.name) : scout ? scout.objectName : null
-  if (near) {
-    return (
-      <aside
-        ref={ref}
-        className={styles.inspector ?? ''}
-        aria-labelledby={headingId}
-        data-facts={factsState(facts)}
-      >
-        <div className={styles.inspectorHead ?? ''}>
-          <h2 id={headingId} className={styles.inspectorTitle ?? ''}>
-            {nearTitle}
-          </h2>
-          <FactsButton facts={facts} controls={bodyId} />
-          <button type="button" className={styles.chipBtn ?? ''} onClick={onClose}>
-            Close
-          </button>
-        </div>
-        <div id={bodyId} className={styles.inspectorBody ?? ''}>
-          {near}
-        </div>
-      </aside>
-    )
-  }
+  if (near) return framed(nearTitle ?? body, near)
   if (!isBodyName(body)) {
     const moon = moons?.find((m) => m.key === body)
     const track = tracks?.find((t) => t.id === body)
-    return (
-      <aside
-        ref={ref}
-        className={styles.inspector ?? ''}
-        aria-labelledby={headingId}
-        data-facts={factsState(facts)}
-      >
-        <div className={styles.inspectorHead ?? ''}>
-          <h2 id={headingId} className={styles.inspectorTitle ?? ''}>
-            {moon?.name ?? track?.name ?? body}
-          </h2>
-          <FactsButton facts={facts} controls={bodyId} />
-          <button type="button" className={styles.chipBtn ?? ''} onClick={onClose}>
-            Close
-          </button>
-        </div>
-        <div id={bodyId} className={styles.inspectorBody ?? ''}>
-          {track && !moon && <LookCloserButton lookCloser={lookCloser} buttonRef={lookCloserRef} />}
-          {moon ? (
-            <MoonFacts moon={moon} jd={jd} simMs={simMs} />
-          ) : track ? (
-            <CraftFacts
-              track={track}
-              earth={earthTrack}
-              jd={jd}
-              simMs={simMs}
-              link={dsn?.get(track.naifId)}
-              physical={discos?.craft[track.naifId] ?? null}
-            />
-          ) : (
-            <p className={styles.inspectorText ?? ''}>Not in the current data.</p>
-          )}
-        </div>
-      </aside>
+    return framed(
+      moon?.name ?? track?.name ?? body,
+      <>
+        {track && !moon && <LookCloserButton lookCloser={lookCloser} buttonRef={lookCloserRef} />}
+        {moon ? (
+          <MoonFacts moon={moon} jd={jd} simMs={simMs} />
+        ) : track ? (
+          <CraftFacts
+            track={track}
+            earth={earthTrack}
+            jd={jd}
+            simMs={simMs}
+            link={dsn?.get(track.naifId)}
+            physical={discos?.craft[track.naifId] ?? null}
+          />
+        ) : (
+          <p className={styles.inspectorText ?? ''}>Not in the current data.</p>
+        )}
+      </>,
     )
   }
   const object = ORRERY_BODIES.find((b) => b.name === body)?.object
 
-  return (
-    <aside
-      ref={ref}
-      className={styles.inspector ?? ''}
-      aria-labelledby={headingId}
-      data-facts={factsState(facts)}
-    >
-      <div className={styles.inspectorHead ?? ''}>
-        <h2 id={headingId} className={styles.inspectorTitle ?? ''}>
-          {body}
-        </h2>
-        <FactsButton facts={facts} controls={bodyId} />
-        <button type="button" className={styles.chipBtn ?? ''} onClick={onClose}>
-          Close
-        </button>
-      </div>
-      <div id={bodyId} className={styles.inspectorBody ?? ''}>
-        <p className={styles.inspectorMeta ?? ''}>
-          <Label>{object?.category === 'star' ? 'Star' : 'Planet'}</Label>{' '}
-          <Label>{object?.id ?? ''}</Label>
+  return framed(
+    body,
+    <>
+      <p className={styles.inspectorMeta ?? ''}>
+        <Label>{object?.category === 'star' ? 'Star' : 'Planet'}</Label>{' '}
+        <Label>{object?.id ?? ''}</Label>
+      </p>
+      {body === 'Sun' ? (
+        <p className={styles.inspectorText ?? ''}>
+          The origin of this view: positions are heliocentric, measured from the Sun’s centre (the
+          outer planets from the solar-system barycentre, within 0.01 au of it).
         </p>
-        {body === 'Sun' ? (
-          <p className={styles.inspectorText ?? ''}>
-            The origin of this view: positions are heliocentric, measured from the Sun’s centre (the
-            outer planets from the solar-system barycentre, within 0.01 au of it).
-          </p>
-        ) : (
-          <PlanetFacts body={body} jd={jd} simMs={simMs} />
-        )}
-        <ImageryFacts body={body} sun={sun} />
-      </div>
-    </aside>
+      ) : (
+        <PlanetFacts body={body} jd={jd} simMs={simMs} />
+      )}
+      <ImageryFacts body={body} sun={sun} />
+    </>,
   )
 }
 

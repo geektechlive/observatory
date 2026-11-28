@@ -1,0 +1,206 @@
+/* The destination panel (#281, ADR 0040), in look A (./look-a.css): square, black, one hairline,
+   no glass and no glow. It wears the Inspector's classes too (orrery.module.css `.inspector`), so
+   the page's placement, its phone sheet and the Look closer rules still apply; this file only
+   restyles it and adds the tabs, Follow and Expand.
+
+   Live numbers inside the card stay in the Inspector's own faces for now (#283 onward restyle
+   the tabs' contents); the tab row and controls use Archivo. */
+
+aside.frame {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--space-4);
+  border: 1px solid var(--next-rule);
+  border-radius: 0;
+
+  /* Solid: over the time bar and the guide chip on a phone, a see-through panel read as noise. */
+  background: var(--next-field);
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+}
+
+.head {
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+/* The name takes the line and the buttons sit under it; expanded there is room for both. */
+.title {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  color: var(--next-ink);
+  font-family: var(--next-font-headline);
+  font-style: normal;
+  font-weight: var(--next-weight-headline);
+  font-size: var(--next-text-headline);
+  letter-spacing: var(--next-track-headline);
+  line-height: 1;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.title:focus-visible {
+  outline: 2px solid var(--next-ink);
+  outline-offset: 2px;
+}
+
+.control,
+.star {
+  min-height: 32px;
+  border-radius: 0;
+  border-color: var(--next-rule-strong);
+  background: transparent;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-label);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+}
+
+.star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--next-rule-strong);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.control:hover,
+.star:hover {
+  color: var(--next-ink);
+  border-color: var(--next-ink-3);
+}
+
+/* Pressed is the fill of the star and a lighter rule, never a colour alone. */
+.star[aria-pressed='true'] {
+  border-color: var(--next-ink);
+  color: var(--next-ink);
+}
+
+/* The tab row: one line that scrolls sideways when it does not fit (always on a phone). */
+.tabList {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  margin: var(--space-3) calc(-1 * var(--space-4)) 0;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--next-rule);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.tabList::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  flex: none;
+  min-height: 32px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-label);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--next-ink);
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--next-ink);
+  color: var(--next-ink);
+  font-weight: var(--next-weight-strong);
+}
+
+.tabPanel {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: var(--space-3);
+  overflow-y: auto;
+}
+
+.control:focus-visible,
+.star:focus-visible,
+.tab:focus-visible,
+.tabPanel:focus-visible {
+  outline: 2px solid var(--next-ink);
+  outline-offset: 2px;
+}
+
+/* Expanded, on a wide screen: most of the stage, with the object kept at the left edge. The page
+   reads `data-side="right"` (OrreryPage `panelSide`) so a drawer wider than 60% still takes the
+   right, not the bottom. */
+@media (width >= 900px) {
+  aside.frame[data-expanded] {
+    width: min(72%, 1080px);
+  }
+}
+
+/* A phone: the page's bottom sheet (orrery.module.css, `width <= 899px`), kept clear of the
+   home indicator, with room for a thumb on the tabs. */
+@media (width <= 899px) {
+  aside.frame {
+    inset-block-end: max(var(--space-2), env(safe-area-inset-bottom));
+    padding-inline: var(--space-3);
+    padding-block-end: var(--space-3);
+  }
+
+  .tabList {
+    margin-inline: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
+  }
+
+  /* Touch targets: the tabs and every button in the header, the Facts toggle included. */
+  .tab,
+  .head > button {
+    min-height: 44px;
+  }
+
+  .star {
+    min-width: 44px;
+  }
+
+  /* Expanded: the sheet rises, leaving a strip of the stage above it for the object. During a
+     guide lesson the page caps the sheet at 30% (orrery.module.css, `data-guide='compact'`) to
+     keep the lesson's scene in view; Expand is the visitor asking for more, so it wins. */
+  aside.frame[data-expanded],
+  [data-guide='compact'] aside.frame[data-expanded] {
+    max-height: 78%;
+  }
+}
+
+/* Look closer folded the sheet to its header row (#205): the tabs go with the body. */
+aside.frame[data-expanded] .title {
+  flex-basis: 8ch;
+}
+
+aside.frame[data-facts='collapsed'] .tabList {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .tab {
+    transition: none;
+  }
+}

@@ -428,3 +428,19 @@ describe('labels hold their slot while the camera moves (#132 review)', () => {
     expect(next.labels.get('Mars')?.dy).toBe(0)
   })
 })
+
+describe('an expanded drawer is still a drawer (#281)', () => {
+  const wide = { l: 280, r: 990, t: 10, b: 690 } // 71% of a 1000 px stage
+
+  it('reads a panel wider than 60% as a bottom sheet unless it says it is on the right', () => {
+    expect(panelInset({ width: 1000, height: 700 }, wide)).toEqual({ right: 0, bottom: 690 })
+    expect(panelInset({ width: 1000, height: 700 }, wide, 'right')).toEqual({
+      right: 720,
+      bottom: 0,
+    })
+  })
+
+  it('reads no panel as no inset whatever the side', () => {
+    expect(panelInset({ width: 1000, height: 700 }, null, 'right')).toEqual({ right: 0, bottom: 0 })
+  })
+})

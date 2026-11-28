@@ -455,13 +455,15 @@ function placeLabels(
 }
 
 /** The inspector's share of the stage, px: a sheet along the bottom on a phone (wider
- *  than 60% of the stage), else a drawer on the right. None when it is closed. */
+ *  than 60% of the stage), else a drawer on the right. None when it is closed. A panel that
+ *  says `side` (the redesign's expanded drawer, #281, wider than 60% on purpose) is read so. */
 export function panelInset(
   stage: { readonly width: number; readonly height: number },
   panel: LabelObstacle | null,
+  side?: 'right',
 ): { right: number; bottom: number } {
   if (!panel) return { right: 0, bottom: 0 }
-  const sheet = panel.r - panel.l > stage.width * 0.6
+  const sheet = side === undefined && panel.r - panel.l > stage.width * 0.6
   return sheet
     ? { right: 0, bottom: Math.max(0, stage.height - panel.t) }
     : { right: Math.max(0, stage.width - panel.l), bottom: 0 }

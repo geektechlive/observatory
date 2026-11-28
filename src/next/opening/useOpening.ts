@@ -33,6 +33,8 @@ interface Options {
   reducedMotion: boolean
   /** The orrery's code failed to load. */
   loadFailed: boolean
+  /** Go straight to the page: an address named a place (#281). */
+  skipOpening?: boolean
 }
 
 /**
@@ -41,14 +43,21 @@ interface Options {
  * failed or was lost, the code did not load, motion is reduced. It never stays for a failure
  * message to hide behind.
  */
-export function useOpening({ hud, live, stage, reducedMotion, loadFailed }: Options) {
+export function useOpening({
+  hud,
+  live,
+  stage,
+  reducedMotion,
+  loadFailed,
+  skipOpening = false,
+}: Options) {
   const [sweep, setSweep] = useState<SweepPhase>('idle')
   const [lifted, setLifted] = useState(false)
   const [gone, setGone] = useState(false)
   const [craftWaited, setCraftWaited] = useState(false)
   const handle = useRef<OpeningHandle | null>(null)
   // A tap or key before the sweep starts means it never does.
-  const [skipEarly, setSkipEarly] = useState(false)
+  const [skipEarly, setSkipEarly] = useState(skipOpening)
   // The renderer the sweep played on, and the one it has ended on. A renderer after the first (a
   // restart after a lost context) has no opening to give again.
   const playedFor = useRef<OrreryRenderer | null>(null)

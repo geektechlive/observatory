@@ -119,7 +119,7 @@ The orbit lines look like a neon tube crossed with a beam of light: a bright cor
 
 ## No data is lost
 
-Every current panel, lens layer and ticker source moves to a tab at a stop. A **coverage test** (#281) fails if a source in `src/lib/health.ts` SourceNames, or a panel component, is mounted by no stop.
+Every current panel, lens layer and ticker source moves to a tab at a stop. A **coverage test** (#281) fails if a source in `src/lib/health.ts` SourceNames, or a panel component, is mounted by no stop. As built (#281): each tab in `src/next/destination/registry.ts` declares what it mounts, and `tests/unit/destination-coverage.test.ts` holds a `PENDING` map naming #283 to #287 for everything not yet mounted. `PENDING` must be empty before the flip (#292). The table below is the plan; the test's map is what each issue must clear.
 
 | Stop                                  | Tabs, each with Expand                                                                                                                                                                                                                                                                                                                                                                                                                                                   | From today's                               |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
@@ -166,6 +166,17 @@ At the flip, when `/` is the new home for everyone:
 2. Lift it from `useOpening` (`poster` becomes: remove the shell node), on the same conditions as now: the sweep starts, the renderer failed or was lost, the code did not load, or motion is reduced, plus the 25 s failsafe.
 3. Keep `tests/e2e/opening-sweep.spec.ts`'s poster and failure cases, pointing at the shell node. Measure first paint on Slow 4G, cold cache (#290): the target is the prototype's 0.75 s.
 4. `check-bundle`'s entry budget does not move: the markup is in the HTML, not the entry script.
+
+## The destination panel as built (#281)
+
+What landed behind `?next=1`: today's Inspector grown into a title, a Follow star, a row of tabs and Expand, with one tab ("Now") for every object until the stops arrive. A bottom sheet under 900 px; the place and tab in the address (`#place=earth&tab=now`); Follow kept in localStorage. Details, files and the hooks are in [`docs/reference/orrery.md`](../../reference/orrery.md) ("The destination panel"), and the decisions in ADR 0040's addendum.
+
+For the units that build the stops:
+
+- Add a row to `STOPS` in `src/next/destination/registry.ts`; each tab lists the `SourceName`s and panel file names it mounts. Remove those names from `PENDING_SOURCES` and `PENDING_PANELS` in `tests/unit/destination-coverage.test.ts` in the same commit.
+- A tab's `Content` gets the Inspector card as `children` and may ignore it. The `id`s are lower-case words, because they are in the address.
+- Placing choices the plan's table did not make (so a unit may move them): `weather` and `aircraft` (Earth, Hazards and weather); `GlobeHost` and `SubsolarPlate` (Earth); `SpaceWeatherStrip` (Sun); `eonet` (Earth, though the Today feed uses it too); `sun-moon` (Earth's Tonight's sky, though Moon uses it).
+- The guide says nothing about the preview's panel (it is shared with the classic page); the guide rewrite (#291) documents the redesign's controls. At the flip, add `viewport-fit=cover` to `index.html` so the phone sheet's `env(safe-area-inset-bottom)` does something.
 
 ## Measured on the prototype
 

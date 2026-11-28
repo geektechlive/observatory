@@ -7,6 +7,8 @@ import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { loadOrreryPage } from '@/lib/orreryPrefetch'
 import { readLocation, subscribeLocation } from '@/lib/viewRoute'
 
+import { parseDestination } from './destination/address'
+import { DESTINATION } from './destination/slot'
 import styles from './NextHome.module.css'
 import { OpeningLayer } from './opening/OpeningLayer'
 import { ReportingBoundary } from './opening/ReportingBoundary'
@@ -33,7 +35,9 @@ export function NextHome() {
   const reducedMotion = useReducedMotion()
   const hud = useRef<HTMLDivElement>(null)
   const live = useRef<HTMLParagraphElement>(null)
-  const opening = useOpening({ hud, live, stage, reducedMotion, loadFailed })
+  // An address that names a place (#281) is a visitor going somewhere, not arriving: no sweep.
+  const [deepLink] = useState(() => parseDestination(readLocation().params).place !== null)
+  const opening = useOpening({ hud, live, stage, reducedMotion, loadFailed, skipOpening: deepLink })
 
   // The orrery's code failing to load must not leave the poster up over the error.
   useEffect(() => {
@@ -76,6 +80,7 @@ export function NextHome() {
             lineStyle="a1"
             flightStyle="ship"
             drift
+            destination={DESTINATION}
             opening={opening.sweep === 'running'}
             onStage={setStage}
           />

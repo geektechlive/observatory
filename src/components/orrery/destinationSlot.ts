@@ -1,0 +1,35 @@
+import type { ComponentType } from 'react'
+
+import type { InspectorFrame } from './Inspector'
+import type { FocusStep } from './linkFocus'
+
+/** What the page tells the destination address (#281): the selection, and how to change it. */
+export interface DestinationAddressProps {
+  /** The chosen object's scene key, or null. */
+  selected: string | null
+  /** Chooses an object as a click on it does: flies to it and opens its panel. */
+  select: (key: string) => void
+  /** Deselects. */
+  clear: () => void
+  /**
+   * One step of finding the object an address's place names (`earth` is `Earth`, `pluto`,
+   * `sat:25544`): it asks for data the catalog lacks and says whether it can answer yet, as a
+   * shared orrery link does. Call it again whenever it changes, until it is done; `satOpened` is
+   * the caller's flag, kept between calls. A done step with no key means the place is unknown.
+   */
+  step: (place: string, satOpened: { current: boolean }) => FocusStep
+  /** The 3D view is up, so a selection flies there. Nothing is applied before it. */
+  ready: boolean
+}
+
+/**
+ * The redesign's destination panel (#281, ADR 0040), passed to the page by the preview home.
+ * Its code lives in `src/next/destination/`; the page only holds these two slots, so the
+ * classic `/orrery/` and a default visitor carry none of it.
+ */
+export interface DestinationSlot {
+  /** Drawn round the Inspector's facts in place of today's drawer. */
+  Frame: InspectorFrame
+  /** Renders nothing: keeps the selection and the address in step. */
+  Address: ComponentType<DestinationAddressProps>
+}

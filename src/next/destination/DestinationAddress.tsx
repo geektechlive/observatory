@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react'
+
+import type { DestinationAddressProps } from '@/components/orrery/destinationSlot'
+import { navigate, readLocation, subscribeLocation, urlWithHash } from '@/lib/viewRoute'
+
+import { type Destination, destinationHash, parseDestination } from './address'
+import { useDestination } from './destinationStore'
+import { resolveTab, stopForKey } from './registry'
+import { saysSame, shownDestination } from './shown'
+
+/**
+ * Makes the address say what the page shows. A change the visitor made (another object, a tab,
+ * Close) is a new history entry, so Back undoes it. Tidying an address the visitor did not change
+ * (a junk tab, an unknown place) replaces the entry instead, or Back would step through states
+ * nobody chose. `tidy` forces that for a place that named nothing.
+ */
+function syncAddress(selected: string | null, tab: string | null, tidy: boolean): void {
+  const shown = shownDestination(selected, tab)
+  const { params } = readLocation()
+  const address = parseDestination(params)
+  if (saysSame(address, selected, shown)) return
+  // The address already names this object: only its tab (or the way it is written) is off.
+  const sameObject =
+    shown.place !== null && address.place?.toLowerCase() === shown.place.toLowerCase()
+  navigate(urlWithHash(destinationHash(params, shown)), { replace: tidy || sameObject })
+}
+
+/**
+ * Keeps the chosen object and tab in step with the address (#281): `/?next=1#place=earth&tab=now`.
+ * Renders nothing.
+ *
+ * - The address on load, and Back and Forward, choose the object (flying to it, as a click does)
+ *   and the tab. The page's shared link step (`step`) asks for data the catalog lacks, so a
+ *   dwarf planet, a comet, a satellite or a JPL lookup resolves as in an orrery link. A place
+ *   that names nothing is replaced by what is shown.
+ * - Nothing is written while an address is still waiting to be applied, or the page's defaults
+ *   would overwrite it.
+ * - The address is read, written and watched only through `viewRoute` (ADR 0036).
+ */
+export function DestinationAddress({
+  selected,
+  select,
+  clear,
+  step,
+  ready,
+}: DestinationAddressProps) {
+  const tab = useDestination((s) => (s.at === selected ? s.tab : null))
+  const pending = useRef<Destination | null>(null)
+  // The Earth orbit view is opened once per link to a satellite (shared step).
+  const satOpened = useRef(false)
+  // Bumped when the address brings a new place, to run the apply step again.
+  const [seq, setSeq] = useState(0)
+  const latest = useRef({ selected, tab, select, clear })
+  useEffect(() => {
+    latest.current = { selected, tab, select, clear }
+  })
+
+  // The address on load, and whenever it changes (Back, Forward, a typed hash).
+  useEffect(() => {
+    const read = (first: boolean) => {
+      const want = parseDestination(readLocation().params)
+      satOpened.current = false
+      if (want.place === null) {
+        // Back to an address with no place: close what the visitor had open.
+        if (!first && latest.current.selected !== null) latest.current.clear()
+        pending.current = null
+        return
+      }
+      pending.current = want
+      setSeq((n) => n + 1)
+    }
+    read(true)
+    return subscribeLocation(() => {
+      read(false)
+    })
+  }, [])
+
+  // The visitor's choice goes to the address. Declared before the apply step on purpose: on a
+  // mount that applies at once (the renderer is already up), this runs first, sees the address
+  // still waiting, and writes nothing over it.
+  const before = useRef(selected)
+  useEffect(() => {
+    // A pick made while an address still waits is the visitor's: it replaces the address's.
+    if (pending.current && before.current !== selected && selected !== null) pending.current = null
+    before.current = selected
+    if (pending.current) return
+    syncAddress(selected, tab, false)
+  }, [selected, tab])
+
+  // Apply it once the 3D view is up and the object can be found.
+  useEffect(() => {
+    const want = pending.current
+    if (!want || want.place === null || !ready) return
+    const found = step(want.place, satOpened)
+    if (!found.done) return // its data is still arriving
+    pending.current = null
+    const { selected: now, tab: current } = latest.current
+    if (found.key === null) {
+      syncAddress(now, current, true) // an unknown place: say what is shown instead
+      return
+    }
+    const key = found.key
+    const tabId = resolveTab(stopForKey(key), want.tab).id
+    // After this commit's effects, not in them: this component's effects run before the page's,
+    // and the page hands newly loaded data (a dwarf planet, a comet) to the renderer in one of
+    // those. Flying to the object before that finds nothing to fly to.
+    queueMicrotask(() => {
+      useDestination.getState().setTab(key, tabId)
+      if (latest.current.selected !== key) latest.current.select(key)
+      syncAddress(key, tabId, true)
+    })
+  }, [seq, ready, step])
+
+  return null
+}
