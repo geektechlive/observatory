@@ -233,6 +233,28 @@ describe('evaluateSource', () => {
     expect(evaluateSource('solar-wind', { currentKp: 3, windSpeed: 400 }, FRESH)).toBe('ok')
   })
 
+  it('grades solar activity by the scale-day shape (#293)', () => {
+    const day = { offset: 0, label: 'Now', forecast: false }
+    const xray = { series: [1e-7] }
+    expect(evaluateSource('solar-activity', { xray, scales: [day] }, FRESH)).toBe('ok')
+    expect(evaluateSource('solar-activity', { xray: { series: [] }, scales: [day] }, FRESH)).toBe(
+      'ok',
+    )
+    expect(evaluateSource('solar-activity', { xray, scales: [] }, FRESH)).toBe('ok')
+    expect(evaluateSource('solar-activity', { xray: { series: [] }, scales: [] }, FRESH)).toBe(
+      'error',
+    )
+    // The old shape, before the forecast flag, is not accepted.
+    expect(
+      evaluateSource(
+        'solar-activity',
+        { xray, scales: [{ offset: 0, label: 'Now', r: 0 }] },
+        FRESH,
+      ),
+    ).toBe('error')
+    expect(evaluateSource('solar-activity', {}, FRESH)).toBe('error')
+  })
+
   it('accepts a zero reading as present', () => {
     expect(evaluateSource('solar-wind', { currentKp: 0, windSpeed: 0 }, FRESH)).toBe('ok')
     expect(evaluateSource('geomag', { currentDst: 0, currentBz: 0 }, FRESH)).toBe('ok')

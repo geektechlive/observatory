@@ -100,6 +100,13 @@ mean day to day:
   and `solar-wind/{plasma,mag}-7-day.json` returned 404. Solar wind and Bz now come from
   `products/geospace/propagated-solar-wind-1-hour.json` via the shared `functions/api/_swpc.ts`.
   Its cells are numbers, not numeric strings.
+- **GOES X-ray and NOAA scales (#293), `/api/solar-activity`.** Worker-direct, Cache API for
+  2 minutes, key `noaa:solar-activity:v2` (v2: forecast days, #293). `noaa-scales.json` keys
+  are offsets: 0 is observed now; 1 to 3 are the forecast, and **offset 1 is the forecast for the
+  same day as 0 (same `DateStamp`)**, so columns are labelled from the date (`src/lib/scaleColumns.ts`),
+  never from the offset. Forecast R and S have a null `Scale` and carry `MinorProb`/`MajorProb`
+  and `Prob` instead; forecast G is still a scale. `functions/api/_noaaScales.ts` keeps those
+  as nullable numbers (a missing scale is null, never 0). A half answer sets `X-Error-Kind`.
 - **SWPC active regions and flare odds (#210), `/api/solar-regions`.** Worker-direct, Cache API
   for 30 minutes, key `noaa:solar-regions:v2` (v2: early days, #213). Parsers in
   `src/lib/swpcRegions.ts`.

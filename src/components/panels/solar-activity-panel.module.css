@@ -72,6 +72,14 @@
   text-align: center;
 }
 
+.scalesNote {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--bone-faint);
+}
+
 /* Colour and border are set inline from the status scale */
 .scaleCell {
   font-family: var(--font-mono);
@@ -84,8 +92,10 @@
   background: color-mix(in oklch, var(--bone) 3%, transparent);
 }
 
-/* Room for a loaded panel (233 px at 380 px wide), so the console column does not
-   grow under the reader as the data arrives (#169). */
+/* Room for a loaded panel with the forecast note, so the console column does not grow
+   under the reader as the data arrives (#169). Measured at viewports 320 to 1920 px, so
+   panel widths 283 to 568 px: 267 px tall (568 wide) up to 313 px (283 to 306 wide, where
+   the note wraps to five lines). */
 .reserve {
-  min-height: 14.5rem;
+  min-height: 19.75rem;
 }

@@ -1,29 +1,23 @@
 import type { PagesFunction } from '@cloudflare/workers-types'
 import { z } from 'zod'
 
-import { fluxToClass } from '../../src/schemas/solarActivity'
-import { cachedJson, fetchUpstream } from './_cache'
+import { fluxToClass, type SolarScaleDay } from '../../src/schemas/solarActivity'
+import { cachedJson, type ErrorKind, fetchUpstream } from './_cache'
+import { parseScales } from './_noaaScales'
 
 // GOES X-ray flux (flare detector) + NOAA space-weather scales. Public, no key.
 const XRAY_FEED = 'https://services.swpc.noaa.gov/json/goes/primary/xrays-6-hour.json'
 const SCALES_FEED = 'https://services.swpc.noaa.gov/products/noaa-scales.json'
 const CACHE_TTL_SECONDS = 120 // 2 min — GOES updates every minute
 const SERIES_POINTS = 60
+// v2 (#293): scales carry `forecast` and probabilities, and R/S are null on forecast days.
+const CACHE_KEY = 'noaa:solar-activity:v2'
 
 const XrayRawSchema = z.array(
   z.object({ time_tag: z.string(), flux: z.number().nullable(), energy: z.string() }),
 )
 
-const ScaleEntrySchema = z.object({ Scale: z.string().nullable() }).loose()
-const ScalesRawSchema = z.record(
-  z.string(),
-  z.object({
-    DateStamp: z.string().optional(),
-    R: ScaleEntrySchema.optional(),
-    S: ScaleEntrySchema.optional(),
-    G: ScaleEntrySchema.optional(),
-  }),
-)
+type Half<T> = { ok: true; value: T } | { ok: false; kind: ErrorKind }
 
 function downsample(values: number[], target: number): number[] {
   if (values.length <= target) return values
@@ -35,83 +29,67 @@ function downsample(values: number[], target: number): number[] {
   return out
 }
 
-function scaleNum(v: string | null | undefined): number {
-  const n = v != null ? parseInt(v, 10) : 0
-  return isFinite(n) ? n : 0
-}
-
-async function fetchXray(): Promise<{
+interface Xray {
   series: number[]
   currentFlux: number | null
   currentClass: string | null
-  ok: boolean
-}> {
-  const empty = { series: [], currentFlux: null, currentClass: null, ok: false }
+}
+
+async function fetchXray(): Promise<Half<Xray>> {
   try {
     const res = await fetchUpstream(XRAY_FEED)
-    if (!res.ok) return empty
+    if (!res.ok) return { ok: false, kind: 'upstream' }
     const parsed = XrayRawSchema.safeParse(await res.json())
-    if (!parsed.success) return empty
+    if (!parsed.success) return { ok: false, kind: 'contract' }
 
     const long = parsed.data
       .filter((p) => p.energy === '0.1-0.8nm' && p.flux !== null)
       .map((p) => p.flux as number)
-    if (long.length === 0) return empty
+    if (long.length === 0) return { ok: false, kind: 'contract' }
 
     const currentFlux = long[long.length - 1] ?? null
     return {
-      series: downsample(long, SERIES_POINTS),
-      currentFlux,
-      currentClass: fluxToClass(currentFlux),
       ok: true,
+      value: {
+        series: downsample(long, SERIES_POINTS),
+        currentFlux,
+        currentClass: fluxToClass(currentFlux),
+      },
     }
-  } catch {
-    return empty
+  } catch (err) {
+    // An HTML or truncated 200 fails JSON.parse: the shape changed, not an outage.
+    return { ok: false, kind: err instanceof SyntaxError ? 'contract' : 'upstream' }
   }
 }
 
-async function fetchScales(): Promise<{
-  scales: { offset: number; date: string; r: number; s: number; g: number }[]
-  ok: boolean
-}> {
+async function fetchScales(): Promise<Half<SolarScaleDay[]>> {
   try {
     const res = await fetchUpstream(SCALES_FEED)
-    if (!res.ok) return { scales: [], ok: false }
-    const parsed = ScalesRawSchema.safeParse(await res.json())
-    if (!parsed.success) return { scales: [], ok: false }
-
-    const out: { offset: number; date: string; r: number; s: number; g: number }[] = []
-    for (const offset of [0, 1, 2, 3]) {
-      const day = parsed.data[String(offset)]
-      if (!day) continue
-      out.push({
-        offset,
-        date: day.DateStamp ?? '',
-        r: scaleNum(day.R?.Scale),
-        s: scaleNum(day.S?.Scale),
-        g: scaleNum(day.G?.Scale),
-      })
-    }
-    return { scales: out, ok: true }
-  } catch {
-    return { scales: [], ok: false }
+    if (!res.ok) return { ok: false, kind: 'upstream' }
+    const days = parseScales(await res.json())
+    return days === null ? { ok: false, kind: 'contract' } : { ok: true, value: days }
+  } catch (err) {
+    return { ok: false, kind: err instanceof SyntaxError ? 'contract' : 'upstream' }
   }
 }
 
 export const onRequest: PagesFunction = (ctx) =>
-  cachedJson(ctx, 'noaa:solar-activity:latest', CACHE_TTL_SECONDS, async () => {
+  cachedJson(ctx, CACHE_KEY, CACHE_TTL_SECONDS, async () => {
     const [xray, scales] = await Promise.all([fetchXray(), fetchScales()])
-    const degraded = !xray.ok || !scales.ok
+    const kinds: ErrorKind[] = []
+    if (!xray.ok) kinds.push(xray.kind)
+    if (!scales.ok) kinds.push(scales.kind)
+    const kind: ErrorKind = kinds.includes('contract') ? 'contract' : 'upstream'
     return {
       body: JSON.stringify({
-        xray: {
-          series: xray.series,
-          currentFlux: xray.currentFlux,
-          currentClass: xray.currentClass,
-        },
-        scales: scales.scales,
+        xray: xray.ok ? xray.value : { series: [], currentFlux: null, currentClass: null },
+        scales: scales.ok ? scales.value : [],
         updatedAt: new Date().toISOString(),
       }),
-      degraded,
+      degraded: kinds.length > 0,
+      // A half answer says why and from where, or its outage pages at once.
+      ...(kinds.length > 0
+        ? { extraHeaders: { 'X-Error-Kind': kind, 'X-Data-Source': 'swpc' } }
+        : {}),
     }
   })

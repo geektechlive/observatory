@@ -7,6 +7,7 @@ import { Sparkline } from '@/components/ui/Sparkline'
 import { useSolarActivity } from '@/hooks/useSolarActivity'
 import { panelView } from '@/lib/panelView'
 import { flareStatus, noaaScaleStatus, statusVar } from '@/lib/severity'
+import type { SolarScaleDay } from '@/schemas/solarActivity'
 
 import styles from './solar-activity-panel.module.css'
 
@@ -26,9 +27,35 @@ const SCALE_ROWS: { key: 'r' | 's' | 'g'; label: string; prefix: string }[] = [
   { key: 'g', label: 'Geomagnetic', prefix: 'G' },
 ]
 
-function colHeader(offset: number): string {
-  if (offset === 0) return 'TODAY'
-  return `+${offset}`
+const NO_VALUE = '–'
+
+interface CellView {
+  text: string
+  /** A scale colours by severity; a forecast chance has no scale, so it stays neutral. */
+  scale: number | null
+  title: string
+}
+
+/** One table cell: an observed or G scale as "R1", a forecast R or S as its chance, "5/1%". */
+function cellView(d: SolarScaleDay, row: (typeof SCALE_ROWS)[number]): CellView {
+  const scale = d[row.key]
+  if (row.key === 'g' || !d.forecast) {
+    return {
+      text: scale === null ? NO_VALUE : `${row.prefix}${scale}`,
+      scale,
+      title: `${row.label} scale`,
+    }
+  }
+  if (row.key === 'r') {
+    const text =
+      d.rMinorProb === null || d.rMajorProb === null ? NO_VALUE : `${d.rMinorProb}/${d.rMajorProb}%`
+    return { text, scale: null, title: 'Radio blackout chance: minor R1-R2 / major R3+' }
+  }
+  return {
+    text: d.sProb === null ? NO_VALUE : `${d.sProb}%`,
+    scale: null,
+    title: 'Radiation storm chance, S1 or stronger',
+  }
 }
 
 export function SolarActivityPanel() {
@@ -103,7 +130,7 @@ export function SolarActivityPanel() {
               <span className={styles.scaleRowLabel ?? ''} role="columnheader" />
               {scales.map((d) => (
                 <span key={d.offset} className={styles.scaleColHead ?? ''} role="columnheader">
-                  {colHeader(d.offset)}
+                  {d.label}
                 </span>
               ))}
             </div>
@@ -113,21 +140,26 @@ export function SolarActivityPanel() {
                   {row.prefix}
                 </span>
                 {scales.map((d) => {
-                  const n = d[row.key]
+                  const cell = cellView(d, row)
+                  const color = cell.scale === null ? undefined : scaleColor(cell.scale)
                   return (
                     <span
                       key={d.offset}
                       className={styles.scaleCell ?? ''}
                       role="cell"
-                      style={{ color: scaleColor(n), borderColor: scaleColor(n) }}
+                      title={cell.title}
+                      style={color === undefined ? undefined : { color, borderColor: color }}
                     >
-                      {row.prefix}
-                      {n}
+                      {cell.text}
                     </span>
                   )
                 })}
               </div>
             ))}
+            <p className={styles.scalesNote ?? ''}>
+              Now is observed. The rest is NOAA&apos;s forecast; Today is the forecast for the same
+              day as Now. Days are UTC. R and S are chances (R: minor / major), G is a scale.
+            </p>
           </div>
         )}
       </div>

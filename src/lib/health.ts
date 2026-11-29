@@ -117,6 +117,25 @@ function nonEmptyArrayField(data: unknown, key: string): boolean {
   return Array.isArray(value) && value.length > 0
 }
 
+/**
+ * Solar activity (#293): the scale days are the new shape (each says whether it is a
+ * forecast, and the first is the observed now), and either half has content. A payload
+ * in the old shape, with no `forecast` flag, is a contract failure, not "ok".
+ */
+function solarActivityShaped(data: unknown): boolean {
+  if (!isRecord(data)) return false
+  const scales = data['scales']
+  if (!Array.isArray(scales)) return false
+  const shaped = scales.every(
+    (d: unknown) =>
+      isRecord(d) && typeof d['forecast'] === 'boolean' && typeof d['label'] === 'string',
+  )
+  if (!shaped) return false
+  const xray = data['xray']
+  const hasXray = isRecord(xray) && Array.isArray(xray['series']) && xray['series'].length > 0
+  return scales.length > 0 || hasXray
+}
+
 /** Every one of `ids` is the `id` of an entry in `data.bodies`. */
 function hasBodies(data: unknown, ids: readonly string[]): boolean {
   if (!isRecord(data) || !Array.isArray(data['bodies'])) return false
@@ -331,7 +350,7 @@ export const SOURCES: Record<SourceName, SourceContract> = {
     label: 'Solar Activity',
     headline: false,
     maxAgeMs: 12 * HOUR,
-    required: hasContent,
+    required: solarActivityShaped,
   },
   'solar-cycle': {
     label: 'Solar Cycle',

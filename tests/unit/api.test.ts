@@ -299,7 +299,20 @@ describe('fetchQuakes', () => {
 
 const SOLAR_ACTIVITY_FIXTURE = {
   xray: { series: [1e-7, 2e-7, 4.8e-7], currentFlux: 4.8e-7, currentClass: 'B4.8' },
-  scales: [{ offset: 0, date: '2026-06-18', r: 0, s: 0, g: 1 }],
+  scales: [
+    {
+      offset: 0,
+      date: '2026-06-18',
+      label: 'Now',
+      forecast: false,
+      r: 0,
+      s: 0,
+      g: 1,
+      rMinorProb: null,
+      rMajorProb: null,
+      sProb: null,
+    },
+  ],
   updatedAt: '2026-06-18T00:00:00Z',
 }
 

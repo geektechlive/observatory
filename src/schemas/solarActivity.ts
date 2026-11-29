@@ -1,11 +1,19 @@
 import { z } from 'zod'
 
+// NOAA's offset 0 is observed now; 1 to 3 are the forecast, and 1 is the forecast for the
+// SAME day as 0 (#293). A forecast day has no R or S scale, only probabilities (percent).
+// One object with nullable fields, not a union: unions stay out of client schemas.
 export const SolarScaleDaySchema = z.object({
-  offset: z.number(), // -1 = yesterday, 0 = today, 1..3 = forecast
-  date: z.string(),
-  r: z.number(), // Radio blackout scale 0-5
-  s: z.number(), // Solar radiation storm scale 0-5
-  g: z.number(), // Geomagnetic storm scale 0-5
+  offset: z.number(),
+  date: z.string(), // NOAA's DateStamp, YYYY-MM-DD (UTC)
+  label: z.string(), // Column heading made by the Function: "Now", "Today" or the UTC weekday
+  forecast: z.boolean(),
+  r: z.number().nullable(), // Radio blackout scale 0-5; null on a forecast day
+  s: z.number().nullable(), // Solar radiation storm scale 0-5; null on a forecast day
+  g: z.number().nullable(), // Geomagnetic storm scale 0-5, observed or forecast
+  rMinorProb: z.number().nullable(), // R1-R2 chance, %, forecast days only
+  rMajorProb: z.number().nullable(), // R3 or stronger chance, %, forecast days only
+  sProb: z.number().nullable(), // S1 or stronger chance, %, forecast days only
 })
 
 export const SolarActivitySchema = z.object({
