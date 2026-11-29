@@ -4,11 +4,12 @@ import type { SourceName } from '@/lib/health'
 
 import { earthStop } from '../earth/earthStop'
 import { earthOrbitStop } from '../orbit/orbitStop'
+import { sunStop } from '../sun/sunStop'
 
 /**
  * The destination panel's stops (#281, ADR 0040): a stop is a place the orrery can fly to, and
  * each of its tabs is a full view of that place's data. Plain data, so a later unit adds rows:
- * Earth (#283, landed), Earth orbit (#284), the Sun (#285), the Moon, Mars, Near Earth and Beyond (#286)
+ * Earth (#283), Earth orbit (#284) and the Sun (#285) have landed; the Moon, Mars, Near Earth and Beyond (#286)
  * and the Today hub (#287).
  *
  * Each tab declares what it mounts, by `SourceName` and by panel file name. The coverage test
@@ -92,8 +93,11 @@ export const EARTH_STOP: StopDef = earthStop(NOW)
  */
 export const EARTH_ORBIT_STOP: StopDef = earthOrbitStop()
 
+/** The Sun (#285): Now, Wind and storms, Forecast and Imagery, with the Inspector's card in Now. */
+export const SUN_STOP: StopDef = sunStop(NOW)
+
 /** The stops that claim particular objects, first match wins. The fallback is last and claims all. */
-export const STOPS: readonly StopDef[] = [EARTH_STOP, EARTH_ORBIT_STOP, OBJECT_STOP]
+export const STOPS: readonly StopDef[] = [EARTH_STOP, EARTH_ORBIT_STOP, SUN_STOP, OBJECT_STOP]
 
 export function stopForKey(key: string, stops: readonly StopDef[] = STOPS): StopDef {
   return stops.find((s) => s.matches(key)) ?? OBJECT_STOP

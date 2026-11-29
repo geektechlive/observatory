@@ -17,7 +17,8 @@ function codeColor(productId: string): string {
   return 'var(--signal)'
 }
 
-export function SwpcAlertsPanel() {
+/** `all` lists every alert the feed carries (the preview's Expand); the console shows six. */
+export function SwpcAlertsPanel({ all = false }: { all?: boolean }) {
   const query = useSwpcAlerts()
   const view = panelView(query, 'swpc-alerts')
 
@@ -52,7 +53,7 @@ export function SwpcAlertsPanel() {
     <GlassPanel variant="tile" label="SWPC Alerts">
       <DataAge {...age} />
       <ol className={styles.list ?? ''}>
-        {data.alerts.slice(0, 6).map((a, i) => (
+        {(all ? data.alerts : data.alerts.slice(0, 6)).map((a, i) => (
           <li key={`${a.productId}-${i}`} className={styles.item ?? ''}>
             <div className={styles.top ?? ''}>
               <span className={styles.code ?? ''} style={{ color: codeColor(a.productId) }}>

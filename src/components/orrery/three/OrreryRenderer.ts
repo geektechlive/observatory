@@ -2171,9 +2171,11 @@ export class OrreryRenderer {
         ? this.earthArrivalPx > 0
           ? this.earthArrivalDistance()
           : this.earthView().position.distanceTo(target)
-        : isBody(name)
-          ? Math.max(r * FOCUS_RADII, FOCUS_MIN_DISTANCE)
-          : CRAFT_FOCUS_DISTANCE[this.mode]
+        : name === 'Sun' && this.sunArrivalPx > 0
+          ? r * this.arrivalFactor(this.sunArrivalPx)
+          : isBody(name)
+            ? Math.max(r * FOCUS_RADII, FOCUS_MIN_DISTANCE)
+            : CRAFT_FOCUS_DISTANCE[this.mode]
 
     // The ship flies straight in (#279): it arrives on the line in from where the camera is,
     // not on the sunlit side or three-quarter on, which swing it round the target (owner,
@@ -2978,10 +2980,23 @@ export class OrreryRenderer {
     this.earthArrivalPx = Math.max(0, px)
   }
 
+  /** The Sun's radius on screen at arrival, px; 0 keeps the classic framing (#285). */
+  private sunArrivalPx = 0
+
+  /** Arrive at the Sun this big on screen (radius, px), not 30 radii out. 0 resets. */
+  setSunArrivalPx(px: number): void {
+    this.sunArrivalPx = Math.max(0, px)
+  }
+
+  /** A sphere of radius r looks `px` big (radius) from r times this far off. */
+  private arrivalFactor(px: number): number {
+    const k = this.height / 2 / (Math.tan(((FOV / 2) * Math.PI) / 180) * px)
+    return Math.sqrt(1 + k * k)
+  }
+
   /** Within the open Earth frame Earth is EARTH_FRAME_UNIT in radius: the distance for `px`. */
   private earthArrivalDistance(): number {
-    const k = this.height / 2 / (Math.tan(((FOV / 2) * Math.PI) / 180) * this.earthArrivalPx)
-    return EARTH_FRAME_UNIT * Math.sqrt(1 + k * k)
+    return EARTH_FRAME_UNIT * this.arrivalFactor(this.earthArrivalPx)
   }
 
   private runEarthHook(): void {

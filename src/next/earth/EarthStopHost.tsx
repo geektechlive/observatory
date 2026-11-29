@@ -29,13 +29,16 @@ export function EarthStopHost({ renderer, selected, tab }: EarthStopHostProps) {
   useEffect(() => {
     if (!renderer) return
     const apply = () => {
+      // The Sun arrives at the same size as Earth (#285): the journey is a flight in to either.
       renderer.setEarthArrivalPx(earthArrivalPx(window.innerWidth))
+      renderer.setSunArrivalPx(earthArrivalPx(window.innerWidth))
     }
     apply()
     window.addEventListener('resize', apply)
     return () => {
       window.removeEventListener('resize', apply)
       renderer.setEarthArrivalPx(0)
+      renderer.setSunArrivalPx(0)
     }
   }, [renderer])
 

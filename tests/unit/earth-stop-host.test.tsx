@@ -13,9 +13,11 @@ afterEach(cleanup)
 
 const fake = () => {
   const setEarthArrivalPx = vi.fn()
+  const setSunArrivalPx = vi.fn()
   return {
-    renderer: { setEarthArrivalPx } as unknown as OrreryRenderer,
+    renderer: { setEarthArrivalPx, setSunArrivalPx } as unknown as OrreryRenderer,
     setEarthArrivalPx,
+    setSunArrivalPx,
   }
 }
 
@@ -32,6 +34,18 @@ describe('EarthStopHost', () => {
     setWidth(390)
     window.dispatchEvent(new Event('resize'))
     expect(setEarthArrivalPx).toHaveBeenLastCalledWith(67)
+  })
+
+  it('gives the Sun the same arrival size as Earth, and clears it with it (#285)', () => {
+    setWidth(1440)
+    const { renderer, setSunArrivalPx } = fake()
+    const { unmount } = render(<EarthStopHost renderer={renderer} selected={null} tab={null} />)
+    expect(setSunArrivalPx).toHaveBeenLastCalledWith(200)
+    setWidth(390)
+    window.dispatchEvent(new Event('resize'))
+    expect(setSunArrivalPx).toHaveBeenLastCalledWith(67)
+    unmount()
+    expect(setSunArrivalPx).toHaveBeenLastCalledWith(0)
   })
 
   it('clears the arrival size when the preview goes, so the classic framing is back', () => {

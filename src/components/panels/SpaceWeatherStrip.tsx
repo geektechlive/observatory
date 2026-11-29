@@ -17,7 +17,8 @@ interface RecentEvent {
   description: string
 }
 
-export function SpaceWeatherStrip() {
+/** `all` lists every event the feed carries (the preview's Expand); the console shows four. */
+export function SpaceWeatherStrip({ all = false }: { all?: boolean }) {
   const query = useDonki()
   const view = panelView(query, 'donki')
 
@@ -88,9 +89,9 @@ export function SpaceWeatherStrip() {
     })
   }
 
-  const top4 = recentEvents
+  const newest = recentEvents
     .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
-    .slice(0, 4)
+    .slice(0, all ? undefined : 4)
 
   const counts: [string, number][] = [
     ['Flares', data.flares.length],
@@ -117,10 +118,10 @@ export function SpaceWeatherStrip() {
         <div className={styles.divider ?? ''} />
 
         <div className={styles.eventList ?? ''}>
-          {top4.length === 0 ? (
+          {newest.length === 0 ? (
             <PanelState kind="empty" detail="No recent space weather events" />
           ) : (
-            top4.map((ev) => (
+            newest.map((ev) => (
               <div key={ev.id} className={styles.eventItem ?? ''}>
                 <span className={styles.eventTime ?? ''}>{formatRelativeTime(ev.time)}</span>
                 <Label tone="dim">{ev.type}</Label>

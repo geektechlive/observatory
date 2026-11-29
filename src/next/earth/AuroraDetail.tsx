@@ -1,14 +1,11 @@
 import { DataAge } from '@/components/ui/DataAge'
 import { PanelState } from '@/components/ui/PanelState'
 import { useAurora } from '@/hooks/useAurora'
-import { useSolarWind } from '@/hooks/useSolarWind'
 import { HORIZON_REACH_DEG, reachExtreme, type ReachPoint } from '@/lib/auroraReach'
 import { panelView } from '@/lib/panelView'
-import { kpStatus } from '@/lib/severity'
 
+import { RecentKp } from '../shared/RecentKp'
 import styles from './earth.module.css'
-
-const KP_ROWS = 12
 
 /** "52°N", or "quiet" when nothing reaches the threshold; the horizon line sits further out. */
 function edge(line: readonly ReachPoint[], horizon: boolean): string {
@@ -33,7 +30,6 @@ const utc = (iso: string) => {
  */
 export function AuroraDetail() {
   const aurora = panelView(useAurora(true), 'aurora')
-  const wind = panelView(useSolarWind(), 'solar-wind')
   const reach = aurora.kind === 'ready' ? aurora.data.reach : undefined
   return (
     <>
@@ -86,44 +82,7 @@ export function AuroraDetail() {
           </>
         )}
       </section>
-      <section className={styles.section ?? ''} aria-label="Recent Kp">
-        <h3 className={styles.sectionHead ?? ''}>Recent Kp · NOAA SWPC</h3>
-        {wind.kind === 'loading' && <PanelState kind="loading" />}
-        {wind.kind === 'unavailable' && (
-          <PanelState kind="unavailable" detail="The NOAA Kp feed did not answer" />
-        )}
-        {wind.kind === 'ready' &&
-          (wind.data.kpReadings.length === 0 ? (
-            <PanelState kind="empty" detail="No Kp readings yet" />
-          ) : (
-            <table className={styles.table ?? ''}>
-              <thead>
-                <tr>
-                  <th scope="col">Time</th>
-                  <th scope="col" className={styles.num ?? ''}>
-                    Kp
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {wind.data.kpReadings
-                  .slice(-KP_ROWS)
-                  .reverse()
-                  .map((r) => (
-                    <tr key={r.time}>
-                      <td>{utc(r.time)}</td>
-                      <td
-                        className={`${styles.num ?? ''} ${kpStatus(r.kp) === 'hazard' ? (styles.hazard ?? '') : ''}`}
-                      >
-                        {kpStatus(r.kp) === 'nominal' ? '' : '▲ '}
-                        {r.kp}
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          ))}
-      </section>
+      <RecentKp />
     </>
   )
 }

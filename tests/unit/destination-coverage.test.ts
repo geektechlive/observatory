@@ -33,15 +33,6 @@ type Issue = (typeof ISSUES)[number]
 
 /** Sources that no stop mounts yet, and the issue that will. From the plan's no-data-lost map. */
 const PENDING_SOURCES: Readonly<Record<string, Issue>> = {
-  // Sun (#285): Now, Wind and storms, Forecast, Imagery.
-  'solar-wind': 285,
-  geomag: 285,
-  cme: 285,
-  'solar-activity': 285,
-  'solar-regions': 285,
-  'swpc-alerts': 285,
-  'solar-cycle': 285,
-  donki: 285,
   // Moon, Mars, Near Earth, Beyond (#286).
   'mars-weather': 286,
   neo: 286,
@@ -56,17 +47,6 @@ const PENDING_SOURCES: Readonly<Record<string, Issue>> = {
 
 /** Panels that no stop mounts yet, by file name without `.tsx`. */
 const PENDING_PANELS: Readonly<Record<string, Issue>> = {
-  // Sun (#285)
-  SunStage: 285,
-  SunImageryPanel: 285,
-  SolarWindPanel: 285,
-  GeomagPanel: 285,
-  CmePanel: 285,
-  SolarRegionsPanel: 285,
-  SwpcAlertsPanel: 285,
-  SolarCyclePanel: 285,
-  SolarActivityPanel: 285,
-  SpaceWeatherStrip: 285, // not in the plan's table: Sun Rest's strip, so the Sun stop
   // Moon, Mars, Near Earth, Beyond (#286)
   MarsWeatherPanel: 286,
   ExoplanetPanel: 286,
@@ -267,6 +247,11 @@ describe('no data is lost (#274): every source and panel has a stop', () => {
   it('leaves nothing pending on the Earth orbit stop (#284)', () => {
     const pending = [...Object.entries(PENDING_SOURCES), ...Object.entries(PENDING_PANELS)]
     expect(pending.filter(([, issue]) => issue === 284)).toEqual([])
+  })
+
+  it('leaves nothing pending on the Sun stop (#285)', () => {
+    const pending = [...Object.entries(PENDING_SOURCES), ...Object.entries(PENDING_PANELS)]
+    expect(pending.filter(([, issue]) => issue === 285)).toEqual([])
   })
 
   it('gives every exempt panel a reason', () => {

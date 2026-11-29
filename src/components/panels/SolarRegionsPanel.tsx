@@ -59,12 +59,24 @@ interface RegionsData {
   preliminary: boolean
 }
 
+/** The console's own placeholder, kept so its render is unchanged until #297 replaces it. */
+const CLASSIC_NO_VALUE = '—'
+
+/** The preview's columns write a missing value with an en dash, as the activity panel does. */
+const NO_VALUE = '–'
+
 /** A value SWPC hasn't issued yet on an early day (#213). */
 function Unissued() {
   return <span title="Not yet issued by SWPC">–</span>
 }
 
-function Regions({ items, validAt, observedDate, preliminary }: RegionsData) {
+function Regions({
+  items,
+  validAt,
+  observedDate,
+  preliminary,
+  extended,
+}: RegionsData & { extended: boolean }) {
   const outOfDate = regionsOutOfDate(validAt, new Date()) ? (
     <p className={styles.note ?? ''}>
       SWPC has not issued a newer region summary: these are as of {utcDay(validAt.slice(0, 10))}.
@@ -86,20 +98,54 @@ function Regions({ items, validAt, observedDate, preliminary }: RegionsData) {
   return (
     <>
       {outOfDate}
-      <RegionTable items={items} validAt={validAt} preliminary={preliminary} />
+      <RegionTable items={items} validAt={validAt} preliminary={preliminary} extended={extended} />
     </>
   )
 }
 
-function RegionTable({
-  items,
-  validAt,
+/** SWPC's odds of a flare of each class, from one region; a value not yet issued reads as such. */
+function OddsCell({
+  value,
   preliminary,
+  missing = CLASSIC_NO_VALUE,
 }: {
+  value: number | null
+  preliminary: boolean
+  /** What a value SWPC never issued reads as: the console's em dash, the preview's en dash. */
+  missing?: string
+}) {
+  return <td>{value !== null ? `${String(value)}%` : preliminary ? <Unissued /> : missing}</td>
+}
+
+interface RegionTableProps {
   items: ActiveRegion[]
   validAt: string
   preliminary: boolean
-}) {
+  extended: boolean
+}
+
+/**
+ * The ten-column table does not fit a drawer or a phone: when extended it scrolls sideways in its
+ * own box, which a keyboard can reach, and the odds above it and the credit below stay in view.
+ * The console's table is returned bare, as it was.
+ */
+function RegionTable(props: RegionTableProps) {
+  if (!props.extended) return <RegionRows {...props} />
+  return (
+    <div
+      className={styles.scroll ?? ''}
+      role="region"
+      aria-label="Active regions table, scrolls sideways"
+      // A scroll box with no focusable content needs a tab stop, or a keyboard cannot move it.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+    >
+      <RegionRows {...props} />
+    </div>
+  )
+}
+
+function RegionRows({ items, validAt, preliminary, extended }: RegionTableProps) {
   return (
     <table className={styles.table ?? ''} aria-label="Active regions">
       <caption className={styles.caption ?? ''}>
@@ -114,10 +160,30 @@ function RegionTable({
             Area
           </th>
           <th scope="col">Spots</th>
+          {extended && (
+            <th scope="col" title="The sunspot group's McIntosh class, as SWPC issues it">
+              Spot class
+            </th>
+          )}
           <th scope="col">Magnetic class</th>
+          {extended && (
+            <th scope="col" title="SWPC's odds of a C-class flare from this region">
+              C odds
+            </th>
+          )}
           <th scope="col" title="SWPC's odds of an M-class flare from this region">
             M odds
           </th>
+          {extended && (
+            <>
+              <th scope="col" title="SWPC's odds of an X-class flare from this region">
+                X odds
+              </th>
+              <th scope="col" title="SWPC's odds of a proton event from this region">
+                Proton odds
+              </th>
+            </>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -127,8 +193,20 @@ function RegionTable({
             <td>{r.location}</td>
             <td>{r.area ?? '—'}</td>
             <td>{r.spots ?? '—'}</td>
+            {extended && <td>{r.spotClass ?? (preliminary ? <Unissued /> : NO_VALUE)}</td>}
             <td>{preliminary && r.magClass === null ? <Unissued /> : magClassWords(r.magClass)}</td>
-            <td>{r.m !== null ? `${String(r.m)}%` : preliminary ? <Unissued /> : '—'}</td>
+            {extended && <OddsCell value={r.c} preliminary={preliminary} missing={NO_VALUE} />}
+            <OddsCell
+              value={r.m}
+              preliminary={preliminary}
+              missing={extended ? NO_VALUE : CLASSIC_NO_VALUE}
+            />
+            {extended && (
+              <>
+                <OddsCell value={r.x} preliminary={preliminary} missing={NO_VALUE} />
+                <OddsCell value={r.proton} preliminary={preliminary} missing={NO_VALUE} />
+              </>
+            )}
           </tr>
         ))}
       </tbody>
@@ -136,7 +214,11 @@ function RegionTable({
   )
 }
 
-export function SolarRegionsPanel() {
+/**
+ * `extended` adds each region's spot class and its C, X and proton odds beside the M odds (the
+ * preview's Forecast tab); the console keeps the six columns.
+ */
+export function SolarRegionsPanel({ extended = false }: { extended?: boolean }) {
   const query = useSolarRegions()
   const view = panelView(query, 'solar-regions')
 
@@ -168,7 +250,7 @@ export function SolarRegionsPanel() {
           <p className={styles.note ?? ''}>The flare odds did not load.</p>
         )}
         {data.regions ? (
-          <Regions {...data.regions} />
+          <Regions {...data.regions} extended={extended} />
         ) : (
           <p className={styles.note ?? ''}>The region list did not load.</p>
         )}

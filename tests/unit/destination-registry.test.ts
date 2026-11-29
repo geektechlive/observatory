@@ -8,6 +8,7 @@ import {
   resolveTab,
   stopForKey,
   STOPS,
+  SUN_STOP,
 } from '@/next/destination/registry'
 import { saysSame, shownDestination } from '@/next/destination/shown'
 import {
@@ -97,6 +98,21 @@ describe('the stop registry (#281)', () => {
       'Deep Space Network',
       'Now',
     ])
+  })
+
+  it('gives the Sun its own stop (#285): Now, Wind and storms, Forecast, Imagery', () => {
+    expect(stopForKey('Sun')).toBe(SUN_STOP)
+    expect(stopForKey('sun')).toBe(OBJECT_STOP)
+    expect(SUN_STOP.id).toBe('sun')
+    expect(SUN_STOP.tabs.map((t) => t.id)).toEqual(['now', 'wind', 'forecast', 'imagery'])
+    expect(SUN_STOP.tabs.map((t) => t.label)).toEqual([
+      'Now',
+      'Wind and storms',
+      'Forecast',
+      'Imagery',
+    ])
+    expect(resolveTab(SUN_STOP, null).id).toBe('now')
+    expect(resolveTab(SUN_STOP, 'nonsense').id).toBe('now')
   })
 
   it('keeps the Now tab last, and an old `tab=now` link on it', () => {

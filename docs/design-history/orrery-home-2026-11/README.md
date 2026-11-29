@@ -186,6 +186,10 @@ What landed behind `?next=1`: Earth's own stop with six tabs (Quakes, Hazards an
 
 Behind `?next=1`: every satellite opens it (`#place=earth-orbit` is the ISS), with Now (the ISS plate, the crew and their agencies), Satellites (Box Score, re-entries, the browser), Launches (one tab shared with the Today hub) and Altitude (a chart of the ISS, Hubble and Tiangong from Space-Track's weekly element sets since 2016, up to the last completed month, then the latest live element set the site already fetches as the newest point, joined across the unfinished month; the lead says "now" only for that live point; figures are "about", a mean from the mean motion; a satellite the history does not cover shows the ISS chart with a note saying which are charted). Details and the bundle numbers are in [`docs/reference/orrery.md`](../../reference/orrery.md) ("The Earth orbit stop") and ADR 0040's last addendum.
 
+## The Sun stop as built (#285)
+
+Behind `?next=1`: choosing the Sun opens Now (the flare class and flux, the disc with its wavelengths and region marks, the NOAA scales, then the Sun's card), Wind and storms, Forecast and Imagery, each with Expand. Details, files and bundle numbers are in [`docs/reference/orrery.md`](../../reference/orrery.md) ("The Sun stop") and the decisions in ADR 0040's last addendum. Differences from the plan above: Now is first, not last; `SpaceWeatherStrip` is DONKI, so it sits in Forecast; `GeomagKpPanel` stays at Earth and the Wind tab's Kp is `SolarWindPanel`'s, with the recent-readings table shared.
+
 ## Measured on the prototype
 
 All runs at phone size with the CPU slowed 4x, on a desktop GPU. A real phone is still to be measured (#290).

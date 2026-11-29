@@ -63,6 +63,21 @@
   color: var(--bone);
 }
 
+/* The preview's ten-column table scrolls in this box (SolarRegionsPanel `extended`). */
+.scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.scroll .table {
+  min-width: 40rem;
+}
+
+.scroll:focus-visible {
+  outline: 1px solid var(--bone-dim);
+  outline-offset: 2px;
+}
+
 .caption {
   caption-side: top;
   text-align: left;

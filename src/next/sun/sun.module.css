@@ -1,0 +1,26 @@
+/* The Sun stop's tabs (#285), in look A, beside earth.module.css (which restyles the panels). Tokens
+   only. The Sun stage keeps its own corona and flare pulse, which stop under reduced motion in
+   sun-stage.module.css. */
+
+/* The stage fills the drawer's width up to its own size and sits at the left, as the lens does. */
+.stage {
+  min-width: 0;
+}
+
+/* The console draws the pressed view in cyan, which is for spacecraft and telemetry. A choice of
+   image is neither, so here it is the ink scale with a hairline fill, as the Earth tabs' switches
+   are (earth.module.css `.switch`). */
+.imagery button[aria-pressed='true'] {
+  border-color: var(--next-ink);
+  background: var(--next-rule-faint);
+  color: var(--next-ink);
+}
+
+/* The unit keeps its case (the lead label is upper case, which would write W/M2), and is smaller
+   than the number it follows. */
+.unit {
+  color: var(--next-ink-2);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-label);
+  text-transform: none;
+}

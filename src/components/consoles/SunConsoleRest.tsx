@@ -9,6 +9,17 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 
 import styles from './console.module.css'
 
+// The Sun stop's tabs (#285) take these from this chunk, so the classic console and the preview
+// share one file and the classic console loads no other because of the preview.
+export {
+  CmePanel,
+  SolarCyclePanel,
+  SolarRegionsPanel,
+  SpaceWeatherStrip,
+  SunImageryPanel,
+  SwpcAlertsPanel,
+}
+
 export function SunConsoleRest() {
   return (
     <>
