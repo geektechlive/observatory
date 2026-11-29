@@ -44,7 +44,7 @@ import { CanvasClick, escDeselects } from './canvasClick'
 import { buildCatalog, L1_KEY, noDataNotice } from './catalog'
 import { ControlRail } from './ControlRail'
 import { type CraftFilter, DEFAULT_CRAFT_FILTER } from './craftFilter'
-import type { DestinationSlot } from './destinationSlot'
+import type { DestinationSlot, SatPanelInputs } from './destinationSlot'
 import { DetailLoading } from './DetailLoading'
 import { DETAIL_VIEW_ID } from './detailViewId'
 import { flyInOptions, orreryJdNow } from './flyIn'
@@ -68,7 +68,7 @@ import { type FocusResolver, stepFocus } from './linkFocus'
 import { useLookupStore } from './lookupStore'
 import { NeoControls } from './NeoControls'
 import styles from './orrery.module.css'
-import { SatControls } from './SatControls'
+import { LazySatBrowser, SatControls } from './SatControls'
 import {
   ALL_SAT_TOGGLES_ON,
   DEFAULT_SAT_TOGGLES,
@@ -1136,6 +1136,25 @@ export function OrreryPage({
     setPreset('orbit')
     renderer?.applyPreset('orbit')
   }, [renderer])
+  // The preview's Earth orbit stop shows the satellite browser in its own tab (#284); the same
+  // inputs the Earth orbit controls get. Null on the classic page, which has no destination.
+  const satPanel = useMemo<SatPanelInputs | null>(
+    () =>
+      destination
+        ? {
+            state: satState,
+            toggles: satToggles,
+            onToggles: setSatToggles,
+            reentries,
+            reentryNames: spaceTrack?.names ?? NO_NAMES,
+            reentriesAvailable: spaceTrack?.tip != null,
+            select,
+            openOrbit,
+            Browser: LazySatBrowser,
+          }
+        : null,
+    [destination, satState, satToggles, reentries, spaceTrack, select, openOrbit],
+  )
   const widenedFrom = useRef<SatToggles | null>(null)
   const satLink = useMemo(
     () => ({
@@ -1788,8 +1807,9 @@ export function OrreryPage({
             }}
           />
         )}
-        {destination && (
+        {destination && satPanel && (
           <destination.Address
+            sats={satPanel}
             selected={selected}
             select={select}
             clear={clearSelection}

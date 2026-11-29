@@ -1,8 +1,10 @@
 import { act, cleanup, render, type RenderResult, screen } from '@testing-library/react'
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import type { SatPanelInputs } from '@/components/orrery/destinationSlot'
 import type { FocusStep } from '@/components/orrery/linkFocus'
+import { DEFAULT_SAT_TOGGLES } from '@/components/orrery/satToggles'
 import { DestinationAddress } from '@/next/destination/DestinationAddress'
 import { useDestination } from '@/next/destination/destinationStore'
 
@@ -15,7 +17,25 @@ beforeEach(() => {
   useDestination.setState({ at: null, tab: null, expanded: false })
 })
 
-const KEYS: Record<string, string> = { mars: 'Mars', saturn: 'Saturn', 'naif:-31': 'naif:-31' }
+const KEYS: Record<string, string> = {
+  mars: 'Mars',
+  saturn: 'Saturn',
+  'naif:-31': 'naif:-31',
+  'sat:25544': 'sat:25544',
+}
+const SATS: SatPanelInputs = {
+  state: null,
+  toggles: DEFAULT_SAT_TOGGLES,
+  onToggles: () => undefined,
+  reentries: [],
+  reentryNames: {},
+  reentriesAvailable: false,
+  select: () => undefined,
+  openOrbit: () => undefined,
+  Browser: lazy(() =>
+    import('@/components/orrery/SatBrowser').then((m) => ({ default: m.SatBrowser })),
+  ),
+}
 const known = (place: string): FocusStep => ({ done: true, key: KEYS[place.toLowerCase()] ?? null })
 
 function Harness({
@@ -46,6 +66,7 @@ function Harness({
         step={step}
         ready
         renderer={null}
+        sats={SATS}
       />
     </>
   )
@@ -78,6 +99,19 @@ describe('DestinationAddress and the history (#281)', () => {
     expect(window.history.length).toBe(length)
     expect(window.location.hash).toBe('#place=mars&tab=now')
     expect(window.location.search).toBe('?next=1')
+  })
+
+  it('the Earth orbit words open the ISS, and the address is rewritten in place (#284)', async () => {
+    const { length } = await open('/?next=1#place=earth-orbit&tab=altitude')
+    expect(selectedText()).toBe('sat:25544')
+    expect(window.history.length).toBe(length)
+    expect(window.location.hash).toBe('#place=sat:25544&tab=altitude')
+  })
+
+  it('a satellite with no tab is left as it is: the first tab, Now, is implied (#284)', async () => {
+    await open('/?next=1#place=sat:25544')
+    expect(selectedText()).toBe('sat:25544')
+    expect(window.location.hash).toBe('#place=sat:25544')
   })
 
   it('a junk tab is replaced in place, not pushed', async () => {

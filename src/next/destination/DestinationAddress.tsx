@@ -4,6 +4,8 @@ import type { DestinationAddressProps } from '@/components/orrery/destinationSlo
 import { navigate, readLocation, subscribeLocation, urlWithHash } from '@/lib/viewRoute'
 
 import { EarthStopHost } from '../earth/EarthStopHost'
+import { placeAlias } from '../orbit/orbitPlace'
+import { useSatPanelSync } from '../orbit/satPanelStore'
 import { type Destination, destinationHash, parseDestination } from './address'
 import { useDestination } from './destinationStore'
 import { resolveTab, stopForKey } from './registry'
@@ -46,7 +48,9 @@ export function DestinationAddress({
   step,
   ready,
   renderer,
+  sats,
 }: DestinationAddressProps) {
+  useSatPanelSync(selected, renderer, sats)
   const tab = useDestination((s) => (s.at === selected ? s.tab : null))
   const pending = useRef<Destination | null>(null)
   // The Earth orbit view is opened once per link to a satellite (shared step).
@@ -94,7 +98,8 @@ export function DestinationAddress({
   useEffect(() => {
     const want = pending.current
     if (!want || want.place === null || !ready) return
-    const found = step(want.place, satOpened)
+    // `earth-orbit` and `iss` are the ISS's key (orbitPlace.ts); the address is then rewritten.
+    const found = step(placeAlias(want.place), satOpened)
     if (!found.done) return // its data is still arriving
     pending.current = null
     const { selected: now, tab: current } = latest.current

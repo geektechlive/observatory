@@ -130,6 +130,25 @@ describe('SOURCES', () => {
     expect(SOURCES.spacetrack.required(tip('rows'))).toBe(false)
   })
 
+  it('grades the Space-Track history by the ISS with element sets, 60 days before degraded (#284)', () => {
+    const row = ['ISS (ZARYA)', '25544', '1998-067A', '2016-01-01T05:11:29.9', 15.5, 0.0008, 51.6]
+    const full = [...row, 175.7, 349.1, 350.2, 0.0000851, 0.0000538, 0]
+    const iss = (rows: unknown[]) => ({ objects: [{ noradId: '25544', name: 'ISS', rows }] })
+    expect(SOURCES['spacetrack-history'].headline).toBe(false)
+    expect(SOURCES['spacetrack-history'].maxAgeMs).toBe(60 * 24 * 3_600_000)
+    expect(SOURCES['spacetrack-history'].required(iss([full]))).toBe(true)
+    // Empty, no ISS, or a ragged row means the chart has nothing to draw.
+    expect(SOURCES['spacetrack-history'].required(iss([]))).toBe(false)
+    expect(SOURCES['spacetrack-history'].required(iss([row]))).toBe(false)
+    expect(SOURCES['spacetrack-history'].required({ objects: [] })).toBe(false)
+    expect(
+      SOURCES['spacetrack-history'].required({
+        objects: [{ noradId: '20580', rows: [full] }],
+      }),
+    ).toBe(false)
+    expect(SOURCES['spacetrack-history'].required(null)).toBe(false)
+  })
+
   it('grades DISCOS by its craft, 14 days before degraded (#101)', () => {
     expect(SOURCES.discos.headline).toBe(false)
     expect(SOURCES.discos.maxAgeMs).toBe(14 * 24 * 3_600_000)

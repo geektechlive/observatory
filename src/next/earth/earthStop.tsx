@@ -1,22 +1,5 @@
-import { type ComponentType, lazy, Suspense } from 'react'
-
 import type { StopDef, TabDef } from '../destination/registry'
-import styles from './earth.module.css'
-
-/**
- * A tab whose code loads when it is first shown, so the preview's first chunk holds none of the
- * panels (and the classic site's chunks are not reshuffled around them).
- */
-function lazyTab(load: () => Promise<{ default: ComponentType }>): TabDef['Content'] {
-  const Tab = lazy(load)
-  return function LazyTab() {
-    return (
-      <Suspense fallback={<p className={styles.loading ?? ''}>Loading…</p>}>
-        <Tab />
-      </Suspense>
-    )
-  }
-}
+import { lazyTab } from '../lazyTab'
 
 const Quakes = lazyTab(() => import('./tabs/QuakesTab').then((m) => ({ default: m.QuakesTab })))
 const Hazards = lazyTab(() => import('./tabs/HazardsTab').then((m) => ({ default: m.HazardsTab })))

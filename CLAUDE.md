@@ -64,6 +64,7 @@ Details: [docs/reference/bundle-and-loading.md](docs/reference/bundle-and-loadin
 - `orrery-preload.json` stays outside `/assets/` (that path is cached immutable).
 - **Never preload the 4096 Earth textures**; texture preloads carry `crossorigin`.
 - **A preview tab that reuses a console panel never edits one that is in the first load** (`SeismicPanel`, `NwsAlertsPanel`, `SunMoonPanel`, `GlassPanel`). Wrap it (`src/next/earth/Plate.tsx`) and add a supplement beside it. Never import from a lazy chunk a symbol the entry does not use. Reach a classic lazy chunk's module through that chunk's own re-export (`EarthConsoleRest`, `SkyConsoleRest`, and `GlobeRenderer` for `GlobeLayerObjects`), never a second importer, or the classic site fetches an extra file. Measurements: [the Earth stop](docs/reference/orrery.md).
+- **Preview code outside the orrery's own chunk imports no `satView`, `SatBrowser` or other orrery module by value** (`src/next/orbit/orbitPlace.ts` spells the `sat:` prefix out; the page hands the lazy browser over). One import split four shared chunks onto the classic `/orrery/` (#284). Check `ls dist/assets` before and after a preview change.
 
 ## Gotchas
 

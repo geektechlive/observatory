@@ -9,8 +9,9 @@ interface IssPlateProps {
   /** Orbital speed in km/h, as the ISS hook reports it. */
   velKmH: number | undefined
   intervalMs: number
-  mapMode: MapMode
-  onMapMode: (mode: MapMode) => void
+  /** Without these the Globe/Map toggle is not drawn (the Earth orbit stop has no globe, #284). */
+  mapMode?: MapMode | undefined
+  onMapMode?: ((mode: MapMode) => void) | undefined
 }
 
 const KMH_PER_KMS = 3600
@@ -53,21 +54,23 @@ export function IssPlate({
         {' · '}
         {intervalMs <= 200 ? '5 Hz SGP4' : 'SGP4, reduced motion'}
       </span>
-      <div className={styles.mapToggle ?? ''} role="group" aria-label="Map view mode">
-        {(['globe', 'map'] as const).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            className={styles.mapToggleBtn ?? ''}
-            aria-pressed={mapMode === mode}
-            onClick={() => {
-              onMapMode(mode)
-            }}
-          >
-            {mode === 'globe' ? 'Globe' : 'Map'}
-          </button>
-        ))}
-      </div>
+      {onMapMode && (
+        <div className={styles.mapToggle ?? ''} role="group" aria-label="Map view mode">
+          {(['globe', 'map'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={styles.mapToggleBtn ?? ''}
+              aria-pressed={mapMode === mode}
+              onClick={() => {
+                onMapMode(mode)
+              }}
+            >
+              {mode === 'globe' ? 'Globe' : 'Map'}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

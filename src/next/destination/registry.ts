@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react'
 import type { SourceName } from '@/lib/health'
 
 import { earthStop } from '../earth/earthStop'
+import { earthOrbitStop } from '../orbit/orbitStop'
 
 /**
  * The destination panel's stops (#281, ADR 0040): a stop is a place the orrery can fly to, and
@@ -22,6 +23,8 @@ export interface TabContentProps {
    * tabs ignores it.
    */
   children: ReactNode
+  /** The chosen object's scene key (`Earth`, `sat:25544`), for a stop that serves many objects. */
+  objectKey: string
 }
 
 export interface TabDef {
@@ -82,8 +85,15 @@ export const OBJECT_STOP: StopDef = {
 /** Earth (#283): six tabs of its data, then "Now". */
 export const EARTH_STOP: StopDef = earthStop(NOW)
 
+/**
+ * Earth orbit (#284): every satellite (`sat:<NORAD id>`) is in it, the ISS first among them, so the
+ * satellite browser and the Space-Track counts stay beside whichever one the visitor chose.
+ * `#place=earth-orbit` is the ISS (`orbitPlace.ts`).
+ */
+export const EARTH_ORBIT_STOP: StopDef = earthOrbitStop()
+
 /** The stops that claim particular objects, first match wins. The fallback is last and claims all. */
-export const STOPS: readonly StopDef[] = [EARTH_STOP, OBJECT_STOP]
+export const STOPS: readonly StopDef[] = [EARTH_STOP, EARTH_ORBIT_STOP, OBJECT_STOP]
 
 export function stopForKey(key: string, stops: readonly StopDef[] = STOPS): StopDef {
   return stops.find((s) => s.matches(key)) ?? OBJECT_STOP

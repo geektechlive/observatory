@@ -1,8 +1,32 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, LazyExoticComponent } from 'react'
+
+import type { Reentry } from '@/schemas/spaceTrack'
 
 import type { InspectorFrame } from './Inspector'
 import type { FocusStep } from './linkFocus'
-import type { OrreryRenderer } from './three/OrreryRenderer'
+import type { SatBrowserProps } from './SatBrowser'
+import type { SatToggles } from './satToggles'
+import type { OrreryRenderer, SatViewState } from './three/OrreryRenderer'
+
+/**
+ * What the Earth orbit stop's Satellites tab needs from the page (#284): the satellite switches
+ * and what is loaded, as the page's own Earth orbit controls get them. Built once per change
+ * (the page memoises it), so a hook can depend on it.
+ */
+export interface SatPanelInputs {
+  state: SatViewState | null
+  toggles: SatToggles
+  onToggles: (t: SatToggles) => void
+  /** Space-Track's re-entries within the week, soonest first (the page's own list). */
+  reentries: readonly Reentry[]
+  reentryNames: Readonly<Record<string, string>>
+  /** Space-Track's catalogue answered (re-entry predictions can be listed). */
+  reentriesAvailable: boolean
+  select: (key: string) => void
+  openOrbit: () => void
+  /** The page's own lazy satellite browser (see `LazySatBrowser` in SatControls). */
+  Browser: LazyExoticComponent<ComponentType<SatBrowserProps>>
+}
 
 /** What the page tells the destination address (#281): the selection, and how to change it. */
 export interface DestinationAddressProps {
@@ -23,6 +47,8 @@ export interface DestinationAddressProps {
   ready: boolean
   /** The 3D view, for what a destination draws on it (the Earth stop's markers, #283). */
   renderer: OrreryRenderer | null
+  /** The satellite browser's inputs, for the Earth orbit stop (#284). */
+  sats: SatPanelInputs
 }
 
 /**

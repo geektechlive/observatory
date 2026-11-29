@@ -1,0 +1,49 @@
+/* The Earth orbit stop's altitude chart (#284), in look A. Tokens only: the line is cyan because
+   it is a spacecraft's telemetry; rules and labels are the ink scale. Nothing moves. */
+
+.chart {
+  /* Same as CHART_HEIGHT in AltitudeChart.tsx: the box is reserved before the data arrives. */
+  height: 220px;
+  width: 100%;
+  min-width: 0;
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--next-rule-faint);
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--next-ink-3);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-source);
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--signal);
+}
+
+/* The two sets of controls above the chart: which object, how far back. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+}
+
+/* The chart's box holds its place while the history loads or fails, so nothing below it moves. */
+.reserve {
+  min-height: 220px;
+}

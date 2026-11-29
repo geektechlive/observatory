@@ -163,7 +163,7 @@ export function DestinationFrame({
           useDestination.getState().setTab(objectKey, id)
         }}
       >
-        <Content>{children}</Content>
+        <Content objectKey={objectKey}>{children}</Content>
       </Tabs>
     </aside>
   )

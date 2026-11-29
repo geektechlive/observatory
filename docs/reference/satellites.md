@@ -271,7 +271,9 @@ They are read with the owner's accounts, in the refresh job only.
     your own servers; do not download it again." `historyPlan` asks each completed month of
     `HISTORY_OBJECTS` (ISS and Hubble from 2016, Tiangong from 2021-05) once, six a run, newest
     first, and keeps one element set a week. Losing `spacetrack:history:v1` would mean asking
-    again, so never delete it.
+    again, so never delete it. The history is read by one client, the Earth orbit stop's altitude
+    chart (#284, `useSpaceTrackHistory`, source `spacetrack-history`): `/api/spacetrack?part=history`,
+    245 KB on 2026-11-29, streamed and cached by the Function, never written from a request.
   - "Do not send hundreds of individual /class/gp/ or /class/satcat/ queries": SATCAT comes in
     one query of every current on-orbit object (`/CURRENT/Y/DECAY/null-val/predicates/…`).
   - Redistribution: "USSPACECOM has provided express blanket approval for

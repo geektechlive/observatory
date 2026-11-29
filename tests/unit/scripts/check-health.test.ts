@@ -498,6 +498,19 @@ describe('probed endpoints (#42, #61)', () => {
     expect(st?.check(body('rows'))).toBe(false)
   })
 
+  it('probes the Space-Track history: the ISS with 13-column element sets (#284)', () => {
+    const h = byPath('/api/spacetrack?part=history')
+    expect(h).toBeDefined()
+    const row = ['ISS (ZARYA)', '25544', '1998-067A', '2016-01-01T05:11:29.9']
+    const full = [...row, 15.5, 0.0008, 51.6, 175.7, 349.1, 350.2, 0.0000851, 0.0000538, 0]
+    const body = (rows: unknown[]) => ({ objects: [{ noradId: '25544', rows }] })
+    expect(h?.check(body([full]))).toBe(true)
+    expect(h?.check(body([]))).toBe(false)
+    expect(h?.check(body([row]))).toBe(false)
+    expect(h?.check({ objects: [] })).toBe(false)
+    expect(h?.check({})).toBe(false)
+  })
+
   it('probes DISCOS: the craft, each with a name (#101)', () => {
     const d = byPath('/api/discos')
     expect(d).toBeDefined()

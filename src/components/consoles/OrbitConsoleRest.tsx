@@ -5,6 +5,10 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 
 import styles from './console.module.css'
 
+// The Launches tab (#284, and the Today hub's, #287) takes the panel from this chunk, so the
+// classic console and the preview share one file and the classic console loads no other.
+export { LaunchPanel }
+
 export function OrbitConsoleRest() {
   return (
     <>

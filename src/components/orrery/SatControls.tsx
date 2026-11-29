@@ -12,6 +12,13 @@ import { Switch } from './Switch'
 /** The satellite browser (#158) is its own chunk, fetched when it is first opened (#162). */
 const SatBrowser = lazy(() => import('./SatBrowser').then((m) => ({ default: m.SatBrowser })))
 
+/**
+ * The same lazy component, for the preview's Satellites tab (#284). The page hands it over rather
+ * than the tab importing the browser itself: a second importer from outside the page would split
+ * the browser's shared modules into chunks the classic /orrery/ also has to fetch.
+ */
+export const LazySatBrowser = SatBrowser
+
 interface SatControlsProps {
   toggles: SatToggles
   onToggles: (t: SatToggles) => void

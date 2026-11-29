@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Headline endpoint health check for observatory.
 //
-// Hits the eight endpoints that the dashboard cannot render without, asserts that
+// Hits the endpoints that the dashboard cannot render without (the CHECKS list below), asserts that
 // each one actually carries data (not just a 200 with nulls), and treats the
 // X-Data-Degraded marker as a failure so a silent fallback cannot pass unnoticed.
 // It also fetches CARTO's live map style once and checks its credit (#221).
@@ -204,6 +204,20 @@ export const CHECKS = [
       (b.tip.elements === undefined ||
         (Array.isArray(b.tip.elements) &&
           b.tip.elements.every((row) => rowCanPropagate(row, Date.now())))),
+  },
+  // Space-Track's element-set history (#284): KV-only, downloaded once per lifetime by the refresh
+  // job (never deleted). The altitude chart needs the ISS with its 13-column rows.
+  {
+    path: '/api/spacetrack?part=history',
+    requires: 'the ISS (25544) with a non-empty list of 13-column element sets',
+    check: (b) => {
+      const iss = Array.isArray(b?.objects) ? b.objects.find((o) => o?.noradId === '25544') : null
+      return (
+        Array.isArray(iss?.rows) &&
+        iss.rows.length > 0 &&
+        iss.rows.every((r) => Array.isArray(r) && r.length === 13)
+      )
+    },
   },
   // ESA DISCOS (#101): KV-only, read by the refresh job with the owner's token.
   {

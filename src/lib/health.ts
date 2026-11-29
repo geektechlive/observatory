@@ -54,6 +54,7 @@ export type SourceName =
   | 'solar-wind'
   | 'space-news'
   | 'spacetrack'
+  | 'spacetrack-history'
   | 'sun-moon'
   | 'swpc-alerts'
   | 'weather'
@@ -94,6 +95,14 @@ function elementsShaped(tip: unknown): boolean {
   if (!isRecord(tip) || tip['elements'] === undefined) return true
   const rows = tip['elements']
   return Array.isArray(rows) && rows.every((r) => Array.isArray(r) && r.length === 13)
+}
+
+/** The ISS has element sets, each of the 13 columns: what the altitude chart draws (#284). */
+function issHistoryShaped(data: unknown): boolean {
+  if (!isRecord(data) || !Array.isArray(data['objects'])) return false
+  const iss: unknown = data['objects'].find((o: unknown) => isRecord(o) && o['noradId'] === '25544')
+  if (!isRecord(iss) || !Array.isArray(iss['rows']) || iss['rows'].length === 0) return false
+  return iss['rows'].every((r: unknown) => Array.isArray(r) && r.length === 13)
 }
 
 function nonEmptyStringField(data: unknown, key: string): boolean {
@@ -364,6 +373,14 @@ export const SOURCES: Record<SourceName, SourceContract> = {
     // first load and cannot import the satellite code).
     required: (data) =>
       isRecord(data) && fieldPresent(data['tip'], 'reentries') && elementsShaped(data['tip']),
+  },
+  // The ISS, Hubble and Tiangong's weekly element sets (#284). The job writes the key only when
+  // a month completes, so its age runs to about a month: degraded after two.
+  'spacetrack-history': {
+    label: 'Space-Track history',
+    headline: false,
+    maxAgeMs: 60 * DAY,
+    required: issHistoryShaped,
   },
   'sun-moon': { label: 'Sun & Moon', headline: false, maxAgeMs: DAY, required: hasContent },
   'swpc-alerts': {

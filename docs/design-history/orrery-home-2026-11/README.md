@@ -182,6 +182,10 @@ For the units that build the stops:
 
 What landed behind `?next=1`: Earth's own stop with six tabs (Quakes, Hazards and weather, Aurora and Kp, Climate, Tonight's sky, Deep Space Network) and Now last, each with Expand; its quake, fire, ISS and satellite markers (and, on two tabs, events, alerts and the aurora) drawn on the orrery's own Earth with a focusable list over them. Details, files and the seam are in [`docs/reference/orrery.md`](../../reference/orrery.md) ("The Earth stop") and the decisions in ADR 0040's last addendum. Differences from the plan above: a seventh tab, Now, holds the planet's Inspector card; `GlobeHost` is exempt rather than mounted (option B draws no globe); `SubsolarPlate` is in Climate; `weather` (cloud cover) is mounted by Tonight's sky, where it is used; Kp is `solar-wind`, which stays with the Sun stop (#285). Expand's map keeps the classic warm grade for now.
 
+## The Earth orbit stop as built (#284)
+
+Behind `?next=1`: every satellite opens it (`#place=earth-orbit` is the ISS), with Now (the ISS plate, the crew and their agencies), Satellites (Box Score, re-entries, the browser), Launches (one tab shared with the Today hub) and Altitude (a chart of the ISS, Hubble and Tiangong from Space-Track's weekly element sets since 2016, up to the last completed month, then the latest live element set the site already fetches as the newest point, joined across the unfinished month; the lead says "now" only for that live point; figures are "about", a mean from the mean motion; a satellite the history does not cover shows the ISS chart with a note saying which are charted). Details and the bundle numbers are in [`docs/reference/orrery.md`](../../reference/orrery.md) ("The Earth orbit stop") and ADR 0040's last addendum.
+
 ## Measured on the prototype
 
 All runs at phone size with the CPU slowed 4x, on a desktop GPU. A real phone is still to be measured (#290).

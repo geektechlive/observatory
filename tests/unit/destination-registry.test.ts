@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest'
 
-import { EARTH_STOP, OBJECT_STOP, resolveTab, stopForKey, STOPS } from '@/next/destination/registry'
+import { ISS_NORAD_ID, isSatKey, SAT_KEY_PREFIX, satKey } from '@/lib/orrery/satView'
+import {
+  EARTH_ORBIT_STOP,
+  EARTH_STOP,
+  OBJECT_STOP,
+  resolveTab,
+  stopForKey,
+  STOPS,
+} from '@/next/destination/registry'
 import { saysSame, shownDestination } from '@/next/destination/shown'
+import {
+  ISS_NORAD,
+  ISS_PLACE,
+  isSatPlace,
+  placeAlias,
+  SAT_PLACE_PREFIX,
+} from '@/next/orbit/orbitPlace'
 
 describe('the stop registry (#281)', () => {
   it('has the fallback stop with one tab, "Now"', () => {
@@ -10,8 +25,54 @@ describe('the stop registry (#281)', () => {
   })
 
   it('gives every object a stop, the fallback when no row claims it', () => {
-    for (const key of ['Mars', 'naif:-31', 'sat:25544', 'scout:2024 AB', 'whatever']) {
+    for (const key of ['Mars', 'naif:-31', 'scout:2024 AB', 'whatever']) {
       expect(stopForKey(key)).toBe(OBJECT_STOP)
+    }
+  })
+
+  it('gives every satellite the Earth orbit stop (#284): Now, Satellites, Launches, then Altitude', () => {
+    // Every `sat:<NORAD id>` is something in Earth orbit, so the browser and the box score stay
+    // beside whichever one the visitor chose; only the ISS, Hubble and Tiangong have a chart.
+    for (const key of ['sat:25544', 'sat:20580', 'sat:48274', 'sat:99999']) {
+      expect(stopForKey(key)).toBe(EARTH_ORBIT_STOP)
+    }
+    expect(stopForKey('Earth')).toBe(EARTH_STOP)
+    expect(stopForKey('reentry:25544')).toBe(OBJECT_STOP)
+    expect(EARTH_ORBIT_STOP.id).toBe('earth-orbit')
+    expect(EARTH_ORBIT_STOP.tabs.map((t) => t.id)).toEqual([
+      'now',
+      'satellites',
+      'launches',
+      'altitude',
+    ])
+    expect(EARTH_ORBIT_STOP.tabs.map((t) => t.label)).toEqual([
+      'Now',
+      'Satellites',
+      'Launches',
+      'Altitude',
+    ])
+    expect(resolveTab(EARTH_ORBIT_STOP, null).id).toBe('now')
+  })
+
+  it('spells the satellite key and the ISS as satView does (it is not imported, to keep chunks apart)', () => {
+    expect(SAT_PLACE_PREFIX).toBe(SAT_KEY_PREFIX)
+    expect(ISS_NORAD).toBe(ISS_NORAD_ID)
+    expect(ISS_PLACE).toBe(satKey(ISS_NORAD_ID))
+    expect(isSatPlace('sat:1')).toBe(isSatKey('sat:1'))
+    expect(isSatPlace('reentry:1')).toBe(isSatKey('reentry:1'))
+  })
+
+  it('writes a satellite place as its scene key, and reads the Earth orbit words as the ISS', () => {
+    expect(shownDestination('sat:25544', null)).toEqual({ place: 'sat:25544', tab: 'now' })
+    expect(shownDestination('sat:25544', 'altitude')).toEqual({
+      place: 'sat:25544',
+      tab: 'altitude',
+    })
+    for (const word of ['earth-orbit', 'Earth-Orbit', 'earth orbit', 'iss', 'ISS']) {
+      expect(placeAlias(word)).toBe('sat:25544')
+    }
+    for (const place of ['earth', 'sat:20580', 'mars', 'issue']) {
+      expect(placeAlias(place)).toBe(place)
     }
   })
 
