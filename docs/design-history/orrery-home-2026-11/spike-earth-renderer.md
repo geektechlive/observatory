@@ -13,6 +13,8 @@ When the visitor arrives at the Earth stop, who draws Earth and its quake, fire 
 
 ## Recommendation (proposed, for the owner to decide)
 
+**Decided 2026-11-28 by the owner: B,** on the condition that the night map returns before the flip (#296). See the ADR 0040 addenda.
+
 **Take B: draw the markers on the orrery's own Earth, and do not hand over to the globe.** The measured reasons, in order of weight:
 
 1. **A adds GPU memory and a hitch; B adds almost none.** On the settled Earth, the GPU process holds 28 MB more with A at 390 (low tier), 29 MB more with A forced to the low tier at 1440, and 87 MB more with A on the high tier at 1440. B holds 1 to 2 MB more ([V], table 3). At arrival, A's worst single frame was 167 ms against 17 ms with nothing and 50 ms for B (desktop, high tier; forced to the low tier that phones get, A's was 67 ms, so the gap there is small), and 300 ms against 117 ms and 150 ms at a harsh 8x slowdown ([V], table 1).

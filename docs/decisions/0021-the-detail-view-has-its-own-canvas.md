@@ -64,3 +64,7 @@ The fly-in (ADR 0037) now happens in the orrery itself, on its own canvas: ADR 0
 ## Addendum 2026-11-27: Earth's renderer at arrival is open
 
 The redesign's Earth stop needs quakes, fires, satellites and the other globe markers ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md)). Whether the existing globe draws them on a second WebGL context or the orrery's own Earth draws them is decided by the spike in #282. The result gets an addendum here and in ADR 0040.
+
+## Addendum 2026-11-28: Earth's markers draw on the orrery's own Earth
+
+Decided on #282 (evidence in [the spike report](../design-history/orrery-home-2026-11/spike-earth-renderer.md), decision in ADR 0040's 2026-11-28 addenda): the Earth stop draws its markers on the orrery's own Earth, in the orrery's one WebGL context, with the globe's `GlobeLayerObjects`. There is no hand-over to `GlobeRenderer`, so the Earth stop adds no canvas; Expand's MapLibre map is the only second context there. `GlobeRenderer` and its host stay for the classic site until the flip (#292), then go. The studio close-up keeps its own canvas, as decided here. The night side returns on the orrery's Earth in #296, before the flip.

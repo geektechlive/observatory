@@ -135,3 +135,7 @@ The destination panel landed behind `?next=1`: today's Inspector grown into a ti
 **If accepted:** #283 builds the markers in a lazy chunk imported at the flight to Earth; the orrery's `OrreryRenderer` chunk budget is raised in that change (`check:bundle` on the prototype build showed 44.1 of 44.0 kB, from the prototype hooks); `GlobeHost` and its renderer stay until the flip (#292), then go; ADR 0021 gets its promised matching addendum; the real-phone check in #290 measures the Earth stop first.
 
 **Revisit if** a real iPhone shows the Earth stop's orrery frames too slow with the markers on, or the owner decides bloom and the night map are part of the Earth stop.
+
+## Addendum 2026-11-28 (later): option B decided, with the night map coming back
+
+**Decided by the owner: option B,** as proposed above. The condition: the night side (city lights and the terminator) is removed only for a short time, not dropped. It returns on the orrery's Earth in #296, and #296 must land before the flip (#292), so default visitors, who keep the classic globe until then, never lose it. The "Open" item above is closed, and #283 builds the Earth stop on B. Bloom at Earth is not part of the condition.
