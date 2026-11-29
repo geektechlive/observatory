@@ -5,6 +5,10 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 
 import styles from './console.module.css'
 
+// The Earth stop's Climate tab (#283) takes these two from this chunk, so the classic console and
+// the preview share one file and the classic console loads no other.
+export { Co2Panel, EpicPanel }
+
 /** Below the globe: the rest of the Earth console. */
 export function EarthConsoleRest() {
   return (

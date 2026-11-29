@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 
 import { Label } from '@/components/ui/Label'
 import { Readout } from '@/components/ui/Readout'
@@ -17,7 +17,7 @@ import {
   type Reach,
   type TonightComet,
 } from '@/lib/sky/cometsTonight'
-import { skyUrl, targetOfTonightId } from '@/lib/sky/skyLink'
+import { SkyAddressContext, skyUrl, targetOfTonightId } from '@/lib/sky/skyLink'
 import { isModifiedClick, navigate } from '@/lib/viewRoute'
 
 import styles from './tonight-panel.module.css'
@@ -37,9 +37,10 @@ const ASTEROID_REACH_WORDS: Record<AsteroidReach, string> = {
 
 /** The row's link to its sky view (#99 item 5): real time, so no `t`. */
 function SkyLink({ id, name }: { id: string; name: string }) {
+  const { urlFor = skyUrl, go = navigate } = useContext(SkyAddressContext)
   const target = targetOfTonightId(id)
   if (target === null) return null
-  const href = skyUrl({ target, t: null })
+  const href = urlFor({ target, t: null })
   return (
     <a
       className={styles.skyLink ?? ''}
@@ -47,7 +48,7 @@ function SkyLink({ id, name }: { id: string; name: string }) {
       onClick={(e) => {
         if (isModifiedClick(e)) return
         e.preventDefault()
-        navigate(href)
+        go(href)
       }}
       aria-label={`Sky view of ${name}`}
     >

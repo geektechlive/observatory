@@ -45,7 +45,7 @@ import type { Fire } from '@/schemas/fires'
 import type { GdacsEvent } from '@/schemas/gdacs'
 import type { NwsFeature } from '@/schemas/nws'
 import type { Quake } from '@/schemas/quakes'
-import { useUiStore } from '@/store/ui'
+import { type LayerKey, useUiStore } from '@/store/ui'
 
 import { MapLegend } from './MapLegend'
 import styles from './world-map.module.css'
@@ -202,14 +202,23 @@ function buoysToGeoJson(list: Buoy[]): GeoJSON.FeatureCollection<GeoJSON.Point, 
   }
 }
 
-export function WorldMap() {
+interface WorldMapProps {
+  /**
+   * The layers to draw, in place of the saved ones. The Earth stop's Expand (#283) keeps its own
+   * layer choices, so a visitor's toggles there never rewrite what the classic console saved.
+   */
+  layers?: Record<LayerKey, boolean> | undefined
+}
+
+export function WorldMap({ layers: given }: WorldMapProps = {}) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const popupRef = useRef<maplibregl.Popup | null>(null)
   const clickPopupRef = useRef<maplibregl.Popup | null>(null)
   const [mapLoaded, setMapLoaded] = useState(false)
 
-  const layers = useUiStore((s) => s.layers)
+  const saved = useUiStore((s) => s.layers)
+  const layers = given ?? saved
   const { data: events } = useEvents()
   const { position, trail } = useIss()
   const { data: quakeData } = useQuakes()

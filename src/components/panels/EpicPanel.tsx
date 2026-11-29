@@ -38,7 +38,8 @@ function formatCoord(value: number, posLabel: string, negLabel: string): string 
   return `${abs}° ${label}`
 }
 
-export function EpicPanel() {
+/** `fullCaption` shows NASA's whole caption, not the console's first 120 characters (#283). */
+export function EpicPanel({ fullCaption = false }: { fullCaption?: boolean } = {}) {
   const query = useEpic()
   const view = panelView(query, 'epic')
   const [imgFailed, setImgFailed] = useState(false)
@@ -82,7 +83,9 @@ export function EpicPanel() {
   }
 
   const caption =
-    data.caption.length > 120 ? data.caption.slice(0, 120).trimEnd() + '…' : data.caption
+    !fullCaption && data.caption.length > 120
+      ? data.caption.slice(0, 120).trimEnd() + '…'
+      : data.caption
 
   return (
     <GlassPanel variant="panel" label="Earth Now">

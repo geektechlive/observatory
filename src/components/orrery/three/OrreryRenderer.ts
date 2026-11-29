@@ -84,6 +84,7 @@ import { bodyMinPx } from './bodyMinPx'
 import { BodySkins } from './bodySkins'
 import { CRAFT_ICON_PX, craftIconScale, CraftLayer } from './craftLayer'
 import { CraftModelLayer } from './craftModelLayer'
+import type { EarthHook } from './earthHook'
 import { EarthNeighbourhood } from './earthNeighbourhood'
 import {
   FlyInDriver,
@@ -751,6 +752,7 @@ export class OrreryRenderer {
     }, this.bodies)
     this.canvas.dataset['orrerySkins'] = skinned.join(',')
     this.skins.faceCamera(this.camera.position)
+    this.runEarthHook()
     this.placeMoons()
     this.placeModel()
     this.placeSatModel()
@@ -2166,7 +2168,9 @@ export class OrreryRenderer {
     // its Moon and the L1 craft show apart from it.
     const distance =
       name === 'Earth'
-        ? this.earthView().position.distanceTo(target)
+        ? this.earthArrivalPx > 0
+          ? this.earthArrivalDistance()
+          : this.earthView().position.distanceTo(target)
         : isBody(name)
           ? Math.max(r * FOCUS_RADII, FOCUS_MIN_DISTANCE)
           : CRAFT_FOCUS_DISTANCE[this.mode]
@@ -2955,7 +2959,48 @@ export class OrreryRenderer {
     this.onContextLost()
   }
 
+  private earthHook: EarthHook | null = null
+  /** Earth's radius on screen at arrival, px; 0 keeps the Earth-Moon framing (#283). */
+  private earthArrivalPx = 0
+
+  /**
+   * Preview seam (#283, ADR 0040): a layer that draws on the orrery's own Earth. The hook runs
+   * on every drawn frame, before the draw, so it never requests one itself (`schedule()` stays
+   * the only place, #91). Pass null to remove it.
+   */
+  setEarthHook(hook: EarthHook | null): void {
+    this.earthHook = hook
+    this.markDirty()
+  }
+
+  /** Arrive at Earth this big on screen (radius, px), not at the Earth-Moon framing. 0 resets. */
+  setEarthArrivalPx(px: number): void {
+    this.earthArrivalPx = Math.max(0, px)
+  }
+
+  /** Within the open Earth frame Earth is EARTH_FRAME_UNIT in radius: the distance for `px`. */
+  private earthArrivalDistance(): number {
+    const k = this.height / 2 / (Math.tan(((FOV / 2) * Math.PI) / 180) * this.earthArrivalPx)
+    return EARTH_FRAME_UNIT * Math.sqrt(1 + k * k)
+  }
+
+  private runEarthHook(): void {
+    const earth = this.bodies.get('Earth')
+    if (!this.earthHook || !earth) return
+    this.earthHook({
+      skin: this.skins.earthSkin(),
+      camera: this.camera,
+      pixelScale:
+        ((this.height * this.renderer.getPixelRatio()) /
+          (2 * Math.tan(((FOV / 2) * Math.PI) / 180))) *
+        earth.scale.x,
+      width: this.width,
+      height: this.height,
+    })
+  }
+
   dispose(): void {
+    this.earthHook = null
     this.disposed = true
     this.listenForDrift(false)
     this.stopPixelWatch()

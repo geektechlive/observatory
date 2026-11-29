@@ -14,6 +14,8 @@
  * and drops the rest). Lazy: nothing in the first load imports this.
  */
 
+import { createContext } from 'react'
+
 import { paramsOf, viewPath } from '@/lib/viewRoute'
 
 export interface SkyLink {
@@ -39,38 +41,85 @@ function parseTime(raw: string): number | null {
   return Number.isFinite(ms) ? ms : null
 }
 
-/** The link's values; null for each one that is missing or not understood. */
-export function parseSkyLink(hash: string): SkyLink {
+/**
+ * The param names the link is written under. The sky view uses `target` and `t`; the home
+ * address (#283) already spends `t` on the orrery's clock, so the Tonight tab there says
+ * `sky` and `skyat`.
+ */
+export interface SkyKeys {
+  target: string
+  t: string
+}
+
+const SKY_VIEW_KEYS: SkyKeys = { target: 'target', t: 't' }
+
+/** The link's values in raw params (no `#`); null for each one missing or not understood. */
+export function parseSkyParams(params: string, keys: SkyKeys = SKY_VIEW_KEYS): SkyLink {
   const out: SkyLink = { target: null, t: null }
-  for (const part of paramsOf(hash, 'sky').split('&')) {
+  for (const part of params.split('&')) {
     const eq = part.indexOf('=')
     if (eq < 0) continue
     const value = decode(part.slice(eq + 1))?.trim()
     if (!value) continue
     const key = part.slice(0, eq)
-    if (key === 'target' && TARGET.test(value)) out.target = value
-    else if (key === 't') out.t = parseTime(value)
+    if (key === keys.target && TARGET.test(value)) out.target = value
+    else if (key === keys.t) out.t = parseTime(value)
   }
   return out
+}
+
+/** The link's values; null for each one that is missing or not understood. */
+export function parseSkyLink(hash: string): SkyLink {
+  return parseSkyParams(paramsOf(hash, 'sky'))
 }
 
 /** The colon stays readable (`sbc:20000004`). */
 const encode = (s: string) => encodeURIComponent(s).replaceAll('%3A', ':')
 
+/** The params for a link, under these names: `target=…&t=…`, or '' for no target. */
+export function serialiseSkyParams(link: SkyLink, keys: SkyKeys = SKY_VIEW_KEYS): string {
+  if (link.target === null) return ''
+  const parts = [`${keys.target}=${encode(link.target)}`]
+  if (link.t !== null) {
+    const second = new Date(Math.floor(link.t / 1000) * 1000)
+    parts.push(`${keys.t}=${second.toISOString().replace('.000Z', 'Z')}`)
+  }
+  return parts.join('&')
+}
+
 /** The hash for a link: `#target=…&t=…`, or '' for the view with no target. */
 export function serialiseSkyLink(link: SkyLink): string {
-  if (link.target === null) return ''
-  const parts = [`target=${encode(link.target)}`]
-  if (link.t !== null) {
-    parts.push(
-      `t=${new Date(Math.floor(link.t / 1000) * 1000).toISOString().replace('.000Z', 'Z')}`,
-    )
-  }
-  return `#${parts.join('&')}`
+  const params = serialiseSkyParams(link)
+  return params === '' ? '' : `#${params}`
 }
 
 /** The address of the sky view for a link: its path and hash, for an `href` or `navigate`. */
 export const skyUrl = (link: SkyLink): string => `${viewPath('sky')}${serialiseSkyLink(link)}`
+
+/** A sky link read from the address, and whether the orrery's button wrote that entry. */
+export interface SkyLinkState extends SkyLink {
+  /** The orrery's button opened this history entry (orrery/skyViewLink.ts), not a pasted link. */
+  fromOrrery: boolean
+}
+
+/**
+ * Where the sky view's state lives (ADR 0033: the address is the state). The sky panels read it
+ * through this context, so the Tonight's sky tab at the Earth stop (#283) can keep it in the home
+ * address (`/#place=earth&tab=tonight&sky=sbc:…`) while the Sky console keeps `/sky/#target=…`.
+ * Each part left out is the Sky console's own, so nothing outside the preview changes. Only the
+ * context lives here, in the chunk both panels already share, so the console loads no extra file
+ * for it; the preview's hook and address are in `src/next/earth/`.
+ */
+export interface SkyAddress {
+  /** The link the address says now. A hook: it follows the address. */
+  useLink?: () => SkyLinkState
+  /** The address that holds a link, for an `href` and for `go`. */
+  urlFor?: (link: SkyLink) => string
+  /** Moves the address there: a new history entry. */
+  go?: (url: string) => void
+}
+
+export const SkyAddressContext = createContext<SkyAddress>({})
 
 /** The link key for an object of the Tonight slice (`sb:<SPK-ID>` there, `sbc:` here). */
 export function targetOfTonightId(id: string): string | null {

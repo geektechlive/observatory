@@ -1795,6 +1795,7 @@ export function OrreryPage({
             clear={clearSelection}
             step={(place, satOpened) => stepFocus(focusResolver, place, satOpened)}
             ready={renderer !== null}
+            renderer={renderer}
           />
         )}
         <TimeBar />

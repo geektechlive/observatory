@@ -9,6 +9,10 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 
 import styles from './console.module.css'
 
+// The Earth stop's Tonight's sky tab (#283) takes the sky view from this chunk, so the classic
+// console and the preview share one file and the classic console loads no other.
+export { SkyViewPanel }
+
 export function SkyConsoleRest() {
   return (
     <>

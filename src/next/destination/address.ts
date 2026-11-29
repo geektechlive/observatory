@@ -9,6 +9,8 @@
  * when the address has no `place`, so an old shared link still opens its object.
  */
 
+import { EARTH_PLACE, isHomeSkyPart, TONIGHT_TAB } from '../earth/skyKeys'
+
 export interface Destination {
   /** What the address names: a plain body name (`earth`) or a scene key (`naif:-31`). */
   place: string | null
@@ -70,8 +72,12 @@ export const placeFromKey = (key: string): string =>
  * place now does, and left in it would put the old object back.
  */
 export function withDestination(params: string, dest: Destination): string {
+  // The sky view's link (`sky`, `skyat`, #283) belongs to Earth's Tonight's sky tab: on any other
+  // tab or place it would only be stale, so it goes with the move.
+  const keepSky = dest.place?.toLowerCase() === EARTH_PLACE && dest.tab === TONIGHT_TAB
   const kept = params.split('&').filter((part) => {
     if (part === '') return false
+    if (isHomeSkyPart(part)) return keepSky
     const key = part.split('=', 1)[0]
     // The place supersedes an orrery link's `focus`, which this home does not keep up to date.
     return key !== 'place' && key !== 'tab' && key !== 'focus'

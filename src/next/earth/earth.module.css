@@ -1,0 +1,365 @@
+/* The Earth stop's tabs (#283, ADR 0040), in look A (../look-a.css).
+
+   The tabs reuse the console's own panels, so their credits, failure states and tests stay. This
+   file restyles them from outside: it points the classic tokens the panels read (bone, copper,
+   the plate edge, the stencil face) at look A for everything inside `.tab`, and takes the
+   GlassPanel plate (rivets, label bar, breathing seam, blur) down to a square hairline block.
+   Colours that carry meaning are not re-pointed: cyan (--signal) stays telemetry and red
+   (--mcrn) stays hazard. Live numbers and table columns are Archivo with tabular figures;
+   Big Shoulders is for names only. */
+
+.tab {
+  --bone: var(--next-ink);
+  --bone-dim: var(--next-ink-2);
+  --bone-faint: var(--next-ink-3);
+  --copper: var(--next-ink-2);
+  --copper-2: var(--next-rule-strong);
+  --copper-glow: var(--next-ink);
+  --plate-edge: var(--next-rule);
+  --panel-border: var(--next-rule);
+  --panel-border-strong: var(--next-rule-strong);
+  --hull: var(--next-field);
+  --hull-2: var(--next-field);
+  --glass-bg: transparent;
+  --glass-border: var(--next-rule);
+  --plate-bg: transparent;
+  --plate-shadow: none;
+  --shade-edge: transparent;
+  --scrim: var(--next-field);
+  --radius: 0;
+  --radius-tile: 0;
+  --radius-panel: 0;
+  --font-body: var(--next-font-body);
+  --font-mono: var(--next-font-body);
+  --font-stencil: var(--next-font-body);
+  --font-display: var(--next-font-headline);
+
+  /* The plate's label bar is gone, so its body needs no room for it. */
+  --panel-label-h: 0px;
+  --panel-body-pad: 0 0 var(--space-3);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.plate > div {
+  min-height: 0;
+  border: 0;
+  border-top: 1px solid var(--next-rule);
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.plate > div::before,
+.plate > div::after {
+  content: none;
+}
+
+.plate > div[data-breathe] {
+  animation: none;
+}
+
+/* The plate's heading becomes a plain label above its content. */
+.plate > div > :is(h2, h3, h4):first-child {
+  position: static;
+  height: auto;
+  padding: var(--space-3) 0 var(--space-2);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--next-ink);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-strong);
+  letter-spacing: var(--next-track-label);
+}
+
+/* The sky chart's drop shadow is a glow; look A has none. */
+.tab svg {
+  filter: none;
+}
+
+.tab a {
+  color: var(--next-ink);
+  text-decoration-color: var(--next-ink-3);
+  text-underline-offset: 2px;
+}
+
+.tab a:focus-visible,
+.tab button:focus-visible {
+  outline: 2px solid var(--next-ink);
+  outline-offset: 2px;
+}
+
+/* The lead: the numbers a visitor wants first, then one sentence. Archivo, because the
+   numbers change as the feeds do. */
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.leadItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.leadNumber {
+  color: var(--next-ink);
+  font-size: var(--next-text-number);
+  font-weight: var(--next-weight-strong);
+  line-height: 1;
+}
+
+.leadLabel {
+  color: var(--next-ink-3);
+  font-size: var(--next-text-source);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+}
+
+.sentence {
+  margin: 0;
+  color: var(--next-ink-2);
+  font-size: var(--next-text-body);
+  line-height: 1.45;
+}
+
+.source {
+  margin: 0;
+  color: var(--next-ink-3);
+  font-size: var(--next-text-source);
+  letter-spacing: var(--next-track-label);
+}
+
+.section {
+  position: relative; /* the feed's age stamp sits at its top right */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--next-rule);
+}
+
+.sectionHead {
+  margin: 0;
+  color: var(--next-ink);
+  font-family: var(--next-font-body);
+  font-style: normal;
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-strong);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.rowText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  color: var(--next-ink-3);
+  font-size: var(--next-text-source);
+  white-space: nowrap;
+}
+
+/* A hazard level is a glyph and a word, never only a colour. */
+.hazard {
+  color: var(--next-hazard);
+}
+
+.glyph {
+  display: inline-block;
+  min-width: 1.2em;
+  text-align: center;
+}
+
+/* Expand: the list and the map side by side when the panel is wide. */
+.expanded {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (width >= 900px) {
+  .expanded {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: start;
+  }
+}
+
+.mapBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.map {
+  position: relative;
+  min-height: 480px; /* the map's own minimum, with room for its legend */
+  border: 1px solid var(--next-rule);
+}
+
+.map > div {
+  height: 100%;
+}
+
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.switch {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--next-rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-label);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.switch:hover {
+  color: var(--next-ink);
+  border-color: var(--next-ink-3);
+}
+
+/* On is the filled box and the mark, so it does not rest on colour alone. */
+.switch[aria-checked='true'],
+.switch[aria-pressed='true'] {
+  border-color: var(--next-ink);
+  color: var(--next-ink);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--next-text-label);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--next-rule-faint);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.table th {
+  color: var(--next-ink-3);
+  font-size: var(--next-text-source);
+  font-weight: var(--next-weight-label);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+}
+
+.num {
+  text-align: right;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  color: var(--next-ink-2);
+  font-size: var(--next-text-label);
+}
+
+.facts > div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.facts dt {
+  color: var(--next-ink-3);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--next-ink);
+}
+
+.loading {
+  margin: 0;
+  color: var(--next-ink-3);
+  font-size: var(--next-text-label);
+}
+
+/* The marker overlay: real focusable items over the canvas, positioned each frame. */
+.markers {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.marker {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+
+  /* Reached by keyboard and screen reader only: a pointer goes through to the canvas, so the
+     visitor can still drag Earth over a marker. */
+  pointer-events: none;
+  outline-offset: 2px;
+}
+
+.marker:focus-visible {
+  outline: 2px solid var(--next-ink);
+}
+
+.markerTip {
+  position: absolute;
+  z-index: 4;
+  max-width: 240px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--next-rule-strong);
+  background: var(--next-field);
+  color: var(--next-ink);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  pointer-events: none;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { OBJECT_STOP, resolveTab, stopForKey, STOPS } from '@/next/destination/registry'
+import { EARTH_STOP, OBJECT_STOP, resolveTab, stopForKey, STOPS } from '@/next/destination/registry'
 import { saysSame, shownDestination } from '@/next/destination/shown'
 
 describe('the stop registry (#281)', () => {
@@ -10,9 +10,39 @@ describe('the stop registry (#281)', () => {
   })
 
   it('gives every object a stop, the fallback when no row claims it', () => {
-    for (const key of ['Earth', 'Mars', 'naif:-31', 'sat:25544', 'scout:2024 AB', 'whatever']) {
+    for (const key of ['Mars', 'naif:-31', 'sat:25544', 'scout:2024 AB', 'whatever']) {
       expect(stopForKey(key)).toBe(OBJECT_STOP)
     }
+  })
+
+  it('gives Earth its own stop (#283): six tabs of its data, then Now', () => {
+    expect(stopForKey('Earth')).toBe(EARTH_STOP)
+    expect(stopForKey('earth')).toBe(OBJECT_STOP)
+    expect(EARTH_STOP.tabs.map((t) => t.id)).toEqual([
+      'quakes',
+      'hazards',
+      'aurora',
+      'climate',
+      'tonight',
+      'dsn',
+      'now',
+    ])
+    expect(EARTH_STOP.tabs.map((t) => t.label)).toEqual([
+      'Quakes',
+      'Hazards and weather',
+      'Aurora and Kp',
+      'Climate',
+      "Tonight's sky",
+      'Deep Space Network',
+      'Now',
+    ])
+  })
+
+  it('keeps the Now tab last, and an old `tab=now` link on it', () => {
+    expect(resolveTab(EARTH_STOP, 'now').id).toBe('now')
+    expect(EARTH_STOP.tabs.at(-1)).toBe(OBJECT_STOP.tabs[0])
+    expect(resolveTab(EARTH_STOP, null).id).toBe('quakes')
+    expect(resolveTab(EARTH_STOP, 'nonsense').id).toBe('quakes')
   })
 
   it('has unique stop ids, and unique tab ids inside each stop', () => {

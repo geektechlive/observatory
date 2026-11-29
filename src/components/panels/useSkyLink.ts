@@ -1,12 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
-import { parseSkyLink, type SkyLink } from '@/lib/sky/skyLink'
+import { parseSkyLink, type SkyLinkState } from '@/lib/sky/skyLink'
 import { readLocation, subscribeLocation } from '@/lib/viewRoute'
 
-export interface SkyLinkState extends SkyLink {
-  /** The orrery's button opened this history entry (orrery/skyViewLink.ts), not a pasted link. */
-  fromOrrery: boolean
-}
+export type { SkyLinkState }
 
 const OPENED_BY_ORRERY = '\u0000orrery'
 

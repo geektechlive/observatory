@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { DestinationAddressProps } from '@/components/orrery/destinationSlot'
 import { navigate, readLocation, subscribeLocation, urlWithHash } from '@/lib/viewRoute'
 
+import { EarthStopHost } from '../earth/EarthStopHost'
 import { type Destination, destinationHash, parseDestination } from './address'
 import { useDestination } from './destinationStore'
 import { resolveTab, stopForKey } from './registry'
@@ -27,7 +28,8 @@ function syncAddress(selected: string | null, tab: string | null, tidy: boolean)
 
 /**
  * Keeps the chosen object and tab in step with the address (#281): `/?next=1#place=earth&tab=now`.
- * Renders nothing.
+ * Renders nothing of its own: the Earth stop's markers (#283) are hosted here, since this is
+ * the one preview component the page hands the selection and the renderer.
  *
  * - The address on load, and Back and Forward, choose the object (flying to it, as a click does)
  *   and the tab. The page's shared link step (`step`) asks for data the catalog lacks, so a
@@ -43,6 +45,7 @@ export function DestinationAddress({
   clear,
   step,
   ready,
+  renderer,
 }: DestinationAddressProps) {
   const tab = useDestination((s) => (s.at === selected ? s.tab : null))
   const pending = useRef<Destination | null>(null)
@@ -111,5 +114,6 @@ export function DestinationAddress({
     })
   }, [seq, ready, step])
 
-  return null
+  // The Earth stop's markers and arrival size (#283); nothing until Earth is chosen.
+  return <EarthStopHost renderer={renderer} selected={selected} tab={tab} />
 }

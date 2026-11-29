@@ -45,6 +45,7 @@ function Harness({
         }}
         step={step}
         ready
+        renderer={null}
       />
     </>
   )

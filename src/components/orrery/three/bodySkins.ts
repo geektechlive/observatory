@@ -310,6 +310,11 @@ export class BodySkins {
     sun.position.copy(this.toCamera).multiplyScalar(SUN_SPRITE_LIFT)
   }
 
+  /** Earth's mapped sphere, for a preview layer drawn on it (#283); null before it is built. */
+  earthSkin(): Mesh | null {
+    return this.skins.get('Earth')?.mesh ?? null
+  }
+
   dispose(): void {
     this.geometry.dispose()
     for (const skin of this.skins.values()) {

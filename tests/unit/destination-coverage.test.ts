@@ -33,23 +33,6 @@ type Issue = (typeof ISSUES)[number]
 
 /** Sources that no stop mounts yet, and the issue that will. From the plan's no-data-lost map. */
 const PENDING_SOURCES: Readonly<Record<string, Issue>> = {
-  // Earth (#283): Quakes, Hazards and weather, Aurora and Kp, Climate, Tonight's sky.
-  quakes: 283,
-  aftershocks: 283,
-  nws: 283,
-  gdacs: 283,
-  fires: 283,
-  buoys: 283,
-  'air-quality': 283,
-  aurora: 283,
-  co2: 283,
-  epic: 283,
-  planets: 283,
-  'sun-moon': 283,
-  'comets-tonight': 283,
-  weather: 283, // not in the plan's table: the weather map layer, so Hazards and weather
-  aircraft: 283, // not in the plan's table: an Earth map layer, so Hazards and weather
-  eonet: 283, // also a Today feed (#287); the Earth tab is its full view
   // Earth orbit (#284): Now, Satellites, Launches, ISS altitude.
   'iss-tle': 284,
   'people-in-space': 284,
@@ -79,22 +62,6 @@ const PENDING_SOURCES: Readonly<Record<string, Issue>> = {
 
 /** Panels that no stop mounts yet, by file name without `.tsx`. */
 const PENDING_PANELS: Readonly<Record<string, Issue>> = {
-  // Earth (#283)
-  SeismicPanel: 283,
-  NwsAlertsPanel: 283,
-  GeomagKpPanel: 283,
-  Co2Panel: 283,
-  EpicPanel: 283,
-  PlanetsPanel: 283,
-  SunMoonPanel: 283,
-  TonightPanel: 283,
-  CometsTonight: 283,
-  SkyViewPanel: 283,
-  SkyStage: 283,
-  DsnPanel: 283,
-  WorldMap: 283,
-  GlobeHost: 283, // not in the plan's table: the Earth globe itself, with the map layers
-  SubsolarPlate: 283, // not in the plan's table: the Earth globe's subsolar readout
   // Earth orbit (#284)
   IssPlate: 284,
   PeopleInSpacePanel: 284,
@@ -132,6 +99,8 @@ const EXEMPT_PANELS: Readonly<Record<string, string>> = {
   SunRegionLayer: 'the region marks SunStage lays over the disc',
   ExpandButton: 'a control the lens plates share, not data',
   GlassPanel: 'a layout wrapper, not data',
+  GlobeHost:
+    "the classic Earth console's globe; the Earth stop draws its markers on the orrery's own Earth (ADR 0040, option B), so no stop mounts it, and it goes at the flip (#292)",
 }
 
 /** The files outside the enumerated folders that are panels all the same. */
@@ -299,6 +268,11 @@ describe('no data is lost (#274): every source and panel has a stop', () => {
       expect(names).toContain(must)
     }
     expect(names.length).toBeGreaterThan(30)
+  })
+
+  it('leaves nothing pending on the Earth stop (#283)', () => {
+    const pending = [...Object.entries(PENDING_SOURCES), ...Object.entries(PENDING_PANELS)]
+    expect(pending.filter(([, issue]) => issue === 283)).toEqual([])
   })
 
   it('gives every exempt panel a reason', () => {

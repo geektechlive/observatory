@@ -29,3 +29,6 @@ export const useDestination = create<DestinationState>((set) => ({
     set((s) => (s.at === at ? { at: null, tab: null, expanded: false } : {}))
   },
 }))
+
+/** Whether the panel for `at` is expanded now, for a tab that shows more when it is. */
+export const useExpanded = (at: string): boolean => useDestination((s) => s.at === at && s.expanded)

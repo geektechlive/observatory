@@ -178,6 +178,10 @@ For the units that build the stops:
 - Placing choices the plan's table did not make (so a unit may move them): `weather` and `aircraft` (Earth, Hazards and weather); `GlobeHost` and `SubsolarPlate` (Earth); `SpaceWeatherStrip` (Sun); `eonet` (Earth, though the Today feed uses it too); `sun-moon` (Earth's Tonight's sky, though Moon uses it).
 - The guide says nothing about the preview's panel (it is shared with the classic page); the guide rewrite (#291) documents the redesign's controls. At the flip, add `viewport-fit=cover` to `index.html` so the phone sheet's `env(safe-area-inset-bottom)` does something.
 
+## The Earth stop as built (#283)
+
+What landed behind `?next=1`: Earth's own stop with six tabs (Quakes, Hazards and weather, Aurora and Kp, Climate, Tonight's sky, Deep Space Network) and Now last, each with Expand; its quake, fire, ISS and satellite markers (and, on two tabs, events, alerts and the aurora) drawn on the orrery's own Earth with a focusable list over them. Details, files and the seam are in [`docs/reference/orrery.md`](../../reference/orrery.md) ("The Earth stop") and the decisions in ADR 0040's last addendum. Differences from the plan above: a seventh tab, Now, holds the planet's Inspector card; `GlobeHost` is exempt rather than mounted (option B draws no globe); `SubsolarPlate` is in Climate; `weather` (cloud cover) is mounted by Tonight's sky, where it is used; Kp is `solar-wind`, which stays with the Sun stop (#285). Expand's map keeps the classic warm grade for now.
+
 ## Measured on the prototype
 
 All runs at phone size with the CPU slowed 4x, on a desktop GPU. A real phone is still to be measured (#290).

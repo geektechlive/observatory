@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Label } from '@/components/ui/Label'
@@ -6,7 +6,7 @@ import { useCometsTonight } from '@/hooks/useCometsTonight'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { useNow } from '@/hooks/useNow'
 import { MIN_ALTITUDE } from '@/lib/sky/cometsTonight'
-import { skyUrl } from '@/lib/sky/skyLink'
+import { SkyAddressContext, skyUrl } from '@/lib/sky/skyLink'
 import { findSkyTarget, type SkyTarget } from '@/lib/sky/tonightTarget'
 import {
   bodyRange,
@@ -51,7 +51,10 @@ type Source = 'live' | 'orrery' | 'link'
  * from the Tonight slice's Horizons samples and are never extrapolated.
  */
 export function SkyViewPanel({ className }: { className?: string }) {
-  const link = useSkyLink()
+  // `useLink` is a hook chosen by the context: a provider's value must be a module constant, so its
+  // identity never changes between renders (the hook order would break).
+  const { useLink = useSkyLink } = useContext(SkyAddressContext)
+  const link = useLink()
   if (link.target === null) return null
   return (
     <SkyView target={link.target} t={link.t} fromOrrery={link.fromOrrery} className={className} />
@@ -69,6 +72,7 @@ function SkyView({
   fromOrrery: boolean
   className: string | undefined
 }) {
+  const { urlFor = skyUrl, go = navigate } = useContext(SkyAddressContext)
   const { coords, status, request } = useGeolocation()
   const { data, error } = useCometsTonight({ enabled: true })
   const now = useNow(NOW_TICK_MS)
@@ -97,11 +101,11 @@ function SkyView({
       opener instanceof HTMLElement && opener.isConnected
         ? opener
         : document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-    navigate(skyUrl({ target: null, t: null }))
+    go(urlFor({ target: null, t: null }))
     back?.focus()
   }
   const live = () => {
-    navigate(skyUrl({ target, t: null }))
+    go(urlFor({ target, t: null }))
   }
 
   const found = useMemo(

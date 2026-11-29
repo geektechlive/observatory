@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 
 import type { InspectorFrame } from './Inspector'
 import type { FocusStep } from './linkFocus'
+import type { OrreryRenderer } from './three/OrreryRenderer'
 
 /** What the page tells the destination address (#281): the selection, and how to change it. */
 export interface DestinationAddressProps {
@@ -20,6 +21,8 @@ export interface DestinationAddressProps {
   step: (place: string, satOpened: { current: boolean }) => FocusStep
   /** The 3D view is up, so a selection flies there. Nothing is applied before it. */
   ready: boolean
+  /** The 3D view, for what a destination draws on it (the Earth stop's markers, #283). */
+  renderer: OrreryRenderer | null
 }
 
 /**

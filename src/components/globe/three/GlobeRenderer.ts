@@ -39,6 +39,11 @@ import { GLOBE_GRADE, hexToLinear, ISS_HEX } from '@/lib/palette'
 
 import { SelectiveBloom } from './bloom'
 import { BLOOM_LAYER, GlobeLayerObjects, OVERLAY_LAYER } from './layers'
+
+// The Earth stop (#283) draws these markers on the orrery's Earth. It reaches them through this
+// chunk, not `layers.ts` itself: a second importer would split `layers.ts` into a file of its own
+// that the classic Earth console then fetches too.
+export { GlobeLayerObjects, OVERLAY_LAYER }
 import {
   atmosphereFragment,
   atmosphereVertex,

@@ -2,10 +2,12 @@ import type { ComponentType, ReactNode } from 'react'
 
 import type { SourceName } from '@/lib/health'
 
+import { earthStop } from '../earth/earthStop'
+
 /**
  * The destination panel's stops (#281, ADR 0040): a stop is a place the orrery can fly to, and
  * each of its tabs is a full view of that place's data. Plain data, so a later unit adds rows:
- * Earth (#283), Earth orbit (#284), the Sun (#285), the Moon, Mars, Near Earth and Beyond (#286)
+ * Earth (#283, landed), Earth orbit (#284), the Sun (#285), the Moon, Mars, Near Earth and Beyond (#286)
  * and the Today hub (#287).
  *
  * Each tab declares what it mounts, by `SourceName` and by panel file name. The coverage test
@@ -77,8 +79,11 @@ export const OBJECT_STOP: StopDef = {
   tabs: [NOW],
 }
 
+/** Earth (#283): six tabs of its data, then "Now". */
+export const EARTH_STOP: StopDef = earthStop(NOW)
+
 /** The stops that claim particular objects, first match wins. The fallback is last and claims all. */
-export const STOPS: readonly StopDef[] = [OBJECT_STOP]
+export const STOPS: readonly StopDef[] = [EARTH_STOP, OBJECT_STOP]
 
 export function stopForKey(key: string, stops: readonly StopDef[] = STOPS): StopDef {
   return stops.find((s) => s.matches(key)) ?? OBJECT_STOP
