@@ -16,6 +16,12 @@ interface OrreryViewState {
   scale: ScaleMode
   preset: FocusPreset | null
   /**
+   * The preset an open stop applied itself (the Earth orbit stop opens the Earth orbit view), as
+   * against one the visitor or a link chose: the preview's Close takes the camera home over the
+   * first, not the second (#304). Cleared by a pick and by any preset chosen.
+   */
+  stopPreset: FocusPreset | null
+  /**
    * The "Look closer" model view is open on this object (#203), or null. Always the
    * selected object: choosing another, or deselecting, closes it. Written to the link as
    * `detail=1` (useOrreryLink); the view subscribes to this and renders nothing at null.
@@ -24,6 +30,7 @@ interface OrreryViewState {
   setSelected: (next: SceneKey | null | ((current: SceneKey | null) => SceneKey | null)) => void
   setScale: (scale: ScaleMode) => void
   setPreset: (preset: FocusPreset | null) => void
+  setStopPreset: (preset: FocusPreset | null) => void
   /**
    * Opens the detail view on `key`. Invariant: the detail view is only ever open on the
    * selected object, so this does nothing unless `key` is already selected. It never
@@ -38,6 +45,7 @@ export const useOrreryView = create<OrreryViewState>((set) => ({
   selected: null,
   scale: 'exaggerated',
   preset: DEFAULT_PRESET,
+  stopPreset: null,
   detail: null,
   setSelected: (next) => {
     set((s) => {
@@ -50,6 +58,9 @@ export const useOrreryView = create<OrreryViewState>((set) => ({
   },
   setPreset: (preset) => {
     set({ preset })
+  },
+  setStopPreset: (stopPreset) => {
+    set({ stopPreset })
   },
   openDetail: (key) => {
     set((s) => (s.selected === key ? { detail: key } : {}))

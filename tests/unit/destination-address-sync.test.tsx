@@ -17,6 +17,7 @@ afterEach(() => {
 })
 
 beforeEach(() => {
+  home.mockClear()
   useDestination.setState({ at: null, tab: null, expanded: false })
 })
 
@@ -40,6 +41,8 @@ const SATS: SatPanelInputs = {
   ),
 }
 const known = (place: string): FocusStep => ({ done: true, key: KEYS[place.toLowerCase()] ?? null })
+
+const home = vi.fn()
 
 function Harness({
   step = known,
@@ -66,6 +69,7 @@ function Harness({
         clear={() => {
           setSelected(null)
         }}
+        home={home}
         step={step}
         ready
         renderer={null}
@@ -170,6 +174,28 @@ describe('DestinationAddress and the history (#281)', () => {
     expect(selectedText()).toBe('none')
     expect(window.history.length).toBe(length)
     expect(window.location.hash).toBe('')
+  })
+
+  it('leaving a stop for home takes the camera home, once (#304)', async () => {
+    await open('/?next=1#place=jupiter&tab=now')
+    expect(home).not.toHaveBeenCalled()
+    await act(async () => {
+      window.history.replaceState(null, '', '/?next=1')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await Promise.resolve()
+    })
+    expect(selectedText()).toBe('none')
+    expect(home).toHaveBeenCalledTimes(1)
+  })
+
+  it('a pick, and a load at home, do not take the camera home (#304)', async () => {
+    await open('/?next=1')
+    await act(async () => {
+      screen.getByRole('button', { name: 'pick Saturn' }).click()
+      await Promise.resolve()
+    })
+    expect(selectedText()).toBe('Saturn')
+    expect(home).not.toHaveBeenCalled()
   })
 
   it('an unknown place is replaced by what is shown, without a new entry', async () => {

@@ -44,6 +44,7 @@ import { CanvasClick, escDeselects } from './canvasClick'
 import { buildCatalog, L1_KEY, noDataNotice } from './catalog'
 import { ControlRail } from './ControlRail'
 import { type CraftFilter, DEFAULT_CRAFT_FILTER } from './craftFilter'
+import { DEFAULT_PRESET } from './defaultView'
 import type { DestinationSlot, SatPanelInputs } from './destinationSlot'
 import { DetailLoading } from './DetailLoading'
 import { DETAIL_VIEW_ID } from './detailViewId'
@@ -226,7 +227,8 @@ function acquire(width: number, height: number, reducedMotion: boolean, look: Lo
 }
 
 /** The view store's setters are stable: the page uses them like state setters. */
-const { setSelected, setScale, setPreset, openDetail, closeDetail } = useOrreryView.getState()
+const { setSelected, setScale, setPreset, setStopPreset, openDetail, closeDetail } =
+  useOrreryView.getState()
 const clearSelection = () => {
   setSelected(null)
 }
@@ -1057,6 +1059,7 @@ export function OrreryPage({
     (key: SceneKey) => {
       setSelected(key)
       setPreset(null)
+      setStopPreset(null)
       setSheetOpen(false)
       // A satellite chosen in search or the browser needs its own group on (#98, #158); the
       // ISS is listed before its group loads, so an unloaded one is a station.
@@ -1131,6 +1134,7 @@ export function OrreryPage({
 
   const onPreset = (p: FocusPreset) => {
     setPreset(p)
+    setStopPreset(null)
     // Earth–Moon/L1 is where the L1 & L2 craft show apart from Earth (#92): turn them on.
     if (p === 'earth') setCraftFilter((f) => (f.l1 ? f : { ...f, l1: true }))
     // On a phone the sheet covers the stage; close it so the new view can be seen.
@@ -1138,10 +1142,25 @@ export function OrreryPage({
     renderer?.applyPreset(p)
   }
 
+  // The preview's return to home (#304): the home view, through the same preset path as its chip
+  // (a flight, or a cut under reduced motion). Not over a preset the visitor chose or a link
+  // applied since the pick: the preset is null from a pick until one is chosen. The Earth orbit
+  // stop applies `orbit` itself (`openOrbit`), which is no choice of the visitor's, so that one is
+  // left too; a guide lesson's or a link's `orbit` is a choice, and stays.
+  const flyHome = useCallback(() => {
+    const { preset: now, stopPreset } = useOrreryView.getState()
+    if (now !== null && now !== stopPreset) return
+    setStopPreset(null)
+    setPreset(DEFAULT_PRESET)
+    setSheetOpen(false)
+    renderer?.applyPreset(DEFAULT_PRESET)
+  }, [renderer])
+
   // What a link to a satellite needs (#158): the Earth orbit view open so its groups load,
   // then (if it isn't in the groups switched on) every group switched on.
   const openOrbit = useCallback(() => {
     setPreset('orbit')
+    setStopPreset('orbit')
     renderer?.applyPreset('orbit')
   }, [renderer])
   // The preview's Earth orbit stop shows the satellite browser in its own tab (#284); the same
@@ -1890,6 +1909,7 @@ export function OrreryPage({
             selected={selected}
             select={select}
             clear={clearSelection}
+            home={flyHome}
             step={(place, satOpened) => stepFocus(focusResolver, place, satOpened)}
             ready={renderer !== null}
             renderer={renderer}

@@ -126,7 +126,7 @@ describe('the guide on the redesign’s home (#288)', () => {
   it('is the classic guide in every other word', () => {
     expect(CORNER_SECTIONS.map((s) => s.id)).toEqual(SECTIONS.map((s) => s.id))
     for (const s of SECTIONS) {
-      if (s.id === 'controls') continue
+      if (s.id === 'controls' || s.id === 'getting-around') continue
       expect(
         CORNER_SECTIONS.find((c) => c.id === s.id),
         s.id,
@@ -135,6 +135,35 @@ describe('the guide on the redesign’s home (#288)', () => {
     const classic = SECTIONS.find((s) => s.id === 'controls')
     const corner = CORNER_SECTIONS.find((s) => s.id === 'controls')
     expect(corner?.blocks.slice(1)).toEqual(classic?.blocks.slice(1))
+  })
+
+  it('says Close, Back, Esc and a click on empty space fly the camera back out to the system (#304)', () => {
+    const corner = CORNER_SECTIONS.find((s) => s.id === 'getting-around')
+    const classic = SECTIONS.find((s) => s.id === 'getting-around')
+    const text = corner ? sectionText(corner) : ''
+    expect(text).toContain('back out to the whole solar system')
+    expect(text).toContain('Close')
+    expect(text).toContain('Back')
+    expect(text).toContain('stays where you put it')
+    expect(text).not.toContain('stays with it')
+    // The classic page still says what it did, word for word.
+    expect(classic ? sectionText(classic) : '').toContain(
+      'the camera stays with it until you slide',
+    )
+  })
+
+  it('changes only that one item of Getting around', () => {
+    const corner = CORNER_SECTIONS.find((s) => s.id === 'getting-around')
+    const classic = SECTIONS.find((s) => s.id === 'getting-around')
+    const list = (sec: typeof corner) => {
+      const b = sec?.blocks.find((x) => x.kind === 'list')
+      return b && 'items' in b ? b.items : []
+    }
+    const a = list(corner)
+    const b = list(classic)
+    expect(a).toHaveLength(b.length)
+    expect(a.filter((item, i) => item !== b[i])).toHaveLength(1)
+    expect(corner?.blocks[0]).toEqual(classic?.blocks[0])
   })
 
   it('writes no em or en dashes', () => {

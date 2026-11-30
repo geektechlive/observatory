@@ -259,9 +259,36 @@ const CORNER_CONTROLS_INTRO: Block = {
   text: 'Find, Following, Controls, the Guide and About are in the corner at the top of the page. Find is the search box. Controls opens this panel, where View is always open. Each group of switches below it folds: press its name to open or close it, and the name says what is on even when it is folded. The panel remembers which groups you left open. When something else switches a layer on, such as a search, a link or a lesson’s Show me, its group opens and says what it switched on.',
 }
 
-export const CORNER_SECTIONS: readonly Section[] = SECTIONS.map((s) =>
-  s.id === 'controls' ? { ...s, blocks: [CORNER_CONTROLS_INTRO, ...s.blocks.slice(1)] } : s,
-)
+/**
+ * On the redesign's home a stop's Close, Back, Esc and a click on empty space also fly the camera
+ * back out to the whole system (#304), so the classic list item that says the camera stays with a
+ * deselected object is swapped for this one; the other items are the classic ones.
+ */
+const CLASSIC_DESELECT_ITEM = 'Click or tap a body, craft or label to open its inspector'
+const CORNER_DESELECT_ITEM =
+  'Click or tap a body, craft or label to open its inspector and fly the camera there. The camera then follows it as the clock runs, until you slide the view; choose it again to follow it again. Close, Back, Esc, or a click or tap on empty space closes it and flies the camera back out to the whole solar system; if you have chosen a view yourself since, the camera stays where you put it. Esc closes this guide first, or the close-up of a model when one is open.'
+
+function cornerGettingAround(section: Section): Section {
+  return {
+    ...section,
+    blocks: section.blocks.map((b) =>
+      b.kind === 'list'
+        ? {
+            ...b,
+            items: b.items.map((item) =>
+              item.startsWith(CLASSIC_DESELECT_ITEM) ? CORNER_DESELECT_ITEM : item,
+            ),
+          }
+        : b,
+    ),
+  }
+}
+
+export const CORNER_SECTIONS: readonly Section[] = SECTIONS.map((s) => {
+  if (s.id === 'controls') return { ...s, blocks: [CORNER_CONTROLS_INTRO, ...s.blocks.slice(1)] }
+  if (s.id === 'getting-around') return cornerGettingAround(s)
+  return s
+})
 
 export interface DataSource {
   name: string

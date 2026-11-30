@@ -39,6 +39,11 @@ export interface DestinationAddressProps {
   /** Deselects. */
   clear: () => void
   /**
+   * Takes the camera back to the home view (a flight; a cut under reduced motion), unless the
+   * visitor has chosen another view since the pick. Called when a stop is left for home (#304).
+   */
+  home: () => void
+  /**
    * One step of finding the object an address's place names (`earth` is `Earth`, `pluto`,
    * `sat:25544`): it asks for data the catalog lacks and says whether it can answer yet, as a
    * shared orrery link does. Call it again whenever it changes, until it is done; `satOpened` is

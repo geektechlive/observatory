@@ -25,6 +25,13 @@ async function azimuth(page: Page): Promise<number> {
   return (Math.atan2(z, x) * 180) / Math.PI
 }
 
+/** The camera's position (offset plus target) from `data-orrery-camera`. */
+async function position(page: Page): Promise<[number, number, number]> {
+  const raw = (await canvas(page).getAttribute('data-orrery-camera')) ?? '0,0,0,0,0,0'
+  const [ox = 0, oy = 0, oz = 0, tx = 0, ty = 0, tz = 0] = raw.split(',').map(Number)
+  return [ox + tx, oy + ty, oz + tz]
+}
+
 const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180
 
 /** Degrees swept in `ms`, wall time. */
@@ -130,7 +137,7 @@ test('turning reduce motion on while the preview is open stops the drift at once
   expect(Math.abs(wrap((await azimuth(page)) - before))).toBeLessThan(0.05)
 })
 
-test('the inspector closing during an arrival orbit does not turn the camera back', async ({
+test('the inspector closing during an arrival orbit flies the camera home (#304)', async ({
   page,
 }) => {
   await offlineSun(page)
@@ -160,12 +167,23 @@ test('the inspector closing during an arrival orbit does not turn the camera bac
   const before = await azimuth(page)
   const turned = Math.abs(wrap(before - start))
   expect(turned).toBeGreaterThan(3)
+  const here = await position(page)
   await page.getByRole('button', { name: 'Close', exact: true }).first().click()
-  await page.waitForTimeout(2500)
-  // The camera keeps the bearing the orbit gave it: the refit's own reframing may move it a
-  // little, but a snap back to the arrival bearing would leave it near `start`.
-  const after = await azimuth(page)
-  expect(Math.abs(wrap(after - start))).toBeGreaterThan(turned * 0.5)
+  // The preview's Close takes the camera back out to the home frame (ADR 0040), from where the
+  // orbit left it. It used to leave the camera where it was; the classic /orrery/ still does.
+  await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'heliosphere', {
+    timeout: 30_000,
+  })
+  // The focus is set when the flight is asked for: the camera really moves out to home.
+  await expect
+    .poll(
+      async () => {
+        const now = await position(page)
+        return Math.hypot(now[0] - here[0], now[1] - here[1], now[2] - here[2])
+      },
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(10)
 })
 
 test.describe('reduced motion', () => {

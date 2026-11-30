@@ -276,3 +276,11 @@ All runs at phone size with the CPU slowed 4x, on a desktop GPU. A real phone is
 - **Frame rate:** 59 to 60 fps through the whole journey, including with every layer on. The slowest single frame was 83 ms, once, during a flight.
 - **Slow 4G, cold cache, iPhone 13 emulation:** the poster appeared at 0.75 s, the orrery's first frame at 5.6 s, and the sweep began at 8.0 s, once the spacecraft data arrived.
 - **Bundle:** the A1 lines added about 5 kB gzip to the orrery's lazy chunks. The first load grew about 25 bytes, from naming the fat-line chunk the globe and the orrery share. The fonts are 127 kB before subsetting.
+
+## Returning home as built (#304)
+
+Behind `?next=1`, leaving a stop for home (Close, Back, Esc, a click on empty space) flies the camera back out to the home view, `DEFAULT_PRESET` (the heliosphere frame); under reduced motion it is a cut. The classic `/orrery/` is as it was: its Close leaves the camera where it was (#265).
+
+- **Where it is triggered.** `DestinationAddress` sees the chosen object go from something to nothing and calls the page's `home` prop, which is the preset chip's own path (`onPreset`), so the page's preset state, the one camera animator and `applyPreset`'s own reduced-motion cut are all reused. Nothing new draws a frame. The call waits a microtask: the page's view-inset effect refits a pristine preset at once when the panel goes, and would cut the flight short.
+- **When it does not fly.** Not while an address still waits to be applied (a pick on its way). Not over a view the visitor chose (or a link applied) since the pick: the page's `preset` is null from a pick, so a non-null one means a choice, except `orbit` when the Earth orbit stop applied it itself (`openOrbit` records it as the store's `stopPreset`): that is no choice, so the camera still goes home. A chip, a link or a guide lesson that sets a preset clears the record, so its view stays.
+- **Beyond** arrives at the heliosphere frame, which is home's, so its return moves nothing.

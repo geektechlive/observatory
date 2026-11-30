@@ -51,6 +51,7 @@ export function DestinationAddress({
   selected,
   select,
   clear,
+  home,
   step,
   ready,
   renderer,
@@ -67,10 +68,29 @@ export function DestinationAddress({
   const satOpened = useRef(false)
   // Bumped when the address brings a new place, to run the apply step again.
   const [seq, setSeq] = useState(0)
-  const latest = useRef({ selected, tab, select, clear })
+  const latest = useRef({ selected, tab, select, clear, home })
   useEffect(() => {
-    latest.current = { selected, tab, select, clear }
+    latest.current = { selected, tab, select, clear, home }
   })
+
+  // Leaving a stop for home (Close, Back, Esc, a click on empty space) flies the camera back out
+  // to the home view, as ADR 0040 says; under reduced motion it cuts (#304). Not while an address
+  // still waits to be applied: that is a pick on its way, not a return home.
+  const shown = useRef(selected)
+  useEffect(() => {
+    const left = shown.current !== null && selected === null
+    shown.current = selected
+    if (!left || pending.current) return
+    // After this commit's effects, not in them: the page's own effect (the view inset, which the
+    // panel's going changes) refits a pristine preset at once (`refitPreset`, instant), and would
+    // cut the flight short. This relies on that inset effect and this one running in the same
+    // passive-effect flush, so the microtask lands after it. A later inset change mid-flight (the
+    // guide bar growing, a re-measure) would still cut it; a renderer guard that skipped the refit
+    // would leave the flight framed for the old inset, so it was not made (#304).
+    queueMicrotask(() => {
+      if (!pending.current && latest.current.selected === null) latest.current.home()
+    })
+  }, [selected])
 
   // The address on load, and whenever it changes (Back, Forward, a typed hash).
   useEffect(() => {
