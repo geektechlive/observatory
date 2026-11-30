@@ -61,6 +61,26 @@ async function showLesson(page: Page, id: string) {
   await expect(bar(page)).toBeVisible()
 }
 
+/**
+ * Waits until the inspector titled `title` starts below the lesson bar, reading both boxes in one
+ * evaluate so they come from the same frame. The page learns the bar's height from a
+ * ResizeObserver, so the inspector follows the bar's growth by a frame at most (#305): wait for
+ * that state, never read the two boxes in separate round trips.
+ */
+async function expectInspectorBelowBar(page: Page, title: string) {
+  await expect
+    .poll(() =>
+      page.evaluate((t) => {
+        const bar = document.querySelector('aside[data-guide-bar]')?.getBoundingClientRect()
+        const inspector = [...document.querySelectorAll('aside')]
+          .find((a) => a.querySelector('h2')?.textContent === t)
+          ?.getBoundingClientRect()
+        return !!bar && !!inspector && inspector.top >= bar.bottom
+      }, title),
+    )
+    .toBe(true)
+}
+
 async function backToGuide(page: Page) {
   await bar(page).getByRole('button', { name: 'Back to guide' }).click()
   await expect(drawer(page)).toBeVisible()
@@ -85,9 +105,7 @@ test.describe('The guide (#159)', () => {
     await expect(preset(page, 'Heliosphere')).toHaveAttribute('aria-pressed', 'true')
     // The drawer collapsed to a bar and the inspector opened below it, not under it.
     await expect(drawer(page)).toBeHidden()
-    const barBox = await bar(page).boundingBox()
-    const inspectorBox = await page.getByRole('complementary', { name: 'Voyager 1' }).boundingBox()
-    expect((inspectorBox?.y ?? 0) >= (barBox?.y ?? 0) + (barBox?.height ?? 0)).toBe(true)
+    await expectInspectorBelowBar(page, 'Voyager 1')
 
     // 2. L1: back to now (no date in the link), the Earth frame opened on the marker.
     await backToGuide(page)
@@ -220,20 +238,47 @@ test.describe('The guide (#159)', () => {
     await openOrrery(page)
     await openGuide(page)
     await showLesson(page, 'voyager-1')
+    await expect(page.getByRole('complementary', { name: 'Voyager 1' })).toBeVisible()
+    // Pin the painted state, not just the settled one: the bar's resize is delivered just before
+    // the frame paints, and the inspector must already be below it then (the page commits the
+    // height synchronously). This observer is made after the page's own, so it runs after it.
+    await page.evaluate(() => {
+      const w = window as unknown as { __barSeen: number; __barOverlaps: number }
+      w.__barSeen = 0
+      w.__barOverlaps = 0
+      const barEl = document.querySelector('aside[data-guide-bar]')
+      if (!barEl) throw new Error('no lesson bar')
+      new ResizeObserver(() => {
+        const inspector = [...document.querySelectorAll('aside')].find(
+          (a) => a.querySelector('h2')?.textContent === 'Voyager 1',
+        )
+        if (!inspector) return
+        w.__barSeen += 1
+        if (inspector.getBoundingClientRect().top < barEl.getBoundingClientRect().bottom - 0.5) {
+          w.__barOverlaps += 1
+        }
+      }).observe(barEl)
+    })
     await bar(page).getByText('What to look for').click()
     const tip = bar(page).locator('p').last()
     await expect(tip).toBeVisible()
     const inspector = page.getByRole('complementary', { name: 'Voyager 1' })
     const row = inspector.getByRole('button', { name: 'Light time' })
     await expect(row).toBeVisible()
+    // The tip's growth and the inspector's move are one state: wait for it, then measure.
+    await expectInspectorBelowBar(page, 'Voyager 1')
     const tipBox = await tip.boundingBox()
     const inspectorBox = await inspector.boundingBox()
     const rowBox = await row.boundingBox()
-    const barBox = await bar(page).boundingBox()
     const disjoint = (a: typeof tipBox, b: typeof tipBox) =>
       !a || !b || a.y + a.height <= b.y || b.y + b.height <= a.y
-    expect(disjoint(barBox, inspectorBox)).toBe(true)
     expect(disjoint(tipBox, rowBox)).toBe(true)
+    const seen = await page.evaluate(() => {
+      const w = window as unknown as { __barSeen: number; __barOverlaps: number }
+      return { calls: w.__barSeen, overlaps: w.__barOverlaps }
+    })
+    expect(seen.calls).toBeGreaterThan(0)
+    expect(seen.overlaps).toBe(0)
     // The row is inside the inspector's visible area, not scrolled out of it.
     expect(
       (rowBox?.y ?? 0) + (rowBox?.height ?? 0) <=

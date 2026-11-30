@@ -270,6 +270,40 @@ test.describe('the four stops (1440 px, a browser in Auckland)', () => {
   })
 })
 
+/**
+ * Records every value of the canvas's `data-orrery-focus-px` (where the focus is drawn, "x,y,r")
+ * from the moment `data-orrery-focus` changes, so a test can tell a cut from a flight by what was
+ * drawn, however slowly the machine draws.
+ */
+async function watchFraming(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __framings: string[] }
+    w.__framings = []
+    let picked = false
+    new MutationObserver((records) => {
+      for (const r of records) {
+        const el = r.target as HTMLElement
+        if (r.attributeName === 'data-orrery-focus') picked = true
+        else if (picked && r.attributeName === 'data-orrery-focus-px') {
+          w.__framings.push(el.getAttribute('data-orrery-focus-px') ?? '')
+        }
+      }
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-orrery-focus', 'data-orrery-focus-px'],
+    })
+  })
+}
+
+/** How many framings were drawn after the pick (see watchFraming). */
+const framingsSincePick = (page: Page): Promise<number> =>
+  page.evaluate(() => (window as unknown as { __framings: string[] }).__framings.length)
+
+/** A quiet window at rest, and the most the 1 Hz clock tick may draw in it (2 s: 2, plus one). */
+const QUIET_MS = 2000
+const QUIET_MAX_DRAWS = 3
+
 test.describe('reduced motion cuts the arrivals', () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
 
@@ -281,11 +315,24 @@ test.describe('reduced motion cuts the arrivals', () => {
     ['beyond', 'heliosphere'],
   ] as const) {
     test(`${place} is a cut to ${focus}, with no flight`, async ({ page }) => {
+      await watchFraming(page)
       await open(page, place)
       await expect(canvas(page)).toHaveAttribute('data-orrery-focus', focus, { timeout: 60_000 })
+      // The loop settles: a state, not a time. How long that takes depends on how fast the
+      // machine draws a frame, so no bound shorter than the test's own is put on it (#310).
       await expect(canvas(page)).toHaveAttribute('data-orrery-animating', 'false', {
-        timeout: 1000,
+        timeout: 30_000,
       })
+      // A cut draws the pick's framing in one step (the Earth-Moon frame refits once as it
+      // opens: two); a flight draws it in as many frames as the machine managed (3 to 5 under load).
+      expect(await framingsSincePick(page)).toBeLessThanOrEqual(place === 'moon' ? 2 : 1)
+      // And the loop is really idle, not just reporting it: `data-orrery-animating` is only the
+      // loop's own answer, while the controls' change event can still ask for frames (#310). At
+      // rest only the 1 Hz clock tick draws; a loop that never settled draws every frame.
+      const draws = async () => Number(await canvas(page).getAttribute('data-orrery-draws'))
+      const before = await draws()
+      await page.waitForTimeout(QUIET_MS)
+      expect(await draws()).toBeLessThanOrEqual(before + QUIET_MAX_DRAWS)
     })
   }
 })

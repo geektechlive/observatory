@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { flushSync } from 'react-dom'
 
 import { useOrreryNeo } from '@/hooks/useOrreryNeo'
 import { GLOSSARY, glossaryEntry } from '@/lib/orrery/glossary'
@@ -189,7 +190,12 @@ export function OrreryGuide({
     }
     report()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(report)
+    // Commit the new height before the frame paints. A plain setState lands in a later task, so
+    // the tip's growth was painted over the inspector for a frame, longer while the orrery's
+    // own frame ran in between (#305). This runs in the rendering step, never inside a render.
+    const observer = new ResizeObserver(() => {
+      flushSync(report)
+    })
     observer.observe(el)
     return () => {
       observer.disconnect()

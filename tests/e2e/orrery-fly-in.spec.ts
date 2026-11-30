@@ -234,7 +234,8 @@ test('a preset during the fly-in ends it and closes the close-up', async ({ page
   await expect.poll(() => phase(page), { timeout: 10_000 }).not.toBe('waiting')
   await page.getByRole('button', { name: 'Inner', exact: true }).click()
   await expect(overlay(page)).toHaveCount(0)
-  expect(await phase(page)).toBe('')
+  // The canvas attribute follows the React-driven close by a frame: wait for it, don't read once.
+  await expect.poll(() => phase(page)).toBe('')
   await expect(page).not.toHaveURL(/detail=1/)
 })
 

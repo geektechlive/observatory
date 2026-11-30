@@ -83,6 +83,7 @@ import { DEFAULT_PRESET } from '../defaultView'
 import { type Arrival, arrivalPlan, bodyArrivalDistance } from './arrival'
 import { bodyMinPx } from './bodyMinPx'
 import { BodySkins } from './bodySkins'
+import { cameraMoved } from './cameraSettle'
 import { CRAFT_ICON_PX, craftIconScale, CraftLayer } from './craftLayer'
 import { CraftModelLayer } from './craftModelLayer'
 import type { EarthHook } from './earthHook'
@@ -553,7 +554,7 @@ export class OrreryRenderer {
     this.controls.dampingFactor = 0.08
     this.controls.minDistance = cameraMinDistance(Number.POSITIVE_INFINITY)
     this.controls.maxDistance = MAX_CAMERA_DISTANCE
-    this.controls.addEventListener('change', this.markDirty)
+    this.controls.addEventListener('change', this.onControlsChangeDraw)
     this.controls.addEventListener('change', this.onControlsChange)
     this.controls.addEventListener('start', this.onUserCamera)
     this.controls.addEventListener('end', this.onUserCameraEnd)
@@ -2709,6 +2710,21 @@ export class OrreryRenderer {
   /** The ship's pose each frame of a flight (shipPoseAt writes it), kept to avoid garbage. */
   private readonly shipPose = { position: new Vector3(), target: new Vector3() }
 
+  /** True while the frame itself runs controls.update(): its 'change' is judged by the frame (#310). */
+  private updatingControls = false
+
+  /**
+   * The controls' 'change' asks for a frame, except inside the frame's own update(), where
+   * float noise at a distance limit also says "changed". Input handlers call update() outside
+   * the frame, so a drag, wheel or pinch still draws.
+   */
+  private readonly onControlsChangeDraw = () => {
+    if (!this.updatingControls) this.markDirty()
+  }
+
+  /** The camera and target before controls.update(), to tell a move from float noise (#310). */
+  private readonly settle = { position: new Vector3(), target: new Vector3() }
+
   /** Where a drift would run now: round the body the camera is at, or at the solar-system view. */
   private driftContext(): DriftContext {
     if (this.focusBody && this.following) return 'arrival'
@@ -2801,7 +2817,29 @@ export class OrreryRenderer {
     this.drifting = this.stepDrift(now)
     // The fly-in sets its own camera limits (flyInDriver.ts).
     if (!this.fly) this.syncMinDistance()
-    const damping = this.controls.update()
+    // update() says "changed" for float noise when the camera sits on a distance limit: only a
+    // real move keeps the loop going (cameraSettle.ts, #310).
+    this.settle.position.copy(this.camera.position)
+    this.settle.target.copy(this.controls.target)
+    // Its 'change' event would also ask for a frame (markDirty): not for noise, so the frame's own
+    // call is judged here and only a real move is drawn.
+    this.updatingControls = true
+    let changed: boolean
+    try {
+      changed = this.controls.update()
+    } finally {
+      // A throw must not leave input unable to ask for a frame.
+      this.updatingControls = false
+    }
+    const damping =
+      changed &&
+      cameraMoved(
+        this.settle.position,
+        this.camera.position,
+        this.settle.target,
+        this.controls.target,
+      )
+    if (damping) this.dirty = true
     // The fly-in's timeline (or its wait for the model) moves things every frame.
     const flyMoving = this.fly !== null && this.fly.phase !== 'arrived'
     if (
