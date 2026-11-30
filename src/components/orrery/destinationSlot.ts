@@ -1,8 +1,9 @@
-import type { ComponentType, LazyExoticComponent } from 'react'
+import type { ComponentType, LazyExoticComponent, ReactNode } from 'react'
 
 import type { OrreryApproach } from '@/schemas/orreryNeo'
 import type { Reentry } from '@/schemas/spaceTrack'
 
+import type { CatalogItem } from './catalog'
 import type { InspectorFrame } from './Inspector'
 import type { FocusStep } from './linkFocus'
 import type { SatBrowserProps } from './SatBrowser'
@@ -58,8 +59,28 @@ export interface DestinationAddressProps {
 }
 
 /**
+ * What the page hands the redesign's corner chrome (#288). The page's own pieces come in as
+ * elements, so their code stays in the orrery's chunk: the preview's chunk never imports the
+ * search box, the clock store or the catalog by value (a second importer would split them onto
+ * a file the classic `/orrery/` also fetches, #284).
+ */
+export interface DestinationChromeProps {
+  /** The orrery's own Find box (the same combobox the control rail carries). */
+  find: ReactNode
+  /** The page's Controls and Guide buttons, which open the rail's panel and the guide. */
+  actions: ReactNode
+  /** What Find can find: Following names its places from this. */
+  items: readonly CatalogItem[]
+  /** The simulated moment, refreshed once a second, and whether it is the real one. */
+  simMs: number
+  realTime: boolean
+  /** The chosen object's scene key, or null at home: the stop the LIVE light judges. */
+  selected: string | null
+}
+
+/**
  * The redesign's destination panel (#281, ADR 0040), passed to the page by the preview home.
- * Its code lives in `src/next/destination/`; the page only holds these two slots, so the
+ * Its code lives in `src/next/destination/`; the page only holds these slots, so the
  * classic `/orrery/` and a default visitor carry none of it.
  */
 export interface DestinationSlot {
@@ -67,4 +88,6 @@ export interface DestinationSlot {
   Frame: InspectorFrame
   /** Renders nothing: keeps the selection and the address in step. */
   Address: ComponentType<DestinationAddressProps>
+  /** The corners of the stage (#288): wordmark, Find, Following, the clock and the buttons. */
+  Chrome: ComponentType<DestinationChromeProps>
 }

@@ -2,7 +2,8 @@ import type { PagesFunction } from '@cloudflare/workers-types'
 
 import { cachedJson, contractError, fetchUpstream, upstreamError } from './_cache'
 
-// NOAA GML global CO2 trend (Mauna Loa). Public, no key.
+// NOAA GML global CO2 trend: the average of its four baseline observatories (Barrow, Mauna Loa,
+// American Samoa, South Pole), per the file's own header. Public, no key.
 // CSV columns: year, month, day, smoothed, trend
 const SOURCE = 'https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_trend_gl.csv'
 const CACHE_TTL_SECONDS = 24 * 3600 // 1 day

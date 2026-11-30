@@ -47,8 +47,8 @@ interface FollowState {
   toggle: (key: string) => void
 }
 
-// The Today hub ranks items about followed places higher (#287, `todayFeed.ts`); the chrome's
-// Following list (#288) is still to come.
+// The Today hub ranks items about followed places higher (#287, `todayFeed.ts`); the corner's
+// Following list (#288, `src/next/chrome/Following.tsx`) shows and flies to them.
 export const useFollow = create<FollowState>((set, get) => ({
   keys: readKeys(),
   toggle: (key) => {

@@ -1,0 +1,83 @@
+/**
+ * Per-stop LIVE (#288, ADR 0018's addendum). The light judges the stop on screen by that stop's
+ * own headline feeds (`src/next/chrome/stopHealth.ts`). That only holds while a cold load of the
+ * stop asks for every one of them, on every tab: a feed that only one tab mounts would hold the
+ * light on SYNCING for a visitor who arrived at another. So each stop is cold-loaded at each of its
+ * tabs, with the stop's own feeds served as its other specs serve them (so the stop really opens),
+ * and each feed's endpoint (`/api/<source name>`) must be asked for.
+ *
+ * Each load first checks the destination panel says the stop and tab it was sent to: a stop that
+ * never opened would otherwise pass on the feeds the page asks for anyway (the orrery's bodies).
+ */
+import { expect, type Page, test } from '@playwright/test'
+
+import { STOP_HEADLINES } from '../../src/next/chrome/stopHealth'
+import { serveEarthFeeds } from './earthPayload'
+import { serveNearFeeds } from './nearPayload'
+import { gotoPreview } from './openingPayload'
+import { serveOrbitFeeds } from './orbitPayload'
+import { STOP_ROUTES } from './stopTabs'
+import { serveSunFeeds } from './sunPayload'
+import { offlineSun } from './swpc'
+import { serveTodayFeeds } from './todayPayload'
+
+test.setTimeout(120_000)
+
+const panel = (page: Page) => page.locator('aside[data-destination]')
+
+function watchApi(page: Page): Set<string> {
+  const asked = new Set<string>()
+  page.on('request', (r) => {
+    const path = new URL(r.url()).pathname
+    if (path.startsWith('/api/')) asked.add(path.slice('/api/'.length))
+  })
+  return asked
+}
+
+/** Serves the stop's feeds as its own spec does; true when the opening craft feed is needed too. */
+async function serveStop(page: Page, stop: string): Promise<boolean> {
+  await offlineSun(page)
+  switch (stop) {
+    case 'earth':
+      await serveEarthFeeds(page)
+      return true
+    case 'earth-orbit':
+      await serveOrbitFeeds(page)
+      return false
+    case 'sun':
+      await serveSunFeeds(page)
+      return false
+    default:
+      await serveNearFeeds(page)
+      return false
+  }
+}
+
+test('a cold load of home, past the opening, asks for its headline feeds', async ({ page }) => {
+  const asked = watchApi(page)
+  await offlineSun(page)
+  await serveTodayFeeds(page)
+  await gotoPreview(page, { craft: false })
+  await expect(page.locator('[data-today-hub]')).toBeVisible({ timeout: 60_000 })
+  await expect
+    .poll(() => STOP_HEADLINES.home.filter((s) => !asked.has(s)), { timeout: 30_000 })
+    .toEqual([])
+})
+
+for (const route of STOP_ROUTES) {
+  for (const tab of route.tabs) {
+    test(`a cold load of ${route.stop} at its ${tab} tab asks for the stop's headline feeds`, async ({
+      page,
+    }) => {
+      const asked = watchApi(page)
+      const craft = await serveStop(page, route.stop)
+      await gotoPreview(page, { craft, url: `/?next=1#place=${route.place}&tab=${tab}` })
+      await expect(panel(page)).toHaveAttribute('data-stop', route.stop, { timeout: 60_000 })
+      await expect(panel(page)).toHaveAttribute('data-tab', tab)
+      const headlines = STOP_HEADLINES[route.stop as keyof typeof STOP_HEADLINES]
+      await expect
+        .poll(() => headlines.filter((s) => !asked.has(s)), { timeout: 40_000 })
+        .toEqual([])
+    })
+  }
+}

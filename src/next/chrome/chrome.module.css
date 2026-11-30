@@ -1,0 +1,485 @@
+/* The redesign's corners (#288, ADR 0040) in look A (../look-a.css): black, one hairline, square
+   corners, Big Shoulders for the wordmark, Archivo for everything else, nothing under 11px. The
+   block sits over the top of the orrery's stage; only its controls take the pointer. */
+
+.chrome {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--space-5);
+  pointer-events: none;
+}
+
+.chrome > * {
+  pointer-events: none;
+}
+
+.chrome :is(button, a, input, [role='listbox'], [data-label-obstacle]) {
+  pointer-events: auto;
+}
+
+.left {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.wordmark {
+  width: fit-content;
+  margin: 0;
+  color: var(--next-ink);
+  font-family: var(--next-font-headline);
+  font-size: var(--next-text-headline);
+  font-weight: var(--next-weight-headline);
+  letter-spacing: var(--next-track-headline);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* THE CLOCK: the LIVE box, then the date and time. Smaller than the mockup's date (too heavy):
+   label-sized Archivo, tabular figures, because it changes in place. */
+.clock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  width: fit-content;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.live {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--next-live);
+  color: var(--next-ink);
+  font-size: var(--next-text-source);
+  font-weight: var(--next-weight-strong);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--next-live);
+}
+
+/* Not live is a different shape as well as a different colour: a hollow dot, a dashed rule. */
+.live[data-status='syncing'] {
+  border: 1px dashed var(--next-rule-strong);
+  color: var(--next-ink-2);
+}
+
+.live[data-status='syncing'] .dot {
+  border: 1px solid var(--next-ink-2);
+  background: transparent;
+}
+
+.live[data-status='degraded'] {
+  border-color: var(--next-ink-3);
+}
+
+.live[data-status='degraded'] .dot {
+  border-radius: 0;
+  background: var(--next-ink-2);
+}
+
+.time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+.timeLabel {
+  color: var(--next-ink-3);
+  font-weight: var(--next-weight-label);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+}
+
+/* THE RIGHT: Find, Following, the page's Controls and Guide, About. */
+.right {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+/* Find is the orrery's own box; its JPL lookup card draws with the page's tokens, so those are
+   re-pointed to look A here (as the stop tabs do). */
+.find {
+  --bone: var(--next-ink);
+  --bone-dim: var(--next-ink-2);
+  --bone-faint: var(--next-ink-3);
+  --copper-glow: var(--next-ink);
+  --plate-edge: var(--next-rule-strong);
+  --scrim: var(--next-field);
+  --glass-blur: 0px;
+  --glass-shadow: none;
+  --radius: 0;
+  --font-body: var(--next-font-body);
+  --font-mono: var(--next-font-body);
+  --font-stencil: var(--next-font-body);
+
+  position: relative;
+  flex: 0 1 280px;
+  min-width: 0;
+}
+
+.right .find input {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--next-rule-strong);
+  border-radius: 0;
+  background: var(--next-panel);
+  color: var(--next-ink);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-body);
+}
+
+.right .find input::placeholder {
+  color: var(--next-ink-3);
+}
+
+.right .find input:focus-visible {
+  outline: 2px solid var(--next-ink);
+  outline-offset: 2px;
+}
+
+.right .find [role='listbox'] {
+  inset-inline: 0 auto;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(360px, 100vw - 2 * var(--space-5));
+  padding: 0;
+  border: 1px solid var(--next-rule-strong);
+  border-radius: 0;
+  background: var(--next-field);
+  backdrop-filter: none;
+}
+
+.right .find [role='option'] {
+  padding: var(--space-3) var(--space-3);
+  border-radius: 0;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+}
+
+/* Spacecraft stay cyan in the list, as everywhere (cyan is spacecraft and telemetry only). */
+.right .find [role='option'][data-kind='craft'] {
+  color: var(--next-spacecraft);
+}
+
+.right .find [role='option'][aria-selected='true'],
+.right .find [role='option']:hover {
+  background: var(--next-rule-faint);
+  color: var(--next-ink);
+}
+
+/* The reason a search was refused, under the box and out of the layout. */
+.right .find [role='status'] {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-2);
+  background: var(--next-panel);
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-source);
+}
+
+.right .find [role='status']:empty {
+  display: none;
+}
+
+/* BUTTONS: the page's own Controls and Guide (inside .actions) wear the same look. */
+.button,
+.right .actions > button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--next-rule-strong);
+  border-radius: 0;
+  background: var(--next-panel);
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-label);
+  letter-spacing: var(--next-track-label);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  position: static;
+}
+
+.button:hover,
+.right .actions > button:hover {
+  border-color: var(--next-ink-3);
+  color: var(--next-ink);
+}
+
+.button:focus-visible,
+.right .actions > button:focus-visible {
+  outline: 2px solid var(--next-ink);
+  outline-offset: 2px;
+}
+
+/* An open panel is a lighter rule and ink, never colour alone. */
+.button[aria-expanded='true'],
+.right .actions > button[aria-expanded='true'] {
+  border-color: var(--next-ink);
+  color: var(--next-ink);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* FOLLOWING: the button, and under it the list of starred places. */
+.followWrap {
+  position: relative;
+}
+
+.followPanel {
+  position: absolute;
+  z-index: 7;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  width: min(300px, 100vw - 2 * var(--space-5));
+  max-height: min(60dvh, 420px);
+  overflow-y: auto;
+  border: 1px solid var(--next-rule-strong);
+  background: var(--next-field);
+}
+
+.followList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.followRow {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--next-rule-faint);
+}
+
+.followRow:last-child {
+  border-bottom: 0;
+}
+
+.followGo {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.followGo:hover {
+  background: var(--next-rule-faint);
+  color: var(--next-ink);
+}
+
+.followStar {
+  min-width: 36px;
+  border: 0;
+  border-left: 1px solid var(--next-rule-faint);
+  background: transparent;
+  color: var(--next-ink);
+  cursor: pointer;
+}
+
+.followGo:focus-visible,
+.followStar:focus-visible {
+  outline: 2px solid var(--next-ink);
+  outline-offset: -2px;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  line-height: 1.5;
+}
+
+/* THE FOOT: the preview badge and the credits, a strip under the stage (a card in the page's flow
+   on a phone). */
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: var(--credits-h);
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-5);
+  border-top: 1px solid var(--next-rule-faint);
+  background: var(--next-field);
+  color: var(--next-ink-3);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-source);
+}
+
+.credits p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0;
+}
+
+.badge {
+  font-weight: var(--next-weight-strong);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+}
+
+.credits a,
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--next-ink-2);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.credits a:hover,
+.credits a:focus-visible,
+.link:hover,
+.link:focus-visible {
+  color: var(--next-ink);
+}
+
+.credits .badge a {
+  font-weight: var(--next-weight-body);
+}
+
+.sep {
+  color: var(--next-rule-strong);
+}
+
+/* A phone, as a grid of three rows: the wordmark with Following and About; the clock; then Find
+   with Controls and Guide. The wrappers drop out (`display: contents`) so every piece is a grid
+   item. Buttons are 44 px targets, as the page's own are. */
+@media (width <= 899px) {
+  .chrome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--space-3) var(--space-2);
+    align-items: center;
+    padding: var(--space-4);
+  }
+
+  .left,
+  .right,
+  .actions {
+    display: contents;
+  }
+
+  .wordmark {
+    grid-area: 1 / 1;
+  }
+
+  .followWrap {
+    grid-area: 1 / 2;
+  }
+
+  .about {
+    grid-area: 1 / 3;
+  }
+
+  .clock {
+    grid-area: 2 / 1 / 3 / 4;
+  }
+
+  .find {
+    grid-area: 3 / 1;
+  }
+
+  .actions > :nth-child(1) {
+    grid-area: 3 / 2;
+  }
+
+  .actions > :nth-child(2) {
+    grid-area: 3 / 3;
+  }
+
+  .button,
+  .right .actions > button {
+    min-height: 44px;
+  }
+
+  .right .find input {
+    min-height: 44px;
+    font-size: var(--next-text-body);
+  }
+
+  .followPanel {
+    right: 0;
+  }
+
+  /* An expanded sheet takes the whole screen (destination.module.css): the corners wait. */
+  .chrome[data-expanded] {
+    visibility: hidden;
+  }
+
+  /* The credits wrap on a narrow screen: the gap separates them, a dot would trail. */
+  .sep {
+    display: none;
+  }
+}
+
+/* The narrowest phones (320 to 359 px): the first row would not fit the wordmark, the Following
+   button and About, so Following shows its star and count, and still says its name to a screen
+   reader. */
+@media (width <= 359px) {
+  .followWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -79,6 +79,7 @@ import {
   toggleForFieldGroup,
   withToggleOn,
 } from './satToggles'
+import { SearchBox } from './SearchBox'
 import { SmallBodyControls } from './SmallBodyControls'
 import type { DetailStats } from './three/DetailScene'
 import type { LineStyle } from './three/neonLines'
@@ -234,6 +235,8 @@ const panelSide = (el: HTMLElement | null): 'right' | undefined =>
   el?.dataset.side === 'right' ? 'right' : undefined
 
 const PAGE_REFRESH_MS = 1000
+/** How far the clock may sit from the wall clock and still read as "real time". */
+const REAL_TIME_SLACK_MS = 2000
 /** Re-entry predictions are judged against the wall clock, a minute at a time (#101). */
 const REENTRY_REFRESH_MS = 60_000
 /** Rim markers sit this far in from the stage edge, px. */
@@ -364,6 +367,10 @@ export function OrreryPage({
   // The voice line and inspector change slowly: once a second is plenty, and keeps the
   // whole page from re-rendering at the time bar's 4 Hz (it has its own readout).
   const { sim } = useSimTime(PAGE_REFRESH_MS)
+  // The clock sits on the real moment and keeps in step with it (the redesign's corner clock).
+  const realTime = useOrreryClock(
+    (c) => c.rate === 1 && c.playing && Math.abs(c.anchorSim - c.anchorWall) < REAL_TIME_SLACK_MS,
+  )
   const nearest = useMemo(() => nearestPlanet(sim), [sim])
   const subject = nearest?.name ?? null
 
@@ -1212,11 +1219,38 @@ export function OrreryPage({
     },
   })
 
+  const controlsButton = useRef<HTMLButtonElement>(null)
   // The guide (#159): lessons apply links through the same path a pasted address takes.
   const railGuideButton = useRef<HTMLButtonElement>(null)
   const stageGuideButton = useRef<HTMLButtonElement>(null)
   const guideFocus = useMemo(() => [railGuideButton, stageGuideButton], [])
   const guide = useGuide(applyLink, guideFocus)
+
+  // The redesign's Controls panel (#288) comes before the stage in the page, so Tab from its button
+  // would leave it behind: focus goes in when it opens, and Escape closes it and returns focus to the
+  // button. Not on the classic page, whose sheet is as it was. On `document`, which runs before the
+  // window's Esc-to-deselect below, and takes the key.
+  const cornerChrome = destination !== undefined
+  useEffect(() => {
+    if (!cornerChrome || !sheetOpen) return
+    const rail = root.current?.querySelector<HTMLElement>('[id="orrery-controls"]')
+    const button = controlsButton.current
+    rail?.querySelector<HTMLElement>('button')?.focus()
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      setSheetOpen(false)
+      button?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      // A preset closes the panel with focus on a button that is then hidden: put it on Controls,
+      // rather than letting it fall to the page.
+      const active = document.activeElement
+      if (active === document.body || rail?.contains(active) === true) button?.focus()
+    }
+  }, [cornerChrome, sheetOpen])
 
   // Esc deselects (#265) when nothing else uses it: the guide and the close-up take it to
   // close themselves, and in a text field or the Find box it dismisses the suggestions.
@@ -1288,6 +1322,12 @@ export function OrreryPage({
         const below = n && n.height > 0 ? Math.max(b.bottom, n.bottom) : b.bottom
         top = below - s.top + GUIDE_BAR_GAP_PX
       }
+      // The redesign's corner block spans the top of a phone's stage (#288): with a sheet up, frame
+      // the focus below it. Not while the block is hidden (an expanded sheet takes the screen).
+      const corner = box.querySelector<HTMLElement>('[data-chrome]')
+      if (corner && right === 0 && bottom > 0 && getComputedStyle(corner).visibility !== 'hidden') {
+        top = Math.max(top, corner.getBoundingClientRect().bottom - s.top + GUIDE_BAR_GAP_PX)
+      }
       renderer.setViewInset(right, bottom, top)
       // The detail view leaves this much free for the inspector (#203).
       box.style.setProperty('--inspector-right', `${String(right)}px`)
@@ -1339,6 +1379,37 @@ export function OrreryPage({
     bodies.degraded,
   )
 
+  // The stage's Controls and Guide buttons. The classic page lays them over the stage's corner;
+  // the redesign's chrome (#288) takes them as one group, so they are built once here.
+  const controlsToggle = (
+    <button
+      ref={controlsButton}
+      type="button"
+      className={`${styles.chipBtn ?? ''} ${styles.sheetToggle ?? ''}`}
+      data-label-obstacle=""
+      aria-expanded={sheetOpen}
+      aria-controls="orrery-controls"
+      onClick={() => {
+        setSheetOpen((o) => !o)
+      }}
+    >
+      {sheetOpen ? 'Close controls' : 'Controls'}
+    </button>
+  )
+  const guideToggle = (
+    <button
+      ref={stageGuideButton}
+      type="button"
+      className={`${styles.chipBtn ?? ''} ${styles.guideToggle ?? ''}`}
+      data-label-obstacle=""
+      aria-expanded={guide.mode !== 'closed'}
+      aria-controls="orrery-guide"
+      onClick={guide.open}
+    >
+      Guide
+    </button>
+  )
+
   return (
     <div
       ref={root}
@@ -1356,6 +1427,7 @@ export function OrreryPage({
       </div>
 
       <ControlRail
+        corner={destination !== undefined}
         open={sheetOpen}
         guideOpen={guide.mode !== 'closed'}
         onGuide={() => {
@@ -1641,6 +1713,7 @@ export function OrreryPage({
         </div>
         <p
           className={styles.badge ?? ''}
+          data-orrery-badge={destination ? '' : undefined}
           data-label-obstacle=""
           data-fly-badge={flyTrue ? '' : undefined}
         >
@@ -1650,7 +1723,11 @@ export function OrreryPage({
               ? 'SIZES NOT TO SCALE'
               : 'NOT TO SCALE'}
         </p>
-        <div ref={noticesRef} className={styles.notices ?? ''}>
+        <div
+          ref={noticesRef}
+          className={styles.notices ?? ''}
+          data-orrery-notices={destination ? '' : undefined}
+        >
           {failed && (
             <p className={styles.notice ?? ''} role="status">
               The 3D view needs WebGL, which this browser could not start. Reload to try again.
@@ -1692,29 +1769,26 @@ export function OrreryPage({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          className={`${styles.chipBtn ?? ''} ${styles.sheetToggle ?? ''}`}
-          data-label-obstacle=""
-          aria-expanded={sheetOpen}
-          aria-controls="orrery-controls"
-          onClick={() => {
-            setSheetOpen((o) => !o)
-          }}
-        >
-          {sheetOpen ? 'Close controls' : 'Controls'}
-        </button>
-        <button
-          ref={stageGuideButton}
-          type="button"
-          className={`${styles.chipBtn ?? ''} ${styles.guideToggle ?? ''}`}
-          data-label-obstacle=""
-          aria-expanded={guide.mode !== 'closed'}
-          aria-controls="orrery-guide"
-          onClick={guide.open}
-        >
-          Guide
-        </button>
+        {destination ? (
+          <destination.Chrome
+            find={<SearchBox items={items} onSelect={select} />}
+            actions={
+              <>
+                {controlsToggle}
+                {guideToggle}
+              </>
+            }
+            items={items}
+            simMs={sim}
+            realTime={realTime}
+            selected={selected}
+          />
+        ) : (
+          <>
+            {controlsToggle}
+            {guideToggle}
+          </>
+        )}
         {guide.chipVisible && guide.mode === 'closed' && !flyInOn && (
           <GuideChip onOpen={guide.open} onDismiss={guide.dismissChip} />
         )}
@@ -1728,6 +1802,7 @@ export function OrreryPage({
               onExpand={guide.expand}
               onClose={guide.close}
               onBarHeight={setBarHeight}
+              corner={destination !== undefined}
             />
           </Suspense>
         )}

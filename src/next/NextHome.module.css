@@ -1,47 +1,210 @@
-/* The redesign's home behind the preview switch (#276). The Preview badge wears the look-A
-   tokens (#277, ./look-a.css); the real chrome is #288. */
+/* The redesign's home behind the preview switch (#276), look A (./look-a.css). The orrery's stage
+   fills the viewport (#288): the classic page's frame (the header sentence and source line, the
+   control rail beside the stage, the stage's border and rounded corners) is gone round it. What
+   those held is in the corners (./chrome) and behind the Controls button, which opens the same rail
+   as a panel. Rules for the orrery page's own elements key off its attributes, because its class
+   names are hashed (and a CSS module hashes an `#id` too, so the rail is `[id='orrery-controls']`);
+   each is scoped under `.home`, so the classic page is never touched. */
 
 .home {
+  /* The height of the footer's strip under the stage on a wide screen. */
+  --credits-h: 30px;
+
+  /* Fallbacks until Chrome measures its block (it overwrites --chrome-h on the page): the left
+     block's height (16 padding + the 36 px wordmark + 4 + the 22 px clock row = about 84), and the
+     right row's (16 + the 32 px buttons + 12 = 60). A phone's, set below, are its three rows:
+     about 150 and 120. */
+  --chrome-h: 84px;
+  --chrome-right-h: 60px;
+
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
-  padding: var(--space-5) var(--gutter);
   background: var(--next-field);
 }
 
-/* In the flow above the orrery, not floating over it: a fixed badge sat on the voice line. */
-.badge {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
-  width: fit-content;
-  margin: 0 0 var(--space-3);
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--next-rule);
-  background: var(--next-panel);
-  color: var(--next-ink);
-  font-family: var(--next-font-body);
-  font-size: var(--next-text-source);
-  font-weight: var(--next-weight-strong);
-  letter-spacing: var(--next-track-label);
-  text-transform: uppercase;
+.home [data-orrery-page] {
+  --stage-h: calc(100dvh - var(--credits-h));
+
+  position: relative;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'stage';
+  gap: 0;
 }
 
-.badge a {
-  color: var(--next-ink-2);
-}
-
-.badge a:hover,
-.badge a:focus-visible {
-  color: var(--next-ink);
-}
-
-/* Where the Today hub sits on a phone (#287), under the orrery; empty (and so no gap) at 900 px and
-   wider, where the hub is over the stage. */
-.dock:empty {
+/* The header sentence and source line: gone. The page's one h1 is the home's own (visually hidden). */
+.home [data-orrery-page] > :first-child {
   display: none;
 }
 
-/* The sweep (#280) runs over a clear stage: the badge waits until it ends. */
-.home[data-sweep='running'] .badge,
-.home[data-sweep='running'] [data-today-hub] {
+.home [data-orrery-page] > section {
+  height: var(--stage-h);
+  border: 0;
+  border-radius: 0;
+  background: var(--next-field);
+  box-shadow: none;
+}
+
+/* The stage's own badge and notices sit under the corner block, not under the old buttons. */
+.home [data-orrery-badge] {
+  top: calc(var(--chrome-h) + var(--space-2));
+  right: auto;
+  left: var(--space-5);
+  border-color: var(--next-rule);
+  border-radius: 0;
+  background: var(--next-panel);
+}
+
+.home [data-orrery-notices] {
+  top: calc(var(--chrome-h) + var(--space-7));
+  left: var(--space-5);
+}
+
+/* THE CONTROLS PANEL (wide): the existing rail, closed until the Controls button opens it, then a
+   panel over the left of the stage, above the Today hub. It keeps every control and its tests; the
+   groups wear look A below. On a phone the page's own bottom sheet (orrery.module.css) is kept. */
+@media (width >= 900px) {
+  .home [id='orrery-controls'] {
+    position: absolute;
+    z-index: 7;
+
+    /* The Today hub's column, so the panel covers the hub exactly while it is open. */
+    top: calc(var(--chrome-h) + var(--space-6) + var(--space-4));
+    left: var(--space-5);
+    grid-area: auto;
+    display: none;
+    width: min(380px, calc(100% - 2 * var(--space-5)));
+    max-height: calc(var(--stage-h) - var(--chrome-h) - var(--space-6) - 120px);
+    padding: var(--space-3);
+    border: 1px solid var(--next-rule-strong);
+    background: var(--next-field);
+  }
+
+  .home [id='orrery-controls'][data-open='true'] {
+    display: flex;
+  }
+}
+
+/* A phone: the sheet rises from the foot of a stage that is the whole screen, and stops below the
+   corner block. */
+@media (width <= 899px) {
+  .home {
+    --chrome-h: 150px;
+    --chrome-right-h: 120px;
+  }
+
+  .home [data-orrery-page] {
+    --stage-h: 100dvh;
+  }
+
+  .home [id='orrery-controls'] {
+    --sheet-toggle-reserve: calc(var(--chrome-h) + var(--space-6));
+
+    border-color: var(--next-rule-strong);
+    border-radius: 0;
+    background: var(--next-field);
+    backdrop-filter: none;
+  }
+}
+
+/* The rail, the time bar, the guide and the "New here?" note in look A, by re-pointing the tokens they draw
+   with (as the stop tabs do, earth.module.css `.tab`): ink for the copper, hairlines for the plate,
+   Archivo for the mono and stencil faces. Cyan (--signal) and red (--mcrn) are not touched: they
+   carry meaning. Every control, its label and its test are the page's own. */
+.home
+  :is(
+    [id='orrery-controls'],
+    [aria-label='Simulation time'],
+    [role='note'],
+    [data-guide-drawer],
+    [data-guide-bar]
+  ) {
+  --scrim: var(--next-panel);
+  --glass-blur: 0px;
+  --bone: var(--next-ink);
+  --bone-dim: var(--next-ink-2);
+  --bone-faint: var(--next-ink-3);
+  --copper: var(--next-ink-2);
+  --copper-2: var(--next-rule-strong);
+  --copper-glow: var(--next-ink);
+  --plate-edge: var(--next-rule);
+  --plate-seam: var(--next-rule);
+  --plate-bg: transparent;
+  --plate-shadow: none;
+  --hull: var(--next-field);
+  --hull-2: var(--next-rule-faint);
+  --radius: 0;
+  --radius-panel: 0;
+  --font-body: var(--next-font-body);
+  --font-mono: var(--next-font-body);
+  --font-stencil: var(--next-font-body);
+}
+
+/* The guide is text over the scene (and, on a phone, over the time bar): solid, as the destination
+   panel is, where the time bar and the note can be see-through. */
+.home :is([data-guide-drawer], [data-guide-bar]) {
+  --scrim: var(--next-field);
+}
+
+/* The time bar's readout changes in place: Archivo with tabular figures, as the corner clock. */
+.home [aria-label='Simulation time'] {
+  font-variant-numeric: tabular-nums;
+}
+
+.home [id='orrery-controls'] section {
+  border: 1px solid var(--next-rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* The engraved, slanted group titles are upright in look A. */
+.home [id='orrery-controls'] :is(h2, h3, [class*='foldTitle']) {
+  font-style: normal;
+  letter-spacing: var(--next-track-label);
+}
+
+/* THE GUIDE sits under the corner block like the destination panel does: its drawer and its
+   collapsed bar start below the buttons (they started at the stage's top edge, under where the old
+   Guide button was), and in a lesson the panel opens below the bar. On a phone the bar starts below
+   the whole block. */
+@media (width >= 900px) {
+  .home [data-guide-drawer],
+  .home [data-guide-bar] {
+    top: calc(var(--chrome-right-h) + var(--space-2));
+    right: var(--space-5);
+  }
+
+  .home [data-guide-drawer] {
+    bottom: calc(var(--space-5) + 76px);
+  }
+
+  .home [data-guide='compact'] aside[data-destination] {
+    top: calc(var(--chrome-right-h) + var(--space-2) + var(--guide-bar-h, 90px) + var(--space-3));
+  }
+}
+
+@media (width <= 899px) {
+  .home [data-orrery-page] > section {
+    --guide-bar-top: calc(var(--chrome-h) + var(--space-3));
+  }
+}
+
+/* On a phone the Today handle sits above the time bar (TodaySheet measures it and sets
+   --today-handle-top on the page); the first-visit note goes above the handle, not under it. 148 px
+   is the classic note's own place, used until the handle has measured. */
+@media (width <= 899px) {
+  .home [role='note'] {
+    bottom: calc(var(--today-handle-top, 140px) + var(--space-3));
+  }
+}
+
+/* The sweep (#280) runs over a clear stage: the corners, the footer, the hub and its handle wait
+   until it ends. */
+.home[data-sweep='running'] [data-chrome],
+.home[data-sweep='running'] [data-credits],
+.home[data-sweep='running'] [data-today-hub],
+.home[data-sweep='running'] [data-today-sheet] {
   visibility: hidden;
 }

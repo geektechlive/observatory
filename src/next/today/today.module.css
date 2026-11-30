@@ -15,25 +15,116 @@
   font-family: var(--next-font-body);
 }
 
-/* Wide: over the left of the orrery's stage, under its Guide button and clear of the "New here?"
-   chip and the time bar below. Hidden while a place is open (the address names it), so it never
-   sits beside a destination panel. The sweep (#280) runs over a clear stage: NextHome.module.css
-   hides it until the sweep ends. */
+/* Wide: down the left of the orrery's stage, under the corner block (the wordmark, the clock and
+   the stage's scale badge, #288) and clear of the time bar below. Hidden while a place is open (the
+   address names it), so it never sits beside a destination panel. The sweep (#280) runs over a clear
+   stage: NextHome.module.css hides it until the sweep ends. */
 .hub[data-placement='stage'] {
   position: absolute;
   z-index: 3;
-  top: calc(var(--space-4) + 44px);
-  left: var(--space-4);
-  width: min(380px, calc(100% - 2 * var(--space-4)));
-  max-height: calc(100% - 232px);
+  top: calc(var(--chrome-h) + var(--space-6) + var(--space-4));
+  left: var(--space-5);
+  width: min(380px, calc(100% - 2 * var(--space-5)));
+  max-height: calc(100% - var(--chrome-h) - var(--space-6) - 190px);
 }
 
-/* A phone: a block under the orrery in the page's own flow, solid like the destination sheet. */
-.hub[data-placement='dock'] {
-  position: static;
-  margin-top: var(--space-4);
+/* A phone (#288): the hub is a sheet, raised from the handle below it, solid like the destination
+   sheet. It rises once, 200 ms, and reduced motion cuts it. Nothing here loops. */
+.hub[data-placement='sheet'] {
+  flex: 1 1 auto;
   padding-inline: var(--space-3);
+  border-top: 0;
   background: var(--next-field);
+  overflow-y: auto;
+  animation: today-rise 200ms ease-out;
+}
+
+@keyframes today-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub[data-placement='sheet'] {
+    animation: none;
+  }
+}
+
+/* THE HANDLE AND ITS SHEET (a phone). Lowered, the handle sits at the foot of the stage above the
+   time bar (TodaySheet measures the bar and sets --today-handle-bottom); raised, the sheet takes
+   most of the screen, from the foot up to under the corner block, with the handle as its top row. */
+.sheet {
+  position: absolute;
+  z-index: 5;
+  right: var(--space-3);
+  bottom: var(--today-handle-bottom, 108px);
+  left: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sheet[data-raised] {
+  bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  max-height: calc(100% - var(--chrome-h) - var(--space-3));
+}
+
+.handle {
+  display: flex;
+  flex: none;
+  gap: var(--space-4);
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--next-rule);
+  background: var(--next-field);
+  color: var(--next-ink);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-strong);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.handle:hover {
+  border-color: var(--next-rule-strong);
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--next-ink);
+  outline-offset: 2px;
+}
+
+.sheet[data-raised] .handle {
+  border-bottom-color: var(--next-rule-faint);
+}
+
+/* The grabber: a short rule, the sheet's usual sign that it can be dragged. */
+.grab {
+  flex: none;
+  width: 32px;
+  height: 3px;
+  background: var(--next-rule-strong);
+}
+
+.handleLabel {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.handleCount {
+  color: var(--next-ink-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .heading {

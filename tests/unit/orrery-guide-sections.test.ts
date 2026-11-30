@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { DATA_SOURCES, SECTIONS, sectionText } from '@/components/orrery/guide/sections'
+import {
+  CORNER_SECTIONS,
+  DATA_SOURCES,
+  SECTIONS,
+  sectionText,
+} from '@/components/orrery/guide/sections'
 import { GLOSSARY_IDS } from '@/lib/orrery/glossary'
 import { SOURCES } from '@/lib/orrery/sources'
 
@@ -104,5 +109,37 @@ describe('the guide reference sections (#159)', () => {
 
   it('links to the final address, not one that redirects (#207)', () => {
     for (const d of DATA_SOURCES) expect(d.url, d.name).not.toContain('www.swpc.noaa.gov')
+  })
+})
+
+describe('the guide on the redesign’s home (#288)', () => {
+  it('says where Find, the Guide and Controls are, and drops the rail’s "always open" Learn and Find', () => {
+    const corner = CORNER_SECTIONS.find((s) => s.id === 'controls')
+    const classic = SECTIONS.find((s) => s.id === 'controls')
+    const text = corner ? sectionText(corner) : ''
+    expect(text).toContain('in the corner at the top of the page')
+    expect(text).toContain('Controls opens this panel')
+    expect(text).not.toContain('Learn, Find and View are always open')
+    expect(classic ? sectionText(classic) : '').toContain('Learn, Find and View are always open')
+  })
+
+  it('is the classic guide in every other word', () => {
+    expect(CORNER_SECTIONS.map((s) => s.id)).toEqual(SECTIONS.map((s) => s.id))
+    for (const s of SECTIONS) {
+      if (s.id === 'controls') continue
+      expect(
+        CORNER_SECTIONS.find((c) => c.id === s.id),
+        s.id,
+      ).toEqual(s)
+    }
+    const classic = SECTIONS.find((s) => s.id === 'controls')
+    const corner = CORNER_SECTIONS.find((s) => s.id === 'controls')
+    expect(corner?.blocks.slice(1)).toEqual(classic?.blocks.slice(1))
+  })
+
+  it('writes no em or en dashes', () => {
+    for (const s of CORNER_SECTIONS) {
+      expect(sectionText(s).replaceAll('Earth–Moon', ''), s.id).not.toMatch(/[–—]/)
+    }
   })
 })

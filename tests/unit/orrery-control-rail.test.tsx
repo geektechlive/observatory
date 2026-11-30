@@ -80,6 +80,41 @@ describe('group order (#263)', () => {
   })
 })
 
+// The redesign's corner chrome carries Find and the Guide button (#288): the rail it opens as a panel
+// leaves them out, so there is one combobox named "Find a body". The classic rail keeps both.
+describe('the rail beside the redesign’s corner chrome (#288)', () => {
+  const rail = (corner: boolean) =>
+    render(
+      <ControlRail
+        corner={corner}
+        open
+        onGuide={noop}
+        visibility={{ planets: true, orbits: true, labels: true }}
+        onVisibility={noop}
+        scale="exaggerated"
+        onScale={noop}
+        preset={null}
+        onPreset={noop}
+        onSelect={noop}
+      />,
+    )
+
+  it('has Find and Learn by default', () => {
+    rail(false)
+    expect(screen.getByRole('combobox', { name: 'Find a body' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Learn' })).toBeTruthy()
+  })
+
+  it('leaves out Find and Learn in the corner variant, and keeps View and the switches', () => {
+    rail(true)
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Learn' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Find' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'View' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sun' })).toBeTruthy()
+  })
+})
+
 // The scale choice is a group of pressed buttons, like the View chips, not a radiogroup
 // that ignores the arrow keys (#192).
 describe('scale choice (#192)', () => {

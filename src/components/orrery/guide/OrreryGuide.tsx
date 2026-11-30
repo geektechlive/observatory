@@ -7,7 +7,7 @@ import type { OrreryLink } from '../orreryLink'
 import { type PlaybackRate, RATE_LABEL } from '../rateLabels'
 import styles from './guide.module.css'
 import { buildLessons, type Lesson } from './lessons'
-import { type Block, DATA_SOURCES, SECTIONS } from './sections'
+import { type Block, CORNER_SECTIONS, DATA_SOURCES, SECTIONS } from './sections'
 
 export type GuideMode = 'open' | 'compact'
 
@@ -31,6 +31,8 @@ interface OrreryGuideProps {
   onClose: () => void
   /** The collapsed bar's height in px, 0 when it is not showing: the inspector sits below it. */
   onBarHeight: (px: number) => void
+  /** The redesign's corner chrome carries Find and the Guide button (#288): the controls text says so. */
+  corner?: boolean | undefined
 }
 
 function Blocks({ blocks }: { blocks: readonly Block[] }) {
@@ -134,6 +136,7 @@ export function OrreryGuide({
   onExpand,
   onClose,
   onBarHeight,
+  corner,
 }: OrreryGuideProps) {
   // The page already asks for the close approaches; this shares its query, not a second fetch.
   const neo = useOrreryNeo().data
@@ -244,7 +247,7 @@ export function OrreryGuide({
           <h3 id="guide-reference" className={styles.group ?? ''}>
             How it works
           </h3>
-          {SECTIONS.map((s) => (
+          {(corner ? CORNER_SECTIONS : SECTIONS).map((s) => (
             <details key={s.id} className={styles.section ?? ''} data-section={s.id}>
               <summary>{s.title}</summary>
               <Blocks blocks={s.blocks} />

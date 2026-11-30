@@ -248,6 +248,21 @@ export const SECTIONS: readonly Section[] = [
   },
 ]
 
+/**
+ * The redesign's home (#288) moves Find and the Guide button out of the rail into the page's top
+ * corner, and opens the rail from a Controls button as a panel. Only the sentence that says which
+ * groups are always open changes; every other fact still holds there, so the corner variant is the
+ * same sections with that one paragraph swapped. The classic page keeps `SECTIONS` word for word.
+ */
+const CORNER_CONTROLS_INTRO: Block = {
+  kind: 'p',
+  text: 'Find, Following, Controls, the Guide and About are in the corner at the top of the page. Find is the search box. Controls opens this panel, where View is always open. Each group of switches below it folds: press its name to open or close it, and the name says what is on even when it is folded. The panel remembers which groups you left open. When something else switches a layer on, such as a search, a link or a lesson’s Show me, its group opens and says what it switched on.',
+}
+
+export const CORNER_SECTIONS: readonly Section[] = SECTIONS.map((s) =>
+  s.id === 'controls' ? { ...s, blocks: [CORNER_CONTROLS_INTRO, ...s.blocks.slice(1)] } : s,
+)
+
 export interface DataSource {
   name: string
   /** The id in the Data sources list, where it has one. */

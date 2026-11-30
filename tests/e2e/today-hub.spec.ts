@@ -303,33 +303,72 @@ test.describe('the Deep Space Network lines (1440 px)', () => {
 test.describe('a phone (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('the hub is a block under the orrery, in the page’s flow, and not over the stage', async ({
+  const handle = (page: Page) => page.getByRole('button', { name: /^Today/ })
+
+  test('the hub is a handle at the foot of the stage, above the time bar, and a tap raises it as a sheet', async ({
     page,
   }) => {
     await open(page)
-    await expect(hub(page)).toBeVisible({ timeout: 60_000 })
-    await expect(hub(page)).toHaveAttribute('data-placement', 'dock')
-    const dock = page.locator('[data-today-dock]')
-    await expect(dock.locator('[data-today-hub]')).toHaveCount(1)
+    await expect(handle(page)).toBeVisible({ timeout: 60_000 })
+    await expect(handle(page)).toHaveAttribute('aria-expanded', 'false')
+    await expect(hub(page)).toHaveCount(0)
+    // Nothing is one scroll away any more: no page scroll, no block under the stage.
+    await expect(page.locator('[data-today-dock]')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
+      844 + 70,
+    )
     const stage = await orreryCanvas(page).boundingBox()
-    const box = await hub(page).boundingBox()
-    expect(stage).not.toBeNull()
-    expect(box).not.toBeNull()
-    if (!stage || !box) return
-    // Under the canvas, not over it, and inside the width of the page (no sideways scroll).
-    expect(box.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1)
-    expect(box.x).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width).toBeLessThanOrEqual(390.5)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
+    const bar = await page.getByRole('group', { name: 'Simulation time' }).boundingBox()
+    const grab = await handle(page).boundingBox()
+    expect(stage && bar && grab).toBeTruthy()
+    if (!stage || !bar || !grab) return
+    // Above the time bar, not covering it, inside the stage and the width of the page; 44 px tall.
+    expect(grab.y + grab.height).toBeLessThanOrEqual(bar.y + 0.5)
+    expect(grab.y).toBeGreaterThan(stage.y)
+    expect(grab.x).toBeGreaterThanOrEqual(0)
+    expect(grab.x + grab.width).toBeLessThanOrEqual(390.5)
+    expect(grab.height).toBeGreaterThanOrEqual(44)
+    // A tap raises the hub as a sheet over most of the screen, with focus inside it.
+    await handle(page).click()
+    await expect(handle(page)).toHaveAttribute('aria-expanded', 'true')
+    await expect(hub(page)).toBeVisible()
+    await expect(hub(page)).toHaveAttribute('data-placement', 'sheet')
+    const sheet = await hub(page).boundingBox()
+    expect((sheet?.height ?? 0) + 44).toBeGreaterThan(844 * 0.6)
+    expect((sheet?.x ?? -1) + (sheet?.width ?? 0)).toBeLessThanOrEqual(390.5)
+    expect(
+      await page.evaluate(() =>
+        document.querySelector('[data-today-hub]')?.contains(document.activeElement),
+      ),
+    ).toBe(true)
     // A row is a 44 px target.
     const rowBox = await hub(page).locator('ol li button').first().boundingBox()
     expect(rowBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+    // Escape lowers it and returns focus to the handle; tapping the handle again does the same.
+    await page.keyboard.press('Escape')
+    await expect(hub(page)).toHaveCount(0)
+    await expect(handle(page)).toBeFocused()
+    await handle(page).click()
+    await expect(hub(page)).toBeVisible()
+    await handle(page).click()
+    await expect(hub(page)).toHaveCount(0)
+  })
+
+  test('the first visit’s "New here?" note sits above the handle, not under it', async ({
+    page,
+  }) => {
+    await open(page)
+    await expect(handle(page)).toBeVisible({ timeout: 60_000 })
+    const note = await page.getByRole('note').first().boundingBox()
+    const grab = await handle(page).boundingBox()
+    if (note && grab) expect(note.y + note.height).toBeLessThanOrEqual(grab.y + 0.5)
   })
 
   test('picking a row on a phone opens the stop as the bottom sheet, and the hub goes', async ({
     page,
   }) => {
     await open(page)
+    await handle(page).click()
     await row(page, /Strongest quake/).click()
     await expect(panel(page)).toBeVisible({ timeout: 60_000 })
     await expect(panel(page)).toHaveAttribute('data-stop', 'earth')
@@ -338,8 +377,10 @@ test.describe('a phone (390 px)', () => {
 })
 
 test.describe('the classic pages are as they were', () => {
-  // The new chunks, and the preview's own (NextHome holds the hub): a classic page loads none.
-  const NEW_FILES = /\/(TodayScene|TodayTab|NewsTab|PictureTab|NextHome)-[\w-]+\.js/
+  // The new chunks, and the preview's own (NextHome holds the hub and, since #288, the corner chrome;
+  // AboutPanel is opened from it): a classic page loads none.
+  const NEW_FILES =
+    /\/(TodayScene|TodayTab|NewsTab|PictureTab|NextHome|AboutPanel)-[\w-]+\.(js|css)/
 
   for (const [name, url] of [
     ['the default home', '/'],

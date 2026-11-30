@@ -7,6 +7,8 @@ import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { loadOrreryPage } from '@/lib/orreryPrefetch'
 import { readLocation, subscribeLocation } from '@/lib/viewRoute'
 
+import { AboutHost } from './chrome/AboutHost'
+import { Credits } from './chrome/Credits'
 import { parseDestination } from './destination/address'
 import { DESTINATION } from './destination/slot'
 import styles from './NextHome.module.css'
@@ -26,6 +28,9 @@ const LOADING_STAGE: OrreryStage = { mode: 'loading', renderer: null, craft: 'pe
  * build units (#277 to #291) grow it into the new site, and the flip (#292) makes it the
  * default.
  *
+ * The stage fills the viewport (#288): the corners, About and the footer's credits are in
+ * `./chrome`, and the classic page's frame is gone (NextHome.module.css).
+ *
  * It opens with a poster over the load, then the Voyager 1977-to-now sweep (#280): the poster is
  * drawn here, in the preview's lazy chunk, because the shell is shared with default visitors.
  */
@@ -34,7 +39,6 @@ export function NextHome() {
   // The orrery's code failed to load, or its page threw while rendering: the poster must go.
   const [loadFailed, setLoadFailed] = useState(false)
   const reducedMotion = useReducedMotion()
-  const setDock = useDock((s) => s.set)
   const hud = useRef<HTMLDivElement>(null)
   const live = useRef<HTMLParagraphElement>(null)
   // An address that names a place (#281) is a visitor going somewhere, not arriving: no sweep.
@@ -76,10 +80,6 @@ export function NextHome() {
       data-sweep={opening.sweep}
     >
       <h1 className="visually-hidden">Observatory (preview of the new site)</h1>
-      <p className={styles.badge ?? ''}>
-        <span>Preview</span>
-        <a href="/?next=0">Leave preview</a>
-      </p>
       <ReportingBoundary
         label="Orrery"
         onError={() => {
@@ -97,8 +97,9 @@ export function NextHome() {
           />
         </Suspense>
       </ReportingBoundary>
-      {/* Where the Today hub sits on a phone (#287): under the orrery, in the page's own flow. */}
-      <div ref={setDock} className={styles.dock ?? ''} data-today-dock="" />
+      {/* The preview badge and the footer's credits (#288), under the stage; About over everything. */}
+      <Credits />
+      <AboutHost />
       <OpeningLayer opening={opening} hud={hud} live={live} />
     </main>
   )

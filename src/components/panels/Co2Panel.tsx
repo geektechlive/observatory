@@ -23,7 +23,7 @@ export function Co2Panel() {
   if (view.kind === 'unavailable') {
     return (
       <GlassPanel variant="tile" label="Atmospheric CO₂">
-        <PanelState kind="unavailable" detail="The Mauna Loa CO₂ feed did not answer" />
+        <PanelState kind="unavailable" detail="The NOAA CO₂ feed did not answer" />
       </GlassPanel>
     )
   }
@@ -36,7 +36,7 @@ export function Co2Panel() {
       {refreshFailed && <DataAge {...age} />}
       <div className={styles.panel ?? ''}>
         <Readout value={data.ppm.toFixed(1)} unit="ppm" className={styles.value ?? ''} />
-        <Label tone="dim">Global trend · Mauna Loa</Label>
+        <Label tone="dim">Global trend · NOAA, four baseline observatories</Label>
         <span className={styles.sub ?? ''}>
           {yoy !== null && <span className={styles.delta ?? ''}>+{yoy.toFixed(1)} ppm/yr · </span>}
           {data.date}

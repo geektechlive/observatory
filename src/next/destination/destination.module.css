@@ -147,10 +147,16 @@ aside.frame {
   outline-offset: 2px;
 }
 
-/* Expanded, on a wide screen: most of the stage, with the object kept at the left edge. The page
-   reads `data-side="right"` (OrreryPage `panelSide`) so a drawer wider than 60% still takes the
-   right, not the bottom. */
+/* Wide: down the right of the stage, under the corner block's buttons (#288). Expanded: most of
+   the stage, with the object kept at the left edge. The page reads `data-side="right"`
+   (OrreryPage `panelSide`) so a drawer wider than 60% still takes the right, not the bottom. */
 @media (width >= 900px) {
+  aside.frame {
+    top: calc(var(--chrome-right-h) + var(--space-2));
+    right: var(--space-5);
+    bottom: calc(var(--space-5) + 76px);
+  }
+
   aside.frame[data-expanded] {
     width: min(72%, 1080px);
   }
@@ -180,12 +186,18 @@ aside.frame {
     min-width: 44px;
   }
 
-  /* Expanded: the sheet rises, leaving a strip of the stage above it for the object. During a
-     guide lesson the page caps the sheet at 30% (orrery.module.css, `data-guide='compact'`) to
-     keep the lesson's scene in view; Expand is the visitor asking for more, so it wins. */
+  /* Expanded: the sheet takes the whole screen (the stage is the viewport since #288), the build
+     spec's "Expand fills the screen"; the corner block steps aside (Chrome sets `data-expanded`).
+     During a guide lesson the page caps the sheet at 30% (orrery.module.css,
+     `data-guide='compact'`) to keep the lesson's scene in view; Expand is the visitor asking for
+     more, so it wins. */
   aside.frame[data-expanded],
   [data-guide='compact'] aside.frame[data-expanded] {
-    max-height: 78%;
+    inset: 0;
+    max-height: none;
+    padding-block: max(var(--space-3), env(safe-area-inset-top))
+      max(var(--space-3), env(safe-area-inset-bottom));
+    border-width: 0;
   }
 }
 

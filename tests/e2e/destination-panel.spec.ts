@@ -349,25 +349,26 @@ test.describe('phone (390 px)', () => {
     expect(sheet?.x ?? 0).toBeGreaterThanOrEqual(0)
   })
 
-  test('Expand lifts the sheet but leaves a strip of the stage for the object', async ({
-    page,
-  }) => {
+  // The build spec's "Phone: Expand fills the screen" (the stage is the viewport since #288). The
+  // sheet covers it all, so the page's inset is the whole height; collapsing gives the stage back.
+  test('Expand takes the whole screen, and Collapse gives the stage back', async ({ page }) => {
     await openSaturnByAddress(page)
     const collapsed = (await panel(page).boundingBox())?.height ?? 0
     await panel(page).getByRole('button', { name: 'Expand' }).click()
     await expect(panel(page)).toHaveAttribute('data-expanded', '')
     // On a phone the sheet stays a sheet: the page reads it as the bottom, not the right.
     await expect(panel(page)).not.toHaveAttribute('data-side', 'right')
-    const lifted = (await panel(page).boundingBox())?.height ?? 0
-    expect(lifted).toBeGreaterThanOrEqual(collapsed)
-    await expect.poll(async () => (await inset(page)).bottom).toBeGreaterThan(collapsed * 0.9)
-    expect((await inset(page)).right).toBe(0)
     const stageHeight = await panel(page).evaluate((el) =>
       el instanceof HTMLElement ? (el.offsetParent?.getBoundingClientRect().height ?? 0) : 0,
     )
     expect(stageHeight).toBeGreaterThan(300)
-    expect((await inset(page)).bottom).toBeLessThan(stageHeight * 0.92)
+    const lifted = (await panel(page).boundingBox())?.height ?? 0
+    expect(lifted).toBeGreaterThanOrEqual(collapsed)
+    expect(lifted).toBeGreaterThanOrEqual(stageHeight - 1)
+    await expect.poll(async () => (await inset(page)).bottom).toBeGreaterThan(stageHeight * 0.95)
+    expect((await inset(page)).right).toBe(0)
     await page.keyboard.press('Escape')
     await expect(panel(page)).not.toHaveAttribute('data-expanded', '')
+    await expect.poll(async () => (await inset(page)).bottom).toBeLessThan(stageHeight * 0.8)
   })
 })

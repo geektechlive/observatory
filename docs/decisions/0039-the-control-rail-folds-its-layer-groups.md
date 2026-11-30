@@ -63,3 +63,7 @@ owner's answer, so Learn stays a group of its own.
 ## Addendum 2026-11-27: the rail is replaced by stops
 
 The site-wide redesign (#274) replaces the control rail's role. Layers and presets move into the stops and their tabs, and Find moves into the corner chrome ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md), #281, #288). The rail stays on the default site until the flip (#292).
+
+## Addendum 2026-11-29: the rail behind a Controls button (#288)
+
+As built behind `?next=1`, the rail is not gone: it is the panel a corner Controls button opens, so every control, its tests and the guide's explanations stay without redesigning each one. Find and Learn (the Guide button) moved to the corner and the panel leaves them out, so there is one "Find a body". The folds, the remembered state and the one-line hints are as this ADR decided. The panel wears look A by re-pointing the tokens the rail draws with, and closes when a preset is chosen, as the phone's sheet always did. The rail's layers do not yet live in the stops' tabs (the layer switches are still only here), so the flip (#292) needs a decision on whether the panel stays.

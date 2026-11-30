@@ -57,6 +57,12 @@ interface ControlRailProps {
   earthOrbit?: ReactNode
   /** The Small bodies group (#99, #273): dwarf planets, comets, asteroids, interstellar. */
   smallBodies?: ReactNode
+  /**
+   * The redesign's corner chrome carries Find and the Guide button (#288), so the rail leaves
+   * them out: two comboboxes named "Find a body" would be one too many. The classic rail is the
+   * default.
+   */
+  corner?: boolean | undefined
 }
 
 /**
@@ -84,6 +90,7 @@ export function ControlRail({
   nearEarth,
   earthOrbit,
   smallBodies,
+  corner,
 }: ControlRailProps) {
   const solarOn = [
     ...(visibility.planets ? ['Planets'] : []),
@@ -106,7 +113,7 @@ export function ControlRail({
       role="region"
       aria-label="Orrery controls"
     >
-      {onGuide && (
+      {onGuide && !corner && (
         <section className={styles.group ?? ''} aria-labelledby="orrery-guide-group">
           <h2 id="orrery-guide-group" className={styles.groupTitle ?? ''}>
             Learn
@@ -124,12 +131,14 @@ export function ControlRail({
         </section>
       )}
 
-      <section className={styles.group ?? ''} aria-labelledby="orrery-find">
-        <h2 id="orrery-find" className={styles.groupTitle ?? ''}>
-          Find
-        </h2>
-        <SearchBox items={items} onSelect={onSelect} />
-      </section>
+      {!corner && (
+        <section className={styles.group ?? ''} aria-labelledby="orrery-find">
+          <h2 id="orrery-find" className={styles.groupTitle ?? ''}>
+            Find
+          </h2>
+          <SearchBox items={items} onSelect={onSelect} />
+        </section>
+      )}
 
       <section className={styles.group ?? ''} aria-labelledby="orrery-view">
         <h2 id="orrery-view" className={styles.groupTitle ?? ''}>
