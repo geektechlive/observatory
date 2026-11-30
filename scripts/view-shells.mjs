@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { ALL_VIEWS_ARE_HOME } from '../src/lib/routeMap.ts'
+import { shellPosterHtml } from '../src/next/opening/shellPoster.ts'
 import { CONSOLE_VIEWS, SITE_ORIGIN, VIEW_META } from '../src/lib/viewMeta.ts'
 
 // The flip (#292, #289): when `ALL_VIEWS_ARE_HOME` is true `/` is the orrery, so `/orrery/` is a
@@ -28,9 +29,10 @@ export const indexablePaths = (flipped = ALL_VIEWS_ARE_HOME) => [
 ]
 
 /**
- * The home's poster is static HTML in index.html from the flip on (spec, "The opening as
- * built"). It sits between these two comments, and no other shell may carry it, or `/sun/`
- * would paint the home's poster over its own page. A no-op while index.html has none.
+ * The home's poster is static HTML in dist/index.html from the flip on (`renderHome` writes it;
+ * source index.html never has it). It sits between these two comments, and no other shell may
+ * carry it, or `/sun/` would paint the home's poster over its own page. A no-op while the
+ * html has none.
  */
 export const POSTER_START = '<!-- poster:start -->'
 export const POSTER_END = '<!-- poster:end -->'
@@ -43,6 +45,24 @@ function stripPoster(html) {
   let from = start
   while (from > 0 && /\s/.test(html.charAt(from - 1))) from -= 1
   return html.slice(0, from) + html.slice(end + POSTER_END.length)
+}
+
+/**
+ * The home shell (`dist/index.html`, #332). From the flip it opens with the poster, as static
+ * HTML and inline CSS first in `<body>`, so it paints with the document instead of waiting for
+ * the lazy `NextHome` chunk. Before the flip it returns `html` untouched: the shell is served to
+ * every visitor, the preview flag is read by script (and the CSP has no inline script), so a
+ * poster there would paint over the classic home. Source index.html never carries it; the page
+ * adopts and removes the node (`OpeningLayer.tsx`), and `renderShell` strips it from the others.
+ */
+export function renderHome(html, flipped = ALL_VIEWS_ARE_HOME) {
+  if (!flipped || html.includes(POSTER_START)) return html
+  if (!html.includes('<body>'))
+    throw new Error('view-shells: index.html has no <body> to open with the poster')
+  return html.replace(
+    '<body>',
+    () => `<body>\n    ${POSTER_START}\n    ${shellPosterHtml()}\n    ${POSTER_END}`,
+  )
 }
 
 /**
@@ -135,7 +155,8 @@ const escapeHtml = (s) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
 
-const urlOf = (view, flipped = ALL_VIEWS_ARE_HOME) => `${SITE_ORIGIN}${canonicalPath(view, flipped)}`
+const urlOf = (view, flipped = ALL_VIEWS_ARE_HOME) =>
+  `${SITE_ORIGIN}${canonicalPath(view, flipped)}`
 
 /** The five view links, as plain anchors a crawler (or a visitor without JavaScript) can follow. */
 function viewLinks() {
@@ -259,14 +280,21 @@ export const shellViews = SHELL_VIEWS
  * keep index.html's exactly, so a view's first load is the home page's (ADR 0017).
  */
 export function loadTags(html) {
-  return [...html.matchAll(/<script\b[^>]*\bsrc=[^>]*>|<link\b[^>]*\brel="(?:modulepreload|preload|stylesheet)"[^>]*>/g)].map(
-    (m) => m[0],
-  )
+  return [
+    ...html.matchAll(
+      /<script\b[^>]*\bsrc=[^>]*>|<link\b[^>]*\brel="(?:modulepreload|preload|stylesheet)"[^>]*>/g,
+    ),
+  ].map((m) => m[0])
 }
 
 function main() {
   const dist = join(fileURLToPath(new URL('..', import.meta.url)), 'dist')
-  const indexHtml = readFileSync(join(dist, 'index.html'), 'utf8')
+  const builtHtml = readFileSync(join(dist, 'index.html'), 'utf8')
+  const indexHtml = renderHome(builtHtml)
+  if (indexHtml !== builtHtml) {
+    writeFileSync(join(dist, 'index.html'), indexHtml)
+    console.log('view-shells: wrote the poster into index.html')
+  }
   const want = JSON.stringify(loadTags(indexHtml))
   for (const view of SHELL_VIEWS) {
     const dir = join(dist, VIEW_META[view].path)

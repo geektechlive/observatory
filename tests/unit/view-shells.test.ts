@@ -138,7 +138,7 @@ describe('the orrery shell’s share card (#255)', () => {
 })
 
 // The flip (#292, #289): `/` becomes the orrery, so `/orrery/` puts its canonical on `/`, and the
-// home's poster (static HTML in index.html, spec "The opening as built") must not reach another
+// home's poster (static HTML the build writes into dist/index.html, #332) must not reach another
 // shell. Inert today: `ALL_VIEWS_ARE_HOME` is false, so no shell changes until it flips.
 interface FlipShells {
   renderShell: (html: string, view: ConsoleView, flipped?: boolean) => string
@@ -224,6 +224,77 @@ describe('no shell carries the home poster (#289, spec "The opening as built")',
   it('throws when a poster is opened and never closed', () => {
     const broken = indexHtml.replace('<body>', `<body>${flip.POSTER_START}<div id="poster"></div>`)
     expect(() => flip.renderShell(broken, 'sun')).toThrow(/poster/)
+  })
+})
+
+// The poster in the `/` shell (#332). The build writes it into dist/index.html only when the flip's
+// constant is set, so a default visitor's `/` is byte-for-byte what it was; source index.html never
+// has it. The CSP has no inline script, so a script could not decide per visitor (ADR 0040).
+describe('the home shell carries the poster from the flip (#332)', () => {
+  const renderHome = (
+    shells as unknown as { renderHome: (html: string, flipped?: boolean) => string }
+  ).renderHome
+  const flipped = renderHome(indexHtml, true)
+  const between = (html: string) =>
+    html.slice(
+      html.indexOf(flip.POSTER_START),
+      html.indexOf(flip.POSTER_END) + flip.POSTER_END.length,
+    )
+
+  it('leaves the home exactly as it is while the constant is false', () => {
+    expect(renderHome(indexHtml, false)).toBe(indexHtml)
+    expect(renderHome(indexHtml)).toBe(indexHtml)
+    expect(flipped).not.toBe(indexHtml)
+  })
+
+  it('puts the poster first in the body, inside its markers, so it paints with the HTML', () => {
+    const body = flipped.slice(flipped.indexOf('<body>') + '<body>'.length)
+    expect(body.trimStart().startsWith(flip.POSTER_START)).toBe(true)
+    expect(flipped).toContain('data-next-poster')
+    expect(flipped.indexOf(flip.POSTER_START)).toBeLessThan(flipped.indexOf('<div id="root">'))
+  })
+
+  it('needs no stylesheet, token or script: inline CSS in hex, no var(), no script tag', () => {
+    const block = between(flipped)
+    expect(block).toContain('<style>')
+    expect(block).not.toMatch(/var\(/)
+    expect(block).not.toMatch(/<script/i)
+    expect(block).not.toMatch(/\son\w+=/i)
+    expect(block).not.toMatch(/oklch/)
+  })
+
+  it('does not cover the noscript message, and lifts itself if no script ever runs', () => {
+    const block = between(flipped)
+    expect(block).toMatch(/<noscript>\s*<style>[^<]*\[data-next-poster\][^<]*display:\s*none/)
+    expect(block).toMatch(/animation:[^;]*\d+s/)
+  })
+
+  it('reaches no other shell, flipped or not', () => {
+    for (const view of shellViews) {
+      expect(flip.renderShell(flipped, view, true)).not.toContain('data-next-poster')
+      expect(flip.renderShell(flipped, view, false)).toBe(flip.renderShell(indexHtml, view, false))
+    }
+  })
+
+  it('keeps the load tags the same in the home and every shell (ADR 0017)', () => {
+    const loadTags = (shells as { loadTags: (html: string) => string[] }).loadTags
+    for (const view of shellViews) {
+      expect(loadTags(flip.renderShell(flipped, view, true))).toEqual(loadTags(flipped))
+    }
+    expect(loadTags(flipped)).toEqual(loadTags(indexHtml))
+  })
+
+  it('takes no imports, so Node runs it as it is (it is built into the shell by the script)', () => {
+    const source = readFileSync(join(ROOT, 'src', 'next', 'opening', 'shellPoster.ts'), 'utf8')
+    expect(source).not.toMatch(/^\s*import\s/m)
+  })
+
+  it('throws when index.html has no body to put it in', () => {
+    expect(() => renderHome(indexHtml.replace('<body>', '<main>'), true)).toThrow(/body/)
+  })
+
+  it('does not stack a second poster on a home that has one', () => {
+    expect(renderHome(flipped, true)).toBe(flipped)
   })
 })
 

@@ -1,19 +1,40 @@
-import type { RefObject } from 'react'
+import { type RefObject, useEffect, useState } from 'react'
 
 import styles from './opening.module.css'
+import {
+  POSTER_RING_RADII as RING_RADII,
+  POSTER_STATUS,
+  POSTER_VIEW_H as VIEW_H,
+  POSTER_VIEW_W as VIEW_W,
+  POSTER_WORDMARK,
+} from './shellPoster'
 import type { useOpening } from './useOpening'
 
 type OpeningState = ReturnType<typeof useOpening>
 
-/** Concentric ellipses round a dot: the solar system, drawn once. Static, nothing moves. */
-const RING_RADII = [70, 140, 220, 310, 410]
-const VIEW_W = 940
-const VIEW_H = 340
+/**
+ * From the flip the `/` shell carries the poster as static HTML (`shellPoster.ts`, written by
+ * `scripts/view-shells.mjs`), so it paints with the document. The page adopts that node rather
+ * than drawing a second one: the opening's phase (`useOpening`) stays the one thing that decides
+ * when it lifts and when it goes. No node (the preview before the flip, `/orrery/`, `/sun/`):
+ * the poster is drawn below, as before.
+ */
+function useShellPoster(phase: OpeningState['poster']): boolean {
+  const [node] = useState(() =>
+    document.querySelector<HTMLElement>('[data-next-poster][data-shell]'),
+  )
+  useEffect(() => {
+    if (!node) return
+    if (phase === 'gone') node.remove()
+    else node.setAttribute('data-state', phase)
+  }, [node, phase])
+  return node !== null
+}
 
 function Poster({ state }: { state: 'shown' | 'lifting' }) {
   return (
     <div className={styles.poster ?? ''} data-next-poster="" data-state={state} aria-hidden="true">
-      <p className={styles.wordmark ?? ''}>Observatory</p>
+      <p className={styles.wordmark ?? ''}>{POSTER_WORDMARK}</p>
       <svg
         className={styles.rings ?? ''}
         viewBox={`0 0 ${String(VIEW_W)} ${String(VIEW_H)}`}
@@ -31,7 +52,7 @@ function Poster({ state }: { state: 'shown' | 'lifting' }) {
         ))}
         <circle className={styles.sun ?? ''} cx={VIEW_W / 2} cy={VIEW_H / 2} r="5" />
       </svg>
-      <p className={styles.status ?? ''}>The solar system, now · starting</p>
+      <p className={styles.status ?? ''}>{POSTER_STATUS}</p>
     </div>
   )
 }
@@ -51,10 +72,11 @@ interface OpeningLayerProps {
  */
 export function OpeningLayer({ opening, hud, live }: OpeningLayerProps) {
   const { poster, sweep, skip } = opening
+  const inShell = useShellPoster(poster)
   return (
     <>
       <p ref={live} className="visually-hidden" role="status" aria-live="polite" />
-      {poster !== 'gone' && <Poster state={poster} />}
+      {!inShell && poster !== 'gone' && <Poster state={poster} />}
       {sweep === 'running' && (
         <div ref={hud} className={styles.hud ?? ''} data-opening-hud="">
           <div aria-hidden="true">

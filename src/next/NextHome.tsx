@@ -31,8 +31,9 @@ const LOADING_STAGE: OrreryStage = { mode: 'loading', renderer: null, craft: 'pe
  * The stage fills the viewport (#288): the corners, About and the footer's credits are in
  * `./chrome`, and the classic page's frame is gone (NextHome.module.css).
  *
- * It opens with a poster over the load, then the Voyager 1977-to-now sweep (#280): the poster is
- * drawn here, in the preview's lazy chunk, because the shell is shared with default visitors.
+ * It opens with a poster over the load, then the Voyager 1977-to-now sweep (#280): until the flip
+ * the poster is drawn here, in the preview's lazy chunk, because the shell is shared with default
+ * visitors; from the flip the build writes it into the shell and `OpeningLayer` adopts it (#332).
  */
 export function NextHome() {
   const [stage, setStage] = useState<OrreryStage>(LOADING_STAGE)

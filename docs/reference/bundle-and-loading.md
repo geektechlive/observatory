@@ -267,6 +267,59 @@ adds nothing to it beyond the switch (363 bytes, design README).
 preview run's requests. It loads production (or a base URL given as the fourth argument) 10
 times per condition, each cold; never run it from `pnpm verify`.
 
+### The poster in the `/` shell (#332, measured locally 2026-11-30)
+
+**What it is and why it waits for the flip.** From the flip, `scripts/view-shells.mjs` writes the
+opening poster (static HTML and self-contained inline CSS, `src/next/opening/shellPoster.ts`) into
+`dist/index.html`, first in `<body>`, so it paints with the document. Before the flip it writes
+nothing, because the shell is served to every visitor and the preview flag is read by script
+after parse; a poster there would paint over the classic home. Options weighed: a tiny inline
+script that reads the flag and reveals a hidden poster needs `script-src` to allow it (a hash
+entry in `public/_headers`, today `script-src 'self' https://static.cloudflareinsights.com`), which
+is the owner's call, and a blocking external script adds a request to every visitor's first paint;
+neither was built. Building the poster in at the flip needs no CSP change (`style-src` already
+allows inline style).
+
+**What was measured, and what it can tell.** `perf-home.mjs slow4g 3` (same profile as above:
+iPhone 13 emulation, Slow 4G, 4x CPU, cold) against two local `vite preview` servers on this
+machine, with no `/api` behind them and possibly sharing the CPU with another agent's work. A:
+the build as it is (shell without poster). B: the same build with the flip's poster written into
+`index.html` by the build's own function (`renderHome(html, true)`), JS unchanged. Only first
+paint is meaningful: the page's own lift and sweep times are not (no feeds), and the probe's
+"poster painted" mark for a node that exists at parse time is the DOMContentLoaded frame (2.47 s
+in B), not the paint, so **first contentful paint is the number**. Local runs are compared with
+local runs only: A's classic home paints at 2.68 s here against 2.90 s on production.
+
+| Medians of 3, Slow 4G + 4x CPU, local | Classic home (A)   | Preview, poster from the lazy chunk (A) | Preview, poster in the shell (B) |
+| ------------------------------------- | ------------------ | --------------------------------------- | -------------------------------- |
+| First contentful paint                | 2.68 s (2.68-2.68) | 4.63 s (4.63-4.64)                      | 1.55 s (1.55-1.55)               |
+| Head stylesheet finished              | 1.48 s             | 1.47 s                                  | 1.47 s                           |
+| Document finished                     | 0.58 s             | 0.58 s                                  | 0.58 s                           |
+
+- **The shell poster paints about 80 ms (73 to 84 ms) after the head stylesheet finishes** (1.47 to 1.55 s), and
+  1.1 s before the classic home's first paint. Production's stylesheet finished at 1.71 s and its
+  document at 0.68 s, so the production figure should be about 1.8 s (UNVERIFIED: an inference
+  from this offset; re-measure on production after the flip, see the flip checklist).
+- **Inline CSS on the poster does not beat the head stylesheet.** A render-blocking
+  `<link rel="stylesheet">` in `<head>` holds the first paint of the whole document, inline
+  `<style>` in `<body>` included, and the only ways to stop it blocking need script (an `onload`
+  swap, which the CSP forbids). The inline CSS earns its place by making the poster independent of
+  that sheet's and `NextHome`'s tokens and fonts: drawn from the shell it is styled the moment
+  anything paints. Cost: 1,980 bytes more `index.html` (5,627 to 7,607 raw, 1,995 to 2,712 gzip,
+  +717 B), for every `/` visit after the flip; none before it.
+- **So the achievable target on this profile is the head stylesheet's end, not 0.75 s.** The
+  prototype's 0.75 s was measured without that stylesheet and without production's 0.68 s
+  document. Going lower means shrinking or splitting the 11.5 kB gzip entry stylesheet, which is
+  a different issue.
+- **Bundle:** against a build of the parent commit (`git archive`), `check-bundle`'s `entry-gzip`
+  prints 156.4 kB for both (the 156.1 kB quoted above was a measurement from earlier that day,
+  before other work landed; not traced), and the first-load files are the same size: `index.js` 52,141 B gzip both, `vendor.js` 103,877, the stylesheet 11,457; 96 files
+  in `dist/assets` both ways, same names bar their hashes (a changed `NextHome` renames the
+  entry, which renames everything that imports it). `NextHome` gained 92 B gzip (17,664 to 17,756),
+  the adoption hook and the shared constants. The first attempt kept the poster's HTML string
+  in the lazy chunk (+714 B), so `shellPosterHtml` is a function, which the bundler drops when
+  unused.
+
 ## Real-visitor numbers
 
 Cloudflare Web Analytics (RUM) through GraphQL: `rumWebVitalsEventsAdaptiveGroups` and

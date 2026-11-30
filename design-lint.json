@@ -5,6 +5,7 @@
     "src/styles/tokens.css",
     "src/styles/palette.css",
     "src/next/look-a.css",
+    "src/next/opening/shellPoster.ts",
     "src/lib/palette.ts",
     "src/lib/basemap.ts",
     "src/lib/color.ts"

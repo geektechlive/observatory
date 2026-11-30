@@ -66,3 +66,7 @@ are not comparable with the 4.75 s there; classic against preview under the same
 - The Decision above was made for `/orrery/`, a page visitors chose. After the flip it covers
   every visitor's first page. Whether it still holds is the owner's call, with the real-phone
   check (#290's remaining scope) and Cloudflare Web Analytics after the flip as the evidence.
+
+## Addendum 2026-11-30 (later): the poster in the shell (#332)
+
+The note above that the flip "moves the poster into the `/` shell" is built: the build writes it into `dist/index.html` when the flip's constant is set (ADR 0040, addendum of the same date). Measured on local builds under the same Slow 4G + 4x profile (3 runs, no `/api`, so first paint only): first contentful paint 1.55 s with the shell poster, 4.63 s for the lazy poster, 2.68 s for the classic home. The render-blocking stylesheet sets the floor (1.47 s there; 1.71 s on production), so **the prototype's 0.75 s is not a target for the real site**. Production is expected near 1.8 s after the flip, to be re-measured then. The first load is unchanged (`index.js` 52,141 B gzip before and after, the build's other first-load files equal); `index.html` grows by 717 B gzip after the flip.
