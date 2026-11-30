@@ -548,8 +548,11 @@ function subjectOf(item: FeedItem, input: FeedInput): string {
   return item.id
 }
 
-/** The feed, ranked and cut. Items whose subject another item already covers are dropped. */
-export function buildFeed(input: FeedInput): FeedItem[] {
+/**
+ * The feed, ranked and cut to `limit` (the eight the hub shows; Expand asks for `Infinity`, #309).
+ * Items whose subject another item already covers are dropped.
+ */
+export function buildFeed(input: FeedInput, limit = MAX_ITEMS): FeedItem[] {
   const { nowMs } = input
   const all: Base[] = [
     ...(input.quakes ? quakeItem(input.quakes, nowMs) : []),
@@ -588,7 +591,7 @@ export function buildFeed(input: FeedInput): FeedItem[] {
     seenSubjects.add(subject)
     out.push(item)
   }
-  return out.slice(0, MAX_ITEMS)
+  return out.slice(0, limit)
 }
 
 /**

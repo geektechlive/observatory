@@ -20,6 +20,7 @@ export const FLARE_CLASS = 'M2.3'
 export const CME_SPEED = 1240
 export const LAUNCH_NAME = 'Test Mission One'
 export const NEWS_TITLE = 'Test craft reaches the heliopause'
+export const NEWS_FILLER = 'Test wire item'
 export const APOD_TITLE = 'A test nebula'
 export const APOD_CREDIT = 'Jane Q. Astronomer'
 
@@ -122,14 +123,16 @@ export async function serveTodayFeeds(
   await page.route('**/api/space-news', (route) =>
     route.fulfill(
       json({
+        // Eight, as the Function sends (`limit=8`): the console lists seven, Expand lists all (#309).
         articles: [
-          {
-            title: NEWS_TITLE,
-            site: 'Test Wire',
-            publishedAt: iso(Date.now() - 2 * HOUR),
-            url: 'https://example.com/news/1',
-          },
-        ],
+          NEWS_TITLE,
+          ...Array.from({ length: 7 }, (_, i) => `${NEWS_FILLER} ${i + 2}`),
+        ].map((title, i) => ({
+          title,
+          site: 'Test Wire',
+          publishedAt: iso(Date.now() - (i + 2) * HOUR),
+          url: `https://example.com/news/${i + 1}`,
+        })),
         updatedAt: iso(Date.now()),
       }),
     ),

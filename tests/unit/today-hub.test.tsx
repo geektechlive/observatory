@@ -30,9 +30,14 @@ const item = (over: Partial<FeedItem>): FeedItem => ({
   ...over,
 })
 
-function show(items: FeedItem[], ready = true, pick = vi.fn()) {
+function show(
+  items: FeedItem[],
+  ready = true,
+  pick = vi.fn(),
+  { all = items, expanded = false }: { all?: FeedItem[]; expanded?: boolean } = {},
+) {
   render(
-    <TodayContext.Provider value={{ items, ready, pick }}>
+    <TodayContext.Provider value={{ items, all, ready, pick, expanded }}>
       <TodayTab />
     </TodayContext.Provider>,
   )

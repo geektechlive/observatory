@@ -376,6 +376,97 @@ test.describe('a phone (390 px)', () => {
   })
 })
 
+const expandButton = (page: Page) => hub(page).getByRole('button', { name: 'Expand' })
+const collapseButton = (page: Page) => hub(page).getByRole('button', { name: 'Collapse' })
+const newsLinks = (page: Page) => hub(page).locator('ol li a')
+
+async function openNews(page: Page): Promise<void> {
+  await hub(page).getByRole('tab', { name: 'News' }).click()
+  await expect(newsLinks(page).first()).toBeVisible({ timeout: 30_000 })
+}
+
+test.describe('the hub’s Expand at 1440 px (#309)', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('lists all eight news articles, stays clear of the time bar and the note, and Escape collapses it', async ({
+    page,
+  }) => {
+    await open(page)
+    await expect(hub(page)).toBeVisible({ timeout: 60_000 })
+    await openNews(page)
+    await expect(newsLinks(page)).toHaveCount(7)
+
+    await expandButton(page).click()
+
+    await expect(newsLinks(page)).toHaveCount(8)
+    await expect(hub(page)).toHaveAttribute('data-expanded', '')
+    const box = await hub(page).boundingBox()
+    const bar = await page.getByRole('button', { name: 'Now', exact: true }).boundingBox()
+    const note = page.getByRole('note').filter({ hasText: 'New here?' })
+    await expect(note).toBeVisible()
+    const noteBox = await note.boundingBox()
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0)
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(noteBox?.y ?? 0)
+
+    await page.keyboard.press('Escape')
+
+    await expect(hub(page)).not.toHaveAttribute('data-expanded', '')
+    await expect(newsLinks(page)).toHaveCount(7)
+    await expect(expandButton(page)).toBeFocused()
+  })
+
+  test('About opened over an expanded hub takes the first Escape, and the hub stays expanded', async ({
+    page,
+  }) => {
+    await open(page)
+    await expect(hub(page)).toBeVisible({ timeout: 60_000 })
+    await expandButton(page).click()
+    await expect(collapseButton(page)).toBeVisible()
+    await page.getByRole('button', { name: 'About' }).click()
+    const dialog = page.getByRole('dialog', { name: 'About' })
+    await expect(dialog).toBeVisible()
+    // The dialog moves focus in and attaches its keys together: wait for it before pressing.
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
+
+    await page.keyboard.press('Escape')
+
+    await expect(dialog).toHaveCount(0)
+    await expect(hub(page)).toHaveAttribute('data-expanded', '')
+  })
+})
+
+test.describe('the hub’s Expand on a phone (#309)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the expanded sheet keeps the scale badge visible; Escape collapses, then lowers the sheet', async ({
+    page,
+  }) => {
+    await open(page)
+    const handle = page.getByRole('button', { name: /^Today/ })
+    await expect(handle).toBeVisible({ timeout: 60_000 })
+    await handle.click()
+    await expect(hub(page)).toBeVisible()
+    await openNews(page)
+    await expandButton(page).click()
+    await expect(newsLinks(page)).toHaveCount(8)
+
+    // The badge is the marker that the orrery is not to scale: the sheet may not cover it.
+    const badge = page.locator('[data-orrery-badge]')
+    await expect(badge).toBeVisible()
+    const badgeBox = await badge.boundingBox()
+    const sheetBox = await page.locator('[data-today-sheet]').boundingBox()
+    expect((badgeBox?.y ?? 0) + (badgeBox?.height ?? 0)).toBeLessThanOrEqual(sheetBox?.y ?? 0)
+
+    await page.keyboard.press('Escape')
+    await expect(hub(page)).not.toHaveAttribute('data-expanded', '')
+    await expect(hub(page)).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(hub(page)).toHaveCount(0)
+    await expect(handle).toBeFocused()
+  })
+})
+
 test.describe('the classic pages are as they were', () => {
   // The new chunks, and the preview's own (NextHome holds the hub and, since #288, the corner chrome;
   // AboutPanel is opened from it): a classic page loads none.

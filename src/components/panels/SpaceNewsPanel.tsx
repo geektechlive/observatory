@@ -8,7 +8,14 @@ import { panelView } from '@/lib/panelView'
 
 import styles from './space-news-panel.module.css'
 
-export function SpaceNewsPanel() {
+/** The console's list is the newest seven; the Function sends eight (`functions/api/space-news.ts`). */
+const CONSOLE_ARTICLES = 7
+
+/**
+ * Mission Intel. `all` lists every article the Function sends, for the preview hub's Expand (#309);
+ * the default is the console's own cut, so the classic site is unchanged.
+ */
+export function SpaceNewsPanel({ all = false }: { all?: boolean }) {
   const query = useSpaceNews()
   const view = panelView(query, 'space-news')
 
@@ -34,7 +41,7 @@ export function SpaceNewsPanel() {
     <GlassPanel variant="tile" label="Mission Intel">
       <DataAge {...age} />
       <ol className={styles.list ?? ''}>
-        {data.articles.slice(0, 7).map((a, i) => (
+        {(all ? data.articles : data.articles.slice(0, CONSOLE_ARTICLES)).map((a, i) => (
           <li key={`${a.url}-${i}`} className={styles.item ?? ''}>
             <a
               href={httpsHref(a.url)}

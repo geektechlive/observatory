@@ -54,7 +54,9 @@ function Row({ item, onPick }: { item: FeedItem; onPick: (item: FeedItem) => voi
  * feeds, Space-Track.org included, because re-entry predictions are its data.
  */
 export function TodayTab() {
-  const { items, ready, pick } = useContext(TodayContext)
+  const { items: ranked, all, ready, pick, expanded } = useContext(TodayContext)
+  // Expand lists every ranked item; collapsed it is the top eight (#309).
+  const items = expanded ? all : ranked
   return (
     <div className={styles.today ?? ''}>
       <p className={styles.count ?? ''}>

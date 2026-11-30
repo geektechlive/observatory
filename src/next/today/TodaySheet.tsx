@@ -19,6 +19,7 @@ const HANDLE_PX = 44
  * - Focus goes into the sheet when it rises (the hub's heading) and back to the handle when it
  *   lowers; the tabs inside are the hub's own, with a roving tabindex.
  * - The hub is drawn only while raised: the feed's hooks and the scene layer run either way.
+ * - Expand (#309) takes the sheet's whole height under the corner block; Escape collapses it first.
  * - The one motion is the 200 ms rise (today.module.css), once, cut by reduced motion.
  * - The handle's place is measured from the time bar, which is taller on narrower phones. The
  *   "New here?" note is set above it through `--today-handle-top` on the page.
@@ -51,6 +52,8 @@ export function TodaySheet({ feed }: { feed: TodayFeed }) {
     if (!raised) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
+      // An Expanded hub is the top layer (#309): its own listener collapses it, and this one waits.
+      if (sheet.current?.querySelector('[data-today-hub][data-expanded]')) return
       e.preventDefault()
       focusAfter.current = 'handle'
       setRaised(false)

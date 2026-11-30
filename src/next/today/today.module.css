@@ -139,6 +139,68 @@
   text-transform: uppercase;
 }
 
+/* The heading and Expand (#309), the destination panel's control in the same look. */
+.head {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.expand {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--next-rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-label);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.expand:hover {
+  color: var(--next-ink);
+  border-color: var(--next-ink-3);
+}
+
+.expand:focus-visible,
+.heading:focus-visible {
+  outline: 2px solid var(--next-ink);
+  outline-offset: 2px;
+}
+
+/* Wide, expanded: wider, from the left, as the destination panel's Expand is from the right. It
+   keeps the collapsed hub's top and height, so it stays clear of the "New here?" chip and the time
+   bar below, and it is solid, like the destination panel: orbit lines through a list read as noise.
+   No motion: it is a change of size, and nothing here animates. */
+@media (width >= 900px) {
+  .hub[data-placement='stage'][data-expanded] {
+    width: min(72%, 1080px);
+    background: var(--next-field);
+  }
+}
+
+/* A phone, expanded: the sheet takes the full height under the corner block and the "NOT TO SCALE"
+   badge, not just its content's. The badge says the orrery is not to scale, so the sheet starts
+   below it: `--space-7` is the offset the stage's notices use under the same badge
+   (NextHome.module.css). The corner block stays (it is the chrome, and above the sheet); the
+   destination sheet hides it, the hub does not need to. */
+@media (width <= 899px) {
+  .sheet[data-raised]:has(.hub[data-expanded]) {
+    top: calc(var(--chrome-h) + var(--space-7));
+    max-height: none;
+  }
+
+  .expand {
+    min-height: 44px;
+  }
+}
+
 .tabs {
   display: flex;
   flex: 1 1 auto;

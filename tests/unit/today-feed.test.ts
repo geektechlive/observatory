@@ -384,6 +384,14 @@ describe('ordering, de-duplication and the cut', () => {
     expect(ranks).toEqual([...ranks].sort((a, b) => b - a))
   })
 
+  it('lists every ranked item when asked for no limit, the same order with MAX_ITEMS of them first (#309)', () => {
+    const cut = buildFeed(everything())
+    const all = buildFeed(everything(), Infinity)
+    expect(all.length).toBeGreaterThan(MAX_ITEMS)
+    expect(ids(all).slice(0, MAX_ITEMS)).toEqual(ids(cut))
+    expect(new Set(ids(all)).size).toBe(all.length)
+  })
+
   it('breaks a tie by the newer time, then by id, so the order never flickers between polls', () => {
     const items = feed({
       events: [

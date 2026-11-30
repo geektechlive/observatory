@@ -16,14 +16,17 @@ import { toFeed } from '@/lib/voice'
 import type { OrreryApproach } from '@/schemas/orreryNeo'
 
 import { useFollow } from '../destination/followStore'
-import { buildFeed, type FeedInput, type FeedItem } from './todayFeed'
+import { buildFeed, type FeedInput, type FeedItem, MAX_ITEMS } from './todayFeed'
 
 const HOUR_MS = 3_600_000
 /** The feed's own clock: ages and "in 3 h" move by the minute, and re-ranking is cheap. */
 const TICK_MS = 60_000
 
 export interface TodayFeed {
+  /** The top `MAX_ITEMS` of `all`: what the hub, the handle's count and the scene layer use. */
   items: readonly FeedItem[]
+  /** Every ranked item, for the hub's Expand (#309). */
+  all: readonly FeedItem[]
   /** At least one source has answered, so an empty list means a quiet day, not a slow load. */
   ready: boolean
 }
@@ -43,6 +46,18 @@ function useStableItems(items: readonly FeedItem[]): readonly FeedItem[] {
     return items
   }
   return kept.items
+}
+
+/**
+ * The ranked list as the hub reads it (#309): `all` for Expand and its first `MAX_ITEMS` as `items`
+ * for the hub, the handle's count and the scene layer. Both are kept stable on their own, so a
+ * change below the top eight (a tail item's age ticking, a low-rank item arriving) hands the pulse
+ * and the DSN layer the same `items` array and they do not start over.
+ */
+export function useFeedLists(built: readonly FeedItem[]): Pick<TodayFeed, 'items' | 'all'> {
+  const all = useStableItems(built)
+  const items = useStableItems(all.slice(0, MAX_ITEMS))
+  return { items, all }
 }
 
 /**
@@ -103,5 +118,5 @@ export function useTodayFeed(approaches: readonly OrreryApproach[]): TodayFeed {
     input.sentry,
     input.fireballs,
   ].some((part) => part !== null)
-  return { items: useStableItems(buildFeed(input)), ready }
+  return { ...useFeedLists(buildFeed(input, Infinity)), ready }
 }

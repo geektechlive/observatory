@@ -31,7 +31,7 @@ const item: FeedItem = {
   followed: false,
 }
 
-const feed = { items: [item], ready: true }
+const feed = { items: [item], all: [item], ready: true }
 const handle = () => screen.getByRole('button', { name: /^Today/ })
 const hub = () => document.querySelector('[data-today-hub]')
 
