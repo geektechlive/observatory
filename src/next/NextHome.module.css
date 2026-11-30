@@ -34,7 +34,14 @@
   color: var(--next-ink);
 }
 
+/* Where the Today hub sits on a phone (#287), under the orrery; empty (and so no gap) at 900 px and
+   wider, where the hub is over the stage. */
+.dock:empty {
+  display: none;
+}
+
 /* The sweep (#280) runs over a clear stage: the badge waits until it ends. */
-.home[data-sweep='running'] .badge {
+.home[data-sweep='running'] .badge,
+.home[data-sweep='running'] [data-today-hub] {
   visibility: hidden;
 }

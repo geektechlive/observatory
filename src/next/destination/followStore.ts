@@ -47,7 +47,8 @@ interface FollowState {
   toggle: (key: string) => void
 }
 
-// Ordering followed objects first waits for a list to order (#287, #288).
+// The Today hub ranks items about followed places higher (#287, `todayFeed.ts`); the chrome's
+// Following list (#288) is still to come.
 export const useFollow = create<FollowState>((set, get) => ({
   keys: readKeys(),
   toggle: (key) => {

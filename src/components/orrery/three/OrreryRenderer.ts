@@ -122,6 +122,7 @@ import {
 } from './pxClamp'
 import { isSatKey, type SatInfo, satKey, SatLayer, type SatViewState } from './satLayer'
 import { satFacing, satModelPx, satRingPx, SceneModelCache, sunOnScreen } from './satModelFit'
+import type { SceneLayer } from './sceneLayer'
 import { type DriftContext, DriftState, isRealTime, NO_DRIFT_WORLD, rotateAbout } from './shipDrift'
 import {
   type FlightStyle,
@@ -2802,7 +2803,15 @@ export class OrreryRenderer {
     const damping = this.controls.update()
     // The fly-in's timeline (or its wait for the model) moves things every frame.
     const flyMoving = this.fly !== null && this.fly.phase !== 'arrived'
-    if (this.dirty || moving || flying || damping || flyMoving || this.lineEasing) {
+    if (
+      this.dirty ||
+      moving ||
+      flying ||
+      damping ||
+      flyMoving ||
+      this.lineEasing ||
+      this.layerWants
+    ) {
       if (
         now - this.lastDraw >= MIN_FRAME_MS ||
         this.dirty ||
@@ -2828,6 +2837,7 @@ export class OrreryRenderer {
         }
         this.applyMinPixelSize()
         this.followFocus()
+        this.runSceneLayer(now)
         this.drawScene()
         this.lastDraw = now
         this.dirty = false
@@ -2866,6 +2876,7 @@ export class OrreryRenderer {
       flyMoving ||
       this.lineEasing ||
       this.drifting ||
+      this.layerWants ||
       this.opening !== null
     this.canvas.dataset['orreryAnimating'] = String(animating)
     const drifting = String(this.drifting)
@@ -3003,6 +3014,52 @@ export class OrreryRenderer {
     }
   }
 
+  private sceneLayer: SceneLayer | null = null
+  /** The layer is animating (it said so on the last frame): the loop keeps going for it. */
+  private layerWants = false
+
+  /**
+   * Preview seam (#287, ADR 0040): one layer that draws its own objects in the scene (the Today
+   * hub's news pulse and Deep Space Network lines). It is added to the scene here and removed when
+   * cleared; `frame` runs on every drawn frame, so it never requests one (`schedule()` stays the
+   * only place, #91). Pass null to remove it. The classic page sets none, and the preview clears it
+   * when it goes.
+   */
+  setSceneLayer(layer: SceneLayer | null): void {
+    if (this.sceneLayer) this.scene.remove(this.sceneLayer.object)
+    this.sceneLayer = layer
+    this.layerWants = false
+    if (layer) this.scene.add(layer.object)
+    else {
+      delete this.canvas.dataset['orreryNews']
+      delete this.canvas.dataset['orreryDsn']
+    }
+    this.markDirty()
+  }
+
+  private runSceneLayer(now: number): void {
+    const layer = this.sceneLayer
+    if (!layer) return
+    this.layerWants = layer.frame({
+      now,
+      camera: this.camera,
+      position: (key) => this.drawnPosition(key),
+      unitsPerPx: (depth) => this.unitsPerPx(depth),
+      radiusPx: (key) => {
+        const mesh = isBody(key) ? this.bodies.get(key) : undefined
+        return mesh ? this.drawnPx(mesh) : 0
+      },
+      live:
+        this.opening === null && isRealTime(this.clock.motion(), this.clock.simTime(), Date.now()),
+      animate: !this.reducedMotion && document.visibilityState !== 'hidden',
+      report: (name, value) => {
+        // `news` is `data-orrery-news`; the dataset name is camel case.
+        const key = `orrery${name.charAt(0).toUpperCase()}${name.slice(1)}`
+        if (this.canvas.dataset[key] !== value) this.canvas.dataset[key] = value
+      },
+    })
+  }
+
   /** Removes every arrival setting: the classic framings are back. */
   clearArrivals(): void {
     this.arrivals.clear()
@@ -3035,6 +3092,8 @@ export class OrreryRenderer {
 
   dispose(): void {
     this.earthHook = null
+    this.sceneLayer = null
+    this.layerWants = false
     this.disposed = true
     this.listenForDrift(false)
     this.stopPixelWatch()

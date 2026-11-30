@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { DestinationAddressProps } from '@/components/orrery/destinationSlot'
 import { navigate, readLocation, subscribeLocation, urlWithHash } from '@/lib/viewRoute'
@@ -7,6 +7,8 @@ import { EarthStopHost } from '../earth/EarthStopHost'
 import { useNearSync } from '../near/nearStore'
 import { placeAlias } from '../orbit/orbitPlace'
 import { useSatPanelSync } from '../orbit/satPanelStore'
+import { useDock } from '../today/dockStore'
+import { TodayHome } from '../today/TodayHome'
 import { type Destination, destinationHash, parseDestination } from './address'
 import { useDestination } from './destinationStore'
 import { framePlace } from './placeKeys'
@@ -126,6 +128,24 @@ export function DestinationAddress({
     })
   }, [seq, ready, step])
 
-  // The Earth stop's markers and arrival size (#283); nothing until Earth is chosen.
-  return <EarthStopHost renderer={renderer} selected={selected} tab={tab} />
+  // The Earth stop's markers and arrival size (#283); nothing until Earth is chosen. The Today hub
+  // (#287) is home's own: it shows while no object is chosen and the address names no place, so it
+  // is never beside a destination panel; its scene layer (the news pulse and the Deep Space
+  // Network lines) is on the renderer only then too, so a stop's own view is not ringed.
+  const params = useSyncExternalStore(
+    subscribeLocation,
+    () => readLocation().params,
+    () => '',
+  )
+  const openingOver = useDock((s) => s.openingOver)
+  // Not over the opening sweep's clear stage (it would only slow it), and only with a place unnamed.
+  const atHome = openingOver && selected === null && parseDestination(params).place === null
+  return (
+    <>
+      <EarthStopHost renderer={renderer} selected={selected} tab={tab} />
+      {/* Only with a 3D view up: a pick flies there, and over the "lost its graphics" notice or the
+          WebGL message the hub would cover the Restart button. */}
+      {atHome && renderer && <TodayHome renderer={renderer} approaches={approaches} />}
+    </>
+  )
 }

@@ -17,9 +17,8 @@ const LaunchPanel = lazy(() =>
  * Launches (#284): the upcoming rocket launches from RocketLaunch.live, with the console's panel
  * (countdown, window, pad, weather) under a lead.
  *
- * One tab for two places: the Earth orbit stop mounts it now and the Today hub (#287) mounts it
- * too, so it takes no props and knows nothing about the stop it sits in. Mount it by adding a tab
- * that points at `LaunchesTab`; nothing here changes.
+ * One tab for two places: the Earth orbit stop (#284) and the Today hub (#287) both mount it, so it
+ * takes no props and knows nothing about the place it sits in.
  */
 export function LaunchesTab() {
   const { data } = useLaunches()

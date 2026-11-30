@@ -25,27 +25,21 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { SOURCE_NAMES } from '@/lib/health'
-import { STOPS } from '@/next/destination/registry'
+import { STOPS, TODAY_HUB } from '@/next/destination/registry'
 
 /** The units that build the stops: Earth, Earth orbit, Sun, Moon/Mars/Near Earth/Beyond, Today. */
 const ISSUES = [283, 284, 285, 286, 287] as const
 type Issue = (typeof ISSUES)[number]
 
-/** Sources that no stop mounts yet, and the issue that will. From the plan's no-data-lost map. */
-const PENDING_SOURCES: Readonly<Record<string, Issue>> = {
-  // Today hub (#287): Today feed, Launches, News, Picture of the day.
-  'space-news': 287,
-  apod: 287,
-}
+/**
+ * Sources that no stop mounts yet, and the issue that will. From the plan's no-data-lost map.
+ * Empty since the Today hub (#287) mounted the last two. A new source must be mounted by a tab,
+ * or named here against the issue that will, and the flip (#292) needs this empty.
+ */
+const PENDING_SOURCES: Readonly<Record<string, Issue>> = {}
 
-/** Panels that no stop mounts yet, by file name without `.tsx`. */
-const PENDING_PANELS: Readonly<Record<string, Issue>> = {
-  // Today hub (#287)
-  SpaceNewsPanel: 287,
-  ApodCard: 287,
-  Ticker: 287,
-  ConsoleVoice: 287,
-}
+/** Panels that no stop mounts yet, by file name without `.tsx`. Empty, as above. */
+const PENDING_PANELS: Readonly<Record<string, Issue>> = {}
 
 /** Files that are not a panel of their own, each with the reason. A helper must have a parent. */
 const EXEMPT_PANELS: Readonly<Record<string, string>> = {
@@ -57,6 +51,10 @@ const EXEMPT_PANELS: Readonly<Record<string, string>> = {
   GlassPanel: 'a layout wrapper, not data',
   GlobeHost:
     "the classic Earth console's globe; the Earth stop draws its markers on the orrery's own Earth (ADR 0040, option B), so no stop mounts it, and it goes at the flip (#292)",
+  Ticker:
+    "folded into the Today hub's feed (#287): src/next/today/todayFeed.ts reads the ticker's sources and ranks them, so the strip itself goes at the flip (#292)",
+  ConsoleVoice:
+    "folded into the Today hub's feed (#287): the feed writes the same sentences from the same feeds (voice.ts), so the line itself goes at the flip (#292)",
 }
 
 /** The files outside the enumerated folders that are panels all the same. */
@@ -183,7 +181,8 @@ describe('the coverage check itself', () => {
   })
 })
 
-const tabs = STOPS.flatMap((s) => s.tabs)
+// The Today hub is not one of STOPS (it claims no scene key), but its tabs mount sources all the same.
+const tabs = [...STOPS, TODAY_HUB].flatMap((s) => s.tabs)
 const mountedSources = new Set<string>(tabs.flatMap((t) => t.mounts.sources))
 const mountedPanels = new Set<string>(tabs.flatMap((t) => t.mounts.panels))
 
@@ -241,13 +240,29 @@ describe('no data is lost (#274): every source and panel has a stop', () => {
     expect(pending.filter(([, issue]) => issue === 285)).toEqual([])
   })
 
+  it('leaves nothing pending on the Today hub (#287), the moon, Mars, Near Earth or Beyond (#286)', () => {
+    const pending = [...Object.entries(PENDING_SOURCES), ...Object.entries(PENDING_PANELS)]
+    expect(pending.filter(([, issue]) => issue === 286 || issue === 287)).toEqual([])
+  })
+
   it('gives every exempt panel a reason', () => {
     for (const reason of Object.values(EXEMPT_PANELS)) expect(reason.length).toBeGreaterThan(8)
   })
 })
 
 describe('before the flip (#292)', () => {
-  // The default site's panels stay until every one has a stop. Flip this to a real test (and
-  // delete the two maps above) when the last unit lands.
-  it.todo('PENDING_SOURCES and PENDING_PANELS must both be empty before the flip (#292)')
+  // The default site's panels stay until every one has a stop, and the last unit (#287) has
+  // landed: from here a source or panel that is neither mounted nor exempt fails the two checks
+  // above, and none may be left pending.
+  it('has no source or panel pending: every one is mounted by a stop or exempt with a reason', () => {
+    expect(PENDING_SOURCES).toEqual({})
+    expect(PENDING_PANELS).toEqual({})
+  })
+
+  it('mounts the Today hub: Today, Launches, News and the Picture of the day', () => {
+    expect(mountedSources.has('space-news')).toBe(true)
+    expect(mountedSources.has('apod')).toBe(true)
+    expect(mountedPanels.has('SpaceNewsPanel')).toBe(true)
+    expect(mountedPanels.has('ApodCard')).toBe(true)
+  })
 })

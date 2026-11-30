@@ -13,6 +13,7 @@ import {
   stopForKey,
   STOPS,
   SUN_STOP,
+  TODAY_HUB,
 } from '@/next/destination/registry'
 import { saysSame, shownDestination } from '@/next/destination/shown'
 import {
@@ -232,5 +233,43 @@ describe('the Moon, Mars, Near Earth and Beyond stops (#286)', () => {
       expect(stopForKey(key)).toBe(OBJECT_STOP)
     }
     expect(tabs(OBJECT_STOP)).toEqual(['now'])
+  })
+})
+
+describe('the Today hub (#287)', () => {
+  it('has four tabs, in order: Today, Launches, News, Picture of the day', () => {
+    expect(TODAY_HUB.id).toBe('today')
+    expect(TODAY_HUB.tabs.map((t) => t.id)).toEqual(['today', 'launches', 'news', 'picture'])
+    expect(TODAY_HUB.tabs.map((t) => t.label)).toEqual([
+      'Today',
+      'Launches',
+      'News',
+      'Picture of the day',
+    ])
+  })
+
+  it('is not one of the stops: it claims no scene key, so no pick can land on it', () => {
+    expect(STOPS).not.toContain(TODAY_HUB)
+    for (const key of ['Earth', 'Sun', 'naif:301', 'sat:25544', 'L1', 'sb:1', '', 'today']) {
+      expect(TODAY_HUB.matches(key)).toBe(false)
+    }
+  })
+
+  it('has ids that are safe in an address (lowercase words), unique within the hub', () => {
+    const ids = TODAY_HUB.tabs.map((t) => t.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const id of ids) expect(id).toMatch(/^[a-z][a-z0-9-]*$/)
+  })
+
+  it('reads an unknown or missing tab as the first, Today', () => {
+    expect(resolveTab(TODAY_HUB, null).id).toBe('today')
+    expect(resolveTab(TODAY_HUB, 'nope').id).toBe('today')
+    expect(resolveTab(TODAY_HUB, 'picture').id).toBe('picture')
+  })
+
+  it('shares the Launches tab with the Earth orbit stop, as one component', () => {
+    const orbit = EARTH_ORBIT_STOP.tabs.find((t) => t.id === 'launches')
+    const hub = TODAY_HUB.tabs.find((t) => t.id === 'launches')
+    expect(hub?.mounts).toEqual(orbit?.mounts)
   })
 })

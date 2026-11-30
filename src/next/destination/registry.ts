@@ -9,12 +9,13 @@ import { moonStop } from '../moon/moonStop'
 import { nearEarthStop } from '../near/nearStop'
 import { earthOrbitStop } from '../orbit/orbitStop'
 import { sunStop } from '../sun/sunStop'
+import { todayHubStop } from '../today/hubTabs'
 
 /**
  * The destination panel's stops (#281, ADR 0040): a stop is a place the orrery can fly to, and
  * each of its tabs is a full view of that place's data. Plain data, so a later unit adds rows:
- * Earth (#283), Earth orbit (#284), the Sun (#285), and the Moon, Mars, Near Earth and Beyond
- * (#286) have landed; the Today hub (#287) is to come.
+ * Earth (#283), Earth orbit (#284), the Sun (#285), the Moon, Mars, Near Earth and Beyond (#286)
+ * and the Today hub on home (#287) have landed.
  *
  * Each tab declares what it mounts, by `SourceName` and by panel file name. The coverage test
  * (`tests/unit/destination-coverage.test.ts`) reads these, and fails while a source or a panel is
@@ -111,6 +112,12 @@ export const NEAR_EARTH_STOP: StopDef = nearEarthStop(NOW)
 
 /** Beyond (#286): the deep-space craft at the heliopause, with the exoplanets. */
 export const BEYOND_STOP: StopDef = beyondStop(NOW)
+
+/**
+ * The Today hub on home (#287): Today, Launches, News and the Picture of the day. In the registry's
+ * shape so the coverage test reads what it mounts, but not one of `STOPS`: it claims no scene key.
+ */
+export const TODAY_HUB: StopDef = todayHubStop()
 
 /**
  * The stops that claim particular objects, first match wins. The fallback is last and claims all,

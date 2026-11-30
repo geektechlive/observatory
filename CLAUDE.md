@@ -83,6 +83,7 @@ Details: [docs/reference/bundle-and-loading.md](docs/reference/bundle-and-loadin
 - **Globe nameplates: occlusion runs BEFORE the draw** (`syncOcclusion`, #60). Keep layer props stable (shared empty arrays).
 - **Bloom is high tier only and `pnpm verify` never draws it.** A change to `three/bloom.ts` needs a real-GPU look. Never use `UnrealBloomPass.renderToScreen`.
 - `?next=1` previews the redesign at `/` only (`src/lib/previewFlag.ts`, ADR 0040).
+- **The Today hub (#287, `src/next/today/`):** the feed's rules are `todayFeed.ts` (pure; ranked, UTC-correct, feed text is untrusted and renders as text). The news pulse and the DSN lines are one scene layer through `OrreryRenderer.setSceneLayer`: the layer answers "animating" and never requests a frame, the pulse is the only loop (off in reduced motion and a hidden tab), and the lines draw only at LIVE. A source the hub reads must already be in the first load: a hook only a lazy console uses splits into a chunk the classic page fetches (`useSwpcAlerts` did), so re-export it from `OrbitConsoleRest` or `SkyConsoleRest`.
 - Expand is a CSS full-screen lens, not the Fullscreen API (#89). A new stage takes `size` from `useLensSize`.
 - **The orrery's renderer: `schedule()` is the only place a frame is requested** (#91 frame-loop leak).
 - **No `'wasm-unsafe-eval'` in the CSP**: SGP4 runs in JS only (`check-bundle`'s `no-wasm`), and craft models are Draco-decoded at build time (ADR 0011).

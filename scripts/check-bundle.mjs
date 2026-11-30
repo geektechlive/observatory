@@ -41,7 +41,9 @@ export const BUDGETS = {
   // 43,508 bytes gzip (+2,306); 44 kB leaves room.
   // #283 (the seam the Earth stop's markers draw through: a per-frame hook, Earth's skin and an
   // arrival size) took OrreryRenderer from 43,883 to 44,085 bytes gzip (+202); 44.5 kB leaves room.
-  orreryGzip: 44_500,
+  // #287 (the scene layer seam the news pulse and the DSN lines draw through) took it from 44,301
+  // to 44,551 (+250); 45 kB leaves room.
+  orreryGzip: 45_000,
   satBrowserGzip: 6_000,
   textureBytes: 1_500_000,
   // #105 measured the orrery's planet maps and ring strip at 486 kB together (Earth reuses

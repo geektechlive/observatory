@@ -1,12 +1,15 @@
 import { act, cleanup, render, type RenderResult, screen } from '@testing-library/react'
 import { lazy, useState } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SatPanelInputs } from '@/components/orrery/destinationSlot'
 import type { FocusStep } from '@/components/orrery/linkFocus'
 import { DEFAULT_SAT_TOGGLES } from '@/components/orrery/satToggles'
 import { DestinationAddress } from '@/next/destination/DestinationAddress'
 import { useDestination } from '@/next/destination/destinationStore'
+
+// The Today hub and its scene layer (#287, `TodayHome`) read live feeds; this file is about the address only.
+vi.mock('@/next/today/TodayHome', () => ({ TodayHome: () => null }))
 
 afterEach(() => {
   cleanup()

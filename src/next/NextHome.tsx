@@ -13,6 +13,7 @@ import styles from './NextHome.module.css'
 import { OpeningLayer } from './opening/OpeningLayer'
 import { ReportingBoundary } from './opening/ReportingBoundary'
 import { useOpening } from './opening/useOpening'
+import { useDock } from './today/dockStore'
 
 // The same loader as App.tsx and the early prefetch (#168): one request for the chunk.
 const OrreryPage = lazy(() => loadOrreryPage().then((m) => ({ default: m.OrreryPage })))
@@ -33,11 +34,21 @@ export function NextHome() {
   // The orrery's code failed to load, or its page threw while rendering: the poster must go.
   const [loadFailed, setLoadFailed] = useState(false)
   const reducedMotion = useReducedMotion()
+  const setDock = useDock((s) => s.set)
   const hud = useRef<HTMLDivElement>(null)
   const live = useRef<HTMLParagraphElement>(null)
   // An address that names a place (#281) is a visitor going somewhere, not arriving: no sweep.
   const [deepLink] = useState(() => parseDestination(readLocation().params).place !== null)
   const opening = useOpening({ hud, live, stage, reducedMotion, loadFailed, skipOpening: deepLink })
+
+  // The Today hub (#287) waits for the opening to end; it is drawn from inside the orrery's stage.
+  const openingOver = opening.sweep === 'done' || opening.sweep === 'skipped'
+  useEffect(() => {
+    useDock.getState().setOpeningOver(openingOver)
+    return () => {
+      useDock.getState().setOpeningOver(false)
+    }
+  }, [openingOver])
 
   // The orrery's code failing to load must not leave the poster up over the error.
   useEffect(() => {
@@ -86,6 +97,8 @@ export function NextHome() {
           />
         </Suspense>
       </ReportingBoundary>
+      {/* Where the Today hub sits on a phone (#287): under the orrery, in the page's own flow. */}
+      <div ref={setDock} className={styles.dock ?? ''} data-today-dock="" />
       <OpeningLayer opening={opening} hud={hud} live={live} />
     </main>
   )

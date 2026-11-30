@@ -6,7 +6,7 @@ const Now = lazyTab(() => import('./tabs/OrbitNowTab').then((m) => ({ default: m
 const Satellites = lazyTab(() =>
   import('./tabs/SatellitesTab').then((m) => ({ default: m.SatellitesTab })),
 )
-// One tab for the Earth orbit stop and, in #287, the Today hub: nothing in it knows its stop.
+// One tab for the Earth orbit stop and the Today hub (#287): nothing in it knows its place.
 const Launches = lazyTab(() =>
   import('../shared/LaunchesTab').then((m) => ({ default: m.LaunchesTab })),
 )

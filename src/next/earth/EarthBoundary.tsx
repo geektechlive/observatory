@@ -10,7 +10,7 @@ interface State {
  * is untouched. Renders nothing for the failure; the console says why. (A boundary has to be a
  * class: React has no hook for it.)
  */
-export class EarthBoundary extends Component<{ children: ReactNode }, State> {
+export class EarthBoundary extends Component<{ children: ReactNode; label?: string }, State> {
   state: State = { failed: false }
 
   static getDerivedStateFromError(): State {
@@ -18,7 +18,8 @@ export class EarthBoundary extends Component<{ children: ReactNode }, State> {
   }
 
   override componentDidCatch(error: Error): void {
-    console.error('Earth markers failed:', error)
+    // The Today hub's scene layer (#287) uses it too, with its own name.
+    console.error(`${this.props.label ?? 'Earth markers'} failed:`, error)
   }
 
   override render() {
