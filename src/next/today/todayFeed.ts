@@ -216,7 +216,7 @@ function quakeItem(quakes: readonly QuakeIn[], nowMs: number): Base[] {
       id: `quake-${best.id}`,
       kind: 'quake',
       tag: 'QUAKE',
-      lead: { value: best.mag.toFixed(1), unit: 'M' },
+      lead: { value: `M${best.mag.toFixed(1)}`, unit: null },
       title: 'Strongest quake, last 24 hours',
       detail: `${cleanText(best.place)}, ${ago(nowMs, best.time)}${depth}`,
       timeMs: best.time,
@@ -272,10 +272,7 @@ function reentryItem(input: NonNullable<FeedInput['reentries']>, nowMs: number):
       kind: 'reentry',
       tag: 'RE-ENTRY',
       lead: { value: String(week.length), unit: null },
-      title:
-        week.length === 1
-          ? 'Object due to fall back this week'
-          : 'Objects due to fall back this week',
+      title: week.length === 1 ? 'Re-entry due this week' : 'Re-entries due this week',
       detail: `Next: ${name}, ${reentryWhen(next)}`,
       timeMs: Number.isFinite(at) ? at : null,
       key: ISS_PLACE,

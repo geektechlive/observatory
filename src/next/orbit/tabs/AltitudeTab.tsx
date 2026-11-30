@@ -47,7 +47,7 @@ export function AltitudeTab({ objectKey }: TabContentProps) {
   if (query.isLoading) {
     return (
       <div className={`${styles.tab ?? ''} ${own.reserve ?? ''}`}>
-        <PanelState kind="loading" detail="Reading the element-set history" />
+        <PanelState kind="loading" detail="Loading the element-set history…" />
       </div>
     )
   }

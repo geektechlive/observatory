@@ -160,7 +160,9 @@ test.describe('at 1440 px', () => {
     const dialog = page.getByRole('dialog', { name: 'About' })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
-    await dialog.getByText('Observatory is a real-time NASA data dashboard').click()
+    await dialog
+      .getByText('Observatory is a live dashboard of NASA and other open space data')
+      .click()
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press('Tab')
       expect(

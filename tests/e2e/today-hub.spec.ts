@@ -53,10 +53,10 @@ test.describe('home at 1440 px (a browser in Auckland)', () => {
     await expect(row(page, /Strongest quake/)).toBeVisible({ timeout: 30_000 })
     await expect(row(page, /Strongest quake/)).toHaveAttribute('data-hazard', '')
     await expect(row(page, /Asteroid 2026 TA1 passes/)).toBeVisible()
-    await expect(row(page, /Objects due to fall back this week/)).toBeVisible()
+    await expect(row(page, /Re-entries due this week/)).toBeVisible()
     await expect(row(page, /Solar flare/)).toContainText('M2.3')
     // A re-entry's time is UTC, the same in this browser's zone.
-    await expect(row(page, /Objects due to fall back/)).toContainText(
+    await expect(row(page, /Re-entries due this week/)).toContainText(
       /\d{1,2} [A-Z][a-z]{2} \d{2}:\d{2} UTC/,
     )
     await expect(hub(page)).toContainText('Space-Track.org')

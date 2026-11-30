@@ -39,7 +39,7 @@ describe('Following', () => {
     expect(button.textContent).toContain('0')
     fireEvent.click(button)
     expect(screen.getByRole('region', { name: 'Following' }).textContent).toContain(
-      'press its star',
+      'Press a place’s star to add it',
     )
   })
 

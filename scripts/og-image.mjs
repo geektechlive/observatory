@@ -298,7 +298,7 @@ const CARDS = {
   next: {
     out: join(ROOT, 'public', 'og-next.png'),
     capture: captureNext,
-    voice: 'Fly from Earth to the heliopause. Every feed live.',
+    voice: 'Fly from Earth to the heliopause. Live space data at every stop.',
     lensClass: '',
     template: 'template-next.html',
     onlyWhenNamed: true,

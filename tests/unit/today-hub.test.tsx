@@ -70,6 +70,13 @@ describe('the Today list', () => {
   it('counts the things to look at, in two digits', () => {
     show([item({ id: 'a' }), item({ id: 'b' }), item({ id: 'c' })])
     expect(document.querySelector('[data-today-count]')?.textContent).toBe('03')
+    expect(document.body.textContent).toContain('things to look at')
+  })
+
+  it('says "thing to look at" for one item', () => {
+    show([item({ id: 'a' })])
+    expect(document.querySelector('[data-today-count]')?.textContent).toBe('01')
+    expect(document.body.textContent).toContain('01thing to look at')
   })
 
   it('says "Hazard" to a screen reader for a hazard, and marks it for the hazard colour', () => {
@@ -107,7 +114,7 @@ describe('the Today list', () => {
 
   it('says it is reading while no source has answered, and that it is quiet once one has', () => {
     show([], false)
-    expect(screen.getByRole('status').textContent).toBe('Reading the instruments…')
+    expect(screen.getByRole('status').textContent).toBe('Loading today’s list…')
     cleanup()
     show([], true)
     expect(screen.getByRole('status').textContent).toContain('Nothing new right now')

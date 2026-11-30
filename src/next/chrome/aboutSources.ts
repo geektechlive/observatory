@@ -97,7 +97,7 @@ export const PROVIDERS = {
     id: 'nasa-epic',
     name: 'NASA EPIC',
     url: 'https://epic.gsfc.nasa.gov/',
-    gives: 'Earth as seen from a million miles away, from DSCOVR.',
+    gives: 'Earth as seen from about 1.5 million km away, from DSCOVR.',
   },
   'nasa-firms': {
     id: 'nasa-firms',

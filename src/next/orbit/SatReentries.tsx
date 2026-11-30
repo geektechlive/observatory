@@ -31,7 +31,7 @@ export function SatReentries({ all }: { all: boolean }) {
   const decayed = (decays?.recent ?? []).filter((d) => d.kind === 'historical')
   return (
     <section className={styles.section ?? ''} aria-label="Re-entries">
-      <h3 className={styles.sectionHead ?? ''}>Coming down in the next 7 days</h3>
+      <h3 className={styles.sectionHead ?? ''}>Re-entries in the next 7 days</h3>
       <DataAge {...view.age} />
       {tip === null ? (
         <PanelState kind="unavailable" detail="No re-entry predictions yet" />
@@ -62,7 +62,7 @@ export function SatReentries({ all }: { all: boolean }) {
       )}
       {all && decayed.length > 0 && (
         <>
-          <h3 className={styles.sectionHead ?? ''}>Came down in the last 30 days</h3>
+          <h3 className={styles.sectionHead ?? ''}>Re-entered in the last 30 days</h3>
           <table className={styles.table ?? ''}>
             <thead>
               <tr>

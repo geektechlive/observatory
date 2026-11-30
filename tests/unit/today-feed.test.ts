@@ -86,7 +86,7 @@ describe('what each source contributes', () => {
     expect(items[0]).toMatchObject({
       id: 'quake-b',
       kind: 'quake',
-      lead: { value: '6.4', unit: 'M' },
+      lead: { value: 'M6.4', unit: null },
       key: 'Earth',
       tab: 'quakes',
       hazard: true,
@@ -144,12 +144,12 @@ describe('what each source contributes', () => {
       pulse: false,
     })
     expect(item?.detail).toContain('Next: STARLINK-1193, 29 Nov 17:00 UTC')
-    expect(item?.title).toBe('Objects due to fall back this week')
+    expect(item?.title).toBe('Re-entries due this week')
   })
 
   it('re-entries: one object reads in the singular, and none this week makes no item', () => {
     expect(feed({ reentries: { list: [reentry('1', 5)], names: {} } })[0]?.title).toBe(
-      'Object due to fall back this week',
+      'Re-entry due this week',
     )
     expect(feed({ reentries: { list: [reentry('1', 24 * 9)], names: {} } })).toEqual([])
   })

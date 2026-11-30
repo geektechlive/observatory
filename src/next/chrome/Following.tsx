@@ -53,7 +53,7 @@ export function Following({ items }: { items: readonly CatalogItem[] }) {
         >
           {keys.length === 0 ? (
             <p className={styles.empty ?? ''}>
-              Nothing followed yet. Open a place and press its star, and it will be here.
+              Nothing followed yet. Press a place’s star to add it.
             </p>
           ) : (
             <ul className={styles.followList ?? ''}>

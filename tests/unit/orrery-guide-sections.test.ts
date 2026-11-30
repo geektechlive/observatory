@@ -152,7 +152,20 @@ describe('the guide on the redesign’s home (#288)', () => {
     )
   })
 
-  it('changes only that one item of Getting around', () => {
+  it('says "panel", not "inspector", in its own Getting around text, and explains places and tabs', () => {
+    const corner = CORNER_SECTIONS.find((s) => s.id === 'getting-around')
+    const text = corner ? sectionText(corner) : ''
+    expect(text).not.toContain('inspector')
+    expect(text).toContain('open its panel')
+    expect(text).toContain('Places and tabs:')
+    expect(text).toContain('Expand')
+    expect(text).toContain('handle')
+    const classic = SECTIONS.find((s) => s.id === 'getting-around')
+    expect(classic ? sectionText(classic) : '').toContain('open its inspector')
+    expect(classic ? sectionText(classic) : '').not.toContain('Places and tabs')
+  })
+
+  it('changes only one item of Getting around and adds Places and tabs', () => {
     const corner = CORNER_SECTIONS.find((s) => s.id === 'getting-around')
     const classic = SECTIONS.find((s) => s.id === 'getting-around')
     const list = (sec: typeof corner) => {
@@ -161,8 +174,8 @@ describe('the guide on the redesign’s home (#288)', () => {
     }
     const a = list(corner)
     const b = list(classic)
-    expect(a).toHaveLength(b.length)
-    expect(a.filter((item, i) => item !== b[i])).toHaveLength(1)
+    expect(a).toHaveLength(b.length + 1)
+    expect(a.slice(0, b.length).filter((item, i) => item !== b[i])).toHaveLength(1)
     expect(corner?.blocks[0]).toEqual(classic?.blocks[0])
   })
 

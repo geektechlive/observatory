@@ -86,8 +86,8 @@ export default function AboutPanel() {
           </button>
         </div>
         <p className={styles.lead ?? ''}>
-          Observatory is a real-time NASA data dashboard: the solar system in 3D, with the live data
-          behind each place you fly to.
+          Observatory is a live dashboard of NASA and other open space data: the solar system in 3D,
+          with the data behind each place you fly to.
         </p>
         <p className={styles.credit ?? ''}>
           Inspired by{' '}

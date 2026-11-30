@@ -63,9 +63,11 @@ export function TodayTab() {
         <span className={styles.countNumber ?? ''} data-today-count="">
           {two(items.length)}
         </span>
-        <span className={styles.countLabel ?? ''}>things to look at</span>
+        <span className={styles.countLabel ?? ''}>
+          {items.length === 1 ? 'thing to look at' : 'things to look at'}
+        </span>
       </p>
-      <p className={styles.intro ?? ''}>Pick one and we will fly there.</p>
+      <p className={styles.intro ?? ''}>Pick one to fly there.</p>
       {items.length > 0 ? (
         <ol className={styles.list ?? ''} aria-label="What changed">
           {items.map((item) => (
@@ -74,12 +76,10 @@ export function TodayTab() {
         </ol>
       ) : (
         <p className={styles.empty ?? ''} role="status">
-          {ready
-            ? 'Nothing new right now. The instruments are listening.'
-            : 'Reading the instruments…'}
+          {ready ? 'Nothing new right now.' : 'Loading today’s list…'}
         </p>
       )}
-      <p className={styles.sources ?? ''}>Live from USGS, JPL, NASA, NOAA and Space-Track.org.</p>
+      <p className={styles.sources ?? ''}>Sources: USGS, JPL, NASA, NOAA and Space-Track.org.</p>
     </div>
   )
 }
