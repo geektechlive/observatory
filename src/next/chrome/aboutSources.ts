@@ -14,6 +14,8 @@ import type { SourceName } from '@/lib/health'
  * Credits that a source's terms require are licence terms. The strings here repeat the ones the
  * surfaces show (Space-Track.org in `sources.ts`, RocketLaunch.Live in `RocketLaunchCredit`, OpenAQ
  * and adsb.lol in the map's attribution) and the test pins them; the surfaces keep their own.
+ * The classic globe's Blue Marble and Black Marble credit is `GlobeImageryCredit`, pinned by its
+ * own tests, not by the strings here.
  */
 
 export interface AboutProvider {

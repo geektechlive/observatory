@@ -57,6 +57,11 @@ share of the stage, and the map takes the screen height. The globe keeps its one
   wiped the Earth. `bloom.ts` runs the pass offscreen and adds only the blur. City lights bloom
   through a depth-writing Earth twin (`earthBloomFragment`), which also keeps far-side glows
   hidden.
+- **The globe's day and night pictures are credited in the stage's top-left corner (#312).**
+  `GlobeImageryCredit` (NASA Blue Marble, Black Marble from VIIRS, linked to GIBS) sits under
+  Layers beside the launch credit, in the globe's mode only. It is there from first paint, so
+  the WebGL upgrade shifts nothing, which also means the SVG fallback shows it though that globe
+  draws no pictures. `tests/e2e/globe-imagery-credit.spec.ts` checks it at 1440 and 390.
 - Texture loading and preloads: [bundle-and-loading.md](bundle-and-loading.md#earth-textures-85-87).
 
 ## The map

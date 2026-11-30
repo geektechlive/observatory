@@ -4,6 +4,7 @@ import { CONSOLE_PARTS } from '@/components/consoles/consoleParts'
 import { ConsoleVoice } from '@/components/consoles/ConsoleVoice'
 import { Footer } from '@/components/footer/Footer'
 import { GlobeHost } from '@/components/globe/GlobeHost'
+import { GlobeImageryCredit } from '@/components/globe/GlobeImageryCredit'
 import { LayerControl } from '@/components/globe/LayerControl'
 import { ExpandButton } from '@/components/lens/ExpandButton'
 import { IssPlate, type MapMode } from '@/components/lens/IssPlate'
@@ -143,6 +144,12 @@ function EarthColumns({ view, expanded, onToggle, buttonRef }: EarthColumnsProps
           {stageKind === 'globe' && (
             <div className={styles.layers ?? ''}>
               <LayerControl showMapLayers={mapMode === 'map'} />
+              {/* Always present, and first, so the launch credit arriving below it moves nothing (#169, #312). */}
+              {mapMode === 'globe' && (
+                <div className={styles.imageryCredit ?? ''}>
+                  <GlobeImageryCredit />
+                </div>
+              )}
               {/* Beside the switch that draws it (#183): this corner clears the bezel and plates. */}
               {mapMode === 'globe' && globeProps.launches.length > 0 && (
                 <div className={styles.layerCredit ?? ''}>
