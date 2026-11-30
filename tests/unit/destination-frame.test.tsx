@@ -27,7 +27,7 @@ afterEach(() => {
 function mount(onClose = vi.fn()) {
   return render(
     <Inspector
-      body="Mars"
+      body="Jupiter"
       simMs={Date.UTC(2026, 10, 28)}
       onClose={onClose}
       frame={DestinationFrame}
@@ -38,10 +38,10 @@ function mount(onClose = vi.fn()) {
 describe('the destination panel (#281)', () => {
   it('shows the title, a Follow star, Expand, Close and a Now tab holding the Inspector card', () => {
     mount()
-    expect(screen.getByRole('heading', { name: 'Mars' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Follow Mars' }).getAttribute('aria-pressed')).toBe(
-      'false',
-    )
+    expect(screen.getByRole('heading', { name: 'Jupiter' })).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Follow Jupiter' }).getAttribute('aria-pressed'),
+    ).toBe('false')
     expect(screen.getByRole('button', { name: 'Expand' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Now' }).getAttribute('aria-selected')).toBe('true')
@@ -51,11 +51,11 @@ describe('the destination panel (#281)', () => {
 
   it('Follow toggles aria-pressed and is kept in localStorage', () => {
     mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Follow Mars' }))
-    expect(screen.getByRole('button', { name: 'Follow Mars' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
-    expect(JSON.parse(window.localStorage.getItem(FOLLOW_KEY) ?? '[]')).toEqual(['Mars'])
+    fireEvent.click(screen.getByRole('button', { name: 'Follow Jupiter' }))
+    expect(
+      screen.getByRole('button', { name: 'Follow Jupiter' }).getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(JSON.parse(window.localStorage.getItem(FOLLOW_KEY) ?? '[]')).toEqual(['Jupiter'])
   })
 
   it('Expand sets aria-expanded, moves focus to the title, and Collapse returns it to the control', () => {
@@ -64,7 +64,7 @@ describe('the destination panel (#281)', () => {
     const aside = screen.getByRole('complementary')
     expect(aside.hasAttribute('data-expanded')).toBe(true)
     expect(aside.getAttribute('data-side')).toBe('right')
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Mars' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Jupiter' }))
     fireEvent.click(screen.getByRole('button', { name: 'Collapse' }))
     expect(aside.hasAttribute('data-expanded')).toBe(false)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Expand' }))
@@ -93,7 +93,7 @@ describe('the destination panel (#281)', () => {
   })
 
   it('does not move focus on a mount, even when the store still says expanded', () => {
-    useDestination.setState({ at: 'Mars', tab: null, expanded: true })
+    useDestination.setState({ at: 'Jupiter', tab: null, expanded: true })
     mount()
     expect(document.activeElement).toBe(document.body)
   })
@@ -111,13 +111,13 @@ describe('the destination panel (#281)', () => {
   })
 
   it('an object with no stop of its own gets the fallback stop and its one tab, whatever the address says', () => {
-    useDestination.getState().setTab('Mars', 'nonsense')
+    useDestination.getState().setTab('Jupiter', 'nonsense')
     mount()
     expect(screen.getByRole('tab', { name: 'Now' }).getAttribute('aria-selected')).toBe('true')
   })
 
   it('the classic Inspector, with no frame, has no tabs, Follow or Expand', () => {
-    render(<Inspector body="Mars" simMs={Date.UTC(2026, 10, 28)} onClose={vi.fn()} />)
+    render(<Inspector body="Jupiter" simMs={Date.UTC(2026, 10, 28)} onClose={vi.fn()} />)
     expect(screen.queryByRole('tab')).toBeNull()
     expect(screen.queryByRole('button', { name: /Follow|Expand/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()

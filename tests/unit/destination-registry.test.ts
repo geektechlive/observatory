@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { ISS_NORAD_ID, isSatKey, SAT_KEY_PREFIX, satKey } from '@/lib/orrery/satView'
 import {
+  BEYOND_STOP,
   EARTH_ORBIT_STOP,
   EARTH_STOP,
+  MARS_STOP,
+  MOON_STOP,
+  NEAR_EARTH_STOP,
   OBJECT_STOP,
   resolveTab,
   stopForKey,
@@ -26,7 +30,7 @@ describe('the stop registry (#281)', () => {
   })
 
   it('gives every object a stop, the fallback when no row claims it', () => {
-    for (const key of ['Mars', 'naif:-31', 'scout:2024 AB', 'whatever']) {
+    for (const key of ['Jupiter', 'Pluto', 'sbc:1000012', 'lookup:2000433', 'whatever']) {
       expect(stopForKey(key)).toBe(OBJECT_STOP)
     }
   })
@@ -193,5 +197,40 @@ describe('the stop registry (#281)', () => {
         saysSame({ place: null, tab: null }, null, shownDestination(null, null, stops), stops),
       ).toBe(true)
     })
+  })
+})
+
+describe('the Moon, Mars, Near Earth and Beyond stops (#286)', () => {
+  const tabs = (stop: { tabs: readonly { id: string }[] }) => stop.tabs.map((t) => t.id)
+
+  it('puts the Moon stop on the Moon: Now, then the next phases', () => {
+    expect(MOON_STOP.id).toBe('moon')
+    expect(tabs(MOON_STOP)).toEqual(['now', 'phases'])
+    expect(resolveTab(MOON_STOP, null).id).toBe('now')
+  })
+
+  it('opens Mars on its weather and keeps the Inspector card as "now", last', () => {
+    expect(MARS_STOP.id).toBe('mars')
+    expect(tabs(MARS_STOP)).toEqual(['weather', 'now'])
+    expect(resolveTab(MARS_STOP, null).id).toBe('weather')
+    // An old `tab=now` link still lands on the card.
+    expect(resolveTab(MARS_STOP, 'now').id).toBe('now')
+  })
+
+  it('gives Near Earth the card, the close approaches, impact risk and fireballs', () => {
+    expect(NEAR_EARTH_STOP.id).toBe('near-earth')
+    expect(tabs(NEAR_EARTH_STOP)).toEqual(['now', 'approaches', 'risk', 'fireballs'])
+  })
+
+  it('gives Beyond the card and the exoplanets', () => {
+    expect(BEYOND_STOP.id).toBe('beyond')
+    expect(tabs(BEYOND_STOP)).toEqual(['now', 'exoplanets'])
+  })
+
+  it('leaves every other object the card of live numbers, with one tab', () => {
+    for (const key of ['Jupiter', 'Mercury', 'Pluto', 'naif:501', 'sbc:1000012', 'naif:-82']) {
+      expect(stopForKey(key)).toBe(OBJECT_STOP)
+    }
+    expect(tabs(OBJECT_STOP)).toEqual(['now'])
   })
 })

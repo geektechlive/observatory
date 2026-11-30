@@ -1,0 +1,58 @@
+/**
+ * The choice a pick makes between a frame, a body that big on screen and the classic framing
+ * (#286), as pure arithmetic: no WebGL. The numbers are the renderer's own (FOV 30, height of the
+ * stage), so Mars's distance is the one the flight is worked out from.
+ */
+import { describe, expect, it } from 'vitest'
+
+import { arrivalFactor, arrivalPlan, bodyArrivalDistance } from '@/components/orrery/three/arrival'
+import { FOV } from '@/components/orrery/three/framing'
+
+describe('arrivalPlan', () => {
+  it('takes a frame first, whatever else is set', () => {
+    expect(arrivalPlan('earth')).toEqual({ kind: 'frame', preset: 'earth' })
+    expect(arrivalPlan('heliosphere')).toEqual({ kind: 'frame', preset: 'heliosphere' })
+  })
+
+  it('takes a positive radius for any body, Mars included', () => {
+    expect(arrivalPlan(200)).toEqual({ kind: 'px', px: 200 })
+    expect(arrivalPlan(67)).toEqual({ kind: 'px', px: 67 })
+  })
+
+  it('is the classic framing for nothing, zero or a negative', () => {
+    expect(arrivalPlan(undefined)).toEqual({ kind: 'none' })
+    expect(arrivalPlan(0)).toEqual({ kind: 'none' })
+    expect(arrivalPlan(-5)).toEqual({ kind: 'none' })
+  })
+})
+
+describe('the distance for a body that looks px big', () => {
+  const HEIGHT = 900
+
+  it('puts the camera at r times sqrt(1 + k squared), k from the half height and the field of view', () => {
+    const k = HEIGHT / 2 / (Math.tan(((FOV / 2) * Math.PI) / 180) * 200)
+    expect(arrivalFactor(200, HEIGHT, FOV)).toBeCloseTo(Math.sqrt(1 + k * k), 10)
+  })
+
+  it('scales with the body’s radius, so Mars (any radius) arrives the size Earth and the Sun do', () => {
+    const marsR = 0.0034 // a scene radius: only the ratio matters
+    const sunR = 0.5
+    const ratio = bodyArrivalDistance(sunR, 200, HEIGHT, FOV) / sunR
+    expect(bodyArrivalDistance(marsR, 200, HEIGHT, FOV) / marsR).toBeCloseTo(ratio, 10)
+  })
+
+  it('looks the same size at that distance: a sphere of radius r at d spans px on screen', () => {
+    const r = 1
+    const d = bodyArrivalDistance(r, 200, HEIGHT, FOV)
+    // The limb's angle is asin(r/d); the screen holds tan(FOV/2) for half the height.
+    const angle = Math.asin(r / d)
+    const px = (Math.tan(angle) * HEIGHT) / 2 / Math.tan(((FOV / 2) * Math.PI) / 180)
+    expect(px).toBeCloseTo(200, 6)
+  })
+
+  it('is closer for a bigger body on screen, and farther for a smaller one', () => {
+    expect(bodyArrivalDistance(1, 200, HEIGHT, FOV)).toBeLessThan(
+      bodyArrivalDistance(1, 67, HEIGHT, FOV),
+    )
+  })
+})

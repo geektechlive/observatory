@@ -18,7 +18,7 @@ beforeEach(() => {
 })
 
 const KEYS: Record<string, string> = {
-  mars: 'Mars',
+  jupiter: 'Jupiter',
   saturn: 'Saturn',
   'naif:-31': 'naif:-31',
   'sat:25544': 'sat:25544',
@@ -67,6 +67,7 @@ function Harness({
         ready
         renderer={null}
         sats={SATS}
+        approaches={[]}
       />
     </>
   )
@@ -93,11 +94,19 @@ async function open(url: string) {
 }
 
 describe('DestinationAddress and the history (#281)', () => {
-  it('loading an address with a place opens it without adding a history entry', async () => {
-    const { length } = await open('/?next=1#place=mars&tab=now')
-    expect(selectedText()).toBe('Mars')
+  it('the frame words open their stop, and the address is rewritten in place (#286)', async () => {
+    // `beyond` is Voyager 1, the craft whose pick arrives at the heliosphere frame; its tab stays.
+    const { length } = await open('/?next=1#place=beyond&tab=exoplanets')
+    expect(selectedText()).toBe('naif:-31')
     expect(window.history.length).toBe(length)
-    expect(window.location.hash).toBe('#place=mars&tab=now')
+    expect(window.location.hash).toBe('#place=naif:-31&tab=exoplanets')
+  })
+
+  it('loading an address with a place opens it without adding a history entry', async () => {
+    const { length } = await open('/?next=1#place=jupiter&tab=now')
+    expect(selectedText()).toBe('Jupiter')
+    expect(window.history.length).toBe(length)
+    expect(window.location.hash).toBe('#place=jupiter&tab=now')
     expect(window.location.search).toBe('?next=1')
   })
 
@@ -115,21 +124,21 @@ describe('DestinationAddress and the history (#281)', () => {
   })
 
   it('a junk tab is replaced in place, not pushed', async () => {
-    const { length } = await open('/?next=1#place=mars&tab=junk')
-    expect(selectedText()).toBe('Mars')
+    const { length } = await open('/?next=1#place=jupiter&tab=junk')
+    expect(selectedText()).toBe('Jupiter')
     expect(window.history.length).toBe(length)
-    expect(window.location.hash).toBe('#place=mars&tab=now')
+    expect(window.location.hash).toBe('#place=jupiter&tab=now')
   })
 
   it('an orrery link focus opens its object and is left as it was', async () => {
-    const { length } = await open('/?next=1#focus=Mars')
-    expect(selectedText()).toBe('Mars')
+    const { length } = await open('/?next=1#focus=Jupiter')
+    expect(selectedText()).toBe('Jupiter')
     expect(window.history.length).toBe(length)
-    expect(window.location.hash).toBe('#focus=Mars')
+    expect(window.location.hash).toBe('#focus=Jupiter')
   })
 
   it('a re-render changes neither the address nor the history', async () => {
-    const { length, view } = await open('/?next=1#place=mars&tab=junk')
+    const { length, view } = await open('/?next=1#place=jupiter&tab=junk')
     const hash = window.location.hash
     view.rerender(<Harness />)
     view.rerender(<Harness />)
@@ -148,8 +157,8 @@ describe('DestinationAddress and the history (#281)', () => {
   })
 
   it('Back to an address with no place closes the panel and adds no entry', async () => {
-    const { length } = await open('/?next=1#place=mars&tab=now')
-    expect(selectedText()).toBe('Mars')
+    const { length } = await open('/?next=1#place=jupiter&tab=now')
+    expect(selectedText()).toBe('Jupiter')
     await act(async () => {
       window.history.replaceState(null, '', '/?next=1')
       window.dispatchEvent(new PopStateEvent('popstate'))
@@ -172,11 +181,11 @@ describe('DestinationAddress and the history (#281)', () => {
     window.history.replaceState(null, '', '/?next=1#place=nowhere')
     const length = window.history.length
     await act(async () => {
-      render(<Harness start="Mars" />)
+      render(<Harness start="Jupiter" />)
       await Promise.resolve()
     })
     expect(window.history.length).toBe(length)
-    expect(window.location.hash).toBe('#place=mars&tab=now')
+    expect(window.location.hash).toBe('#place=jupiter&tab=now')
   })
 
   it('waits for a place whose data has not arrived, then opens it (a dwarf, a comet, a satellite)', async () => {

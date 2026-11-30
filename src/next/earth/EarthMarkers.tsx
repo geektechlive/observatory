@@ -96,7 +96,7 @@ export function EarthMarkers({ renderer, tab }: EarthMarkersProps) {
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         role="list"
-        aria-label="Earthquakes, events and satellites on Earth. Arrow keys move between them."
+        aria-label="Earthquakes, events, fireballs and satellites on Earth. Arrow keys move between them."
         onKeyDown={(e) => {
           if (e.altKey || e.ctrlKey || e.metaKey) return
           const from = e.target instanceof HTMLElement ? e.target.dataset['marker'] : undefined

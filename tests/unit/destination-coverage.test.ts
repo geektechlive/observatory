@@ -33,13 +33,6 @@ type Issue = (typeof ISSUES)[number]
 
 /** Sources that no stop mounts yet, and the issue that will. From the plan's no-data-lost map. */
 const PENDING_SOURCES: Readonly<Record<string, Issue>> = {
-  // Moon, Mars, Near Earth, Beyond (#286).
-  'mars-weather': 286,
-  neo: 286,
-  'orrery-neo': 286, // the Now card shows one approach; Close approaches lists them all
-  sentry: 286,
-  fireball: 286,
-  exoplanets: 286,
   // Today hub (#287): Today feed, Launches, News, Picture of the day.
   'space-news': 287,
   apod: 287,
@@ -47,12 +40,6 @@ const PENDING_SOURCES: Readonly<Record<string, Issue>> = {
 
 /** Panels that no stop mounts yet, by file name without `.tsx`. */
 const PENDING_PANELS: Readonly<Record<string, Issue>> = {
-  // Moon, Mars, Near Earth, Beyond (#286)
-  MarsWeatherPanel: 286,
-  ExoplanetPanel: 286,
-  AsteroidTable: 286,
-  SentryPanel: 286,
-  FireballList: 286,
   // Today hub (#287)
   SpaceNewsPanel: 287,
   ApodCard: 287,

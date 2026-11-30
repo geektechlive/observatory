@@ -4,12 +4,15 @@ import type { DestinationAddressProps } from '@/components/orrery/destinationSlo
 import { navigate, readLocation, subscribeLocation, urlWithHash } from '@/lib/viewRoute'
 
 import { EarthStopHost } from '../earth/EarthStopHost'
+import { useNearSync } from '../near/nearStore'
 import { placeAlias } from '../orbit/orbitPlace'
 import { useSatPanelSync } from '../orbit/satPanelStore'
 import { type Destination, destinationHash, parseDestination } from './address'
 import { useDestination } from './destinationStore'
+import { framePlace } from './placeKeys'
 import { resolveTab, stopForKey } from './registry'
 import { saysSame, shownDestination } from './shown'
+import { useArrivals } from './useArrivals'
 
 /**
  * Makes the address say what the page shows. A change the visitor made (another object, a tab,
@@ -49,8 +52,11 @@ export function DestinationAddress({
   ready,
   renderer,
   sats,
+  approaches,
 }: DestinationAddressProps) {
   useSatPanelSync(selected, renderer, sats)
+  useArrivals(renderer)
+  useNearSync(selected, approaches, select)
   const tab = useDestination((s) => (s.at === selected ? s.tab : null))
   const pending = useRef<Destination | null>(null)
   // The Earth orbit view is opened once per link to a satellite (shared step).
@@ -98,8 +104,9 @@ export function DestinationAddress({
   useEffect(() => {
     const want = pending.current
     if (!want || want.place === null || !ready) return
-    // `earth-orbit` and `iss` are the ISS's key (orbitPlace.ts); the address is then rewritten.
-    const found = step(placeAlias(want.place), satOpened)
+    // `earth-orbit` and `iss` are the ISS's key (orbitPlace.ts), and `moon`, `near-earth` and
+    // `beyond` the key of their frame's stop (placeKeys.ts); the address is then rewritten.
+    const found = step(framePlace(want.place) ?? placeAlias(want.place), satOpened)
     if (!found.done) return // its data is still arriving
     pending.current = null
     const { selected: now, tab: current } = latest.current

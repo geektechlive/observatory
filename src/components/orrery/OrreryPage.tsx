@@ -1061,8 +1061,9 @@ export function OrreryPage({
       // A comet or interstellar object chosen in search or by a link is drawn (#99).
       showSmallGroupOf(key)
       // A moon moves fast around its planet: the camera holds the planet's neighbourhood,
-      // where the moon is drawn (#107).
-      renderer?.focusOn(moonParent.get(key) ?? key)
+      // where the moon is drawn (#107). The preview's Moon stop arrives by the Earth-Moon frame
+      // under its own key (#286): `hasArrival` is false on the classic page.
+      renderer?.focusOn(renderer.hasArrival(key) ? key : (moonParent.get(key) ?? key))
     },
     [renderer, moonParent, showSmallGroupOf],
   )
@@ -1810,6 +1811,7 @@ export function OrreryPage({
         {destination && satPanel && (
           <destination.Address
             sats={satPanel}
+            approaches={near.approaches}
             selected={selected}
             select={select}
             clear={clearSelection}

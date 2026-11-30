@@ -8,11 +8,11 @@ import { expect, type Page } from '@playwright/test'
 
 const DAY_MS = 86_400_000
 const JD_UNIX = 2440587.5
-const jdNow = () => Math.floor(Date.now() / DAY_MS) + JD_UNIX
+export const jdNow = () => Math.floor(Date.now() / DAY_MS) + JD_UNIX
 /** 1977-08-20 in Julian days: before both Voyager launches. */
-const JD_1977 = 2443375.5
+export const JD_1977 = 2443375.5
 
-function craft(
+export function craft(
   naifId: string,
   name: string,
   pos: readonly number[],

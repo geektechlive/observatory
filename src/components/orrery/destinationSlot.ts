@@ -1,5 +1,6 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
 
+import type { OrreryApproach } from '@/schemas/orreryNeo'
 import type { Reentry } from '@/schemas/spaceTrack'
 
 import type { InspectorFrame } from './Inspector'
@@ -49,6 +50,11 @@ export interface DestinationAddressProps {
   renderer: OrreryRenderer | null
   /** The satellite browser's inputs, for the Earth orbit stop (#284). */
   sats: SatPanelInputs
+  /**
+   * This fortnight's close approaches, as the page loaded them (JPL CAD and Horizons), for the
+   * Near Earth stop's list (#286). Handed over so the preview does not fetch `orrery-neo` itself.
+   */
+  approaches: readonly OrreryApproach[]
 }
 
 /**

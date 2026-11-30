@@ -1,0 +1,48 @@
+/* The Near Earth, Beyond and Mars tabs (#286), in look A, beside earth.module.css. Tokens only. */
+
+/* A row's name is the button that flies to the object. */
+.pick {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--next-ink);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--next-rule-strong);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.pick:disabled {
+  color: var(--next-ink-3);
+  text-decoration: none;
+  cursor: default;
+}
+
+.pick:focus-visible,
+.pick:hover:not(:disabled) {
+  text-decoration-color: var(--next-ink);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The active sort header is a choice, not telemetry: the console draws it in cyan through
+   `--signal`, so here the header redefines that for itself (ink, as #285's Imagery choice). The
+   miss-distance values stay cyan: they are telemetry. The classic table's class names are hashed,
+   so the header is found by its `aria-sort`. */
+.approaches th[aria-sort='ascending'],
+.approaches th[aria-sort='descending'] {
+  --signal: var(--next-ink);
+}
+
+/* The exoplanet count is a live number: Archivo, tabular, in the ink scale (the console draws it in
+   cyan, which is for spacecraft and telemetry). */
+.exoplanets {
+  --signal: var(--next-ink);
+}

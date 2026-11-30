@@ -190,6 +190,10 @@ Behind `?next=1`: every satellite opens it (`#place=earth-orbit` is the ISS), wi
 
 Behind `?next=1`: choosing the Sun opens Now (the flare class and flux, the disc with its wavelengths and region marks, the NOAA scales, then the Sun's card), Wind and storms, Forecast and Imagery, each with Expand. Details, files and bundle numbers are in [`docs/reference/orrery.md`](../../reference/orrery.md) ("The Sun stop") and the decisions in ADR 0040's last addendum. Differences from the plan above: Now is first, not last; `SpaceWeatherStrip` is DONKI, so it sits in Forecast; `GeomagKpPanel` stays at Earth and the Wind tab's Kp is `SolarWindPanel`'s, with the recent-readings table shared.
 
+## The Moon, Mars, Near Earth and Beyond stops as built (#286)
+
+Behind `?next=1`: the Moon (Now, Next phases), Mars (Weather, then Now), Near Earth (Now, Close approaches, Impact risk, Fireballs) and Beyond (Now, Exoplanets), and the card of live numbers with Follow for every other object, each tab with Expand showing its lists in full. Details and the bundle numbers are in [`docs/reference/orrery.md`](../../reference/orrery.md) and ADR 0040's addendum of 2026-11-29. Differences from the plan above: the Moon and Beyond arrive at a frame (the Earth-Moon frame, the heliosphere), not at the object, and one per-object arrival setting replaced the Earth and Sun seams; Near Earth and Beyond are reached by keys (L1 and a close approach; the three deep-space craft) with `near-earth`, `beyond` and `heliopause` as address words; Mars's lead states the reading's age because the feed's own stamp is the fetch time; fireballs are drawn on Earth's Hazards and weather tab.
+
 ## Measured on the prototype
 
 All runs at phone size with the CPU slowed 4x, on a desktop GPU. A real phone is still to be measured (#290).

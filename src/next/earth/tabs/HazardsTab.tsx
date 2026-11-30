@@ -19,8 +19,8 @@ export function HazardsTab() {
   const lists = (
     <div className={styles.tab ?? ''}>
       <p className={styles.sentence ?? ''}>
-        Events and fires are marked on Earth. Expand opens the map with the alert areas, air
-        quality, buoys, aircraft and rain.
+        Events, fires and fireballs are marked on Earth. Expand opens the map with the alert areas,
+        air quality, buoys, aircraft and rain.
       </p>
       <ErrorBoundary label="Weather alerts">
         <Plate>

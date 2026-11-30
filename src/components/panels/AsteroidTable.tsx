@@ -12,6 +12,9 @@ import type { NeoObject } from '@/schemas/neo'
 
 import styles from './asteroid-table.module.css'
 
+/** The rows the console shows; Expand in the redesign shows every one. */
+const CONSOLE_ROWS = 12
+
 type SortKey = 'missKm' | 'velocity' | 'diameter' | 'hazardous'
 type SortDir = 'asc' | 'desc'
 
@@ -157,7 +160,8 @@ function SortableTh({ label, sortKey, current, dir, align = 'left', onSort }: So
   )
 }
 
-export function AsteroidTable() {
+/** `all`: every close approach NeoWs lists for the week, not the 12 the console shows (#286). */
+export function AsteroidTable({ all = false }: { all?: boolean } = {}) {
   const view = panelView(useNeo(), 'neo')
   const [sortKey, setSortKey] = useState<SortKey>('missKm')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
@@ -182,7 +186,8 @@ export function AsteroidTable() {
     }
 
     const raw = flattenNeos(view.data.near_earth_objects)
-    const neos = sortNeos(raw, sortKey, sortDir).slice(0, 12)
+    const sorted = sortNeos(raw, sortKey, sortDir)
+    const neos = all ? sorted : sorted.slice(0, CONSOLE_ROWS)
 
     if (neos.length === 0) {
       return <PanelState kind="empty" detail="No close approaches in the next 7 days" />

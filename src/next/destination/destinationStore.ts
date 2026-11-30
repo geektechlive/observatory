@@ -30,5 +30,11 @@ export const useDestination = create<DestinationState>((set) => ({
   },
 }))
 
+/**
+ * Whether the open panel is expanded, whichever object it is for: for a stop that serves many
+ * objects (every satellite, every close approach), where the one that is open is the one asked.
+ */
+export const useAnyExpanded = (): boolean => useDestination((s) => s.expanded && s.at !== null)
+
 /** Whether the panel for `at` is expanded now, for a tab that shows more when it is. */
 export const useExpanded = (at: string): boolean => useDestination((s) => s.at === at && s.expanded)

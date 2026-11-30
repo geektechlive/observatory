@@ -12,6 +12,11 @@ import styles from './console.module.css'
 // The Earth stop's Tonight's sky tab (#283) takes the sky view from this chunk, so the classic
 // console and the preview share one file and the classic console loads no other.
 export { SkyViewPanel }
+// The Near Earth, Mars and Beyond stops' tabs (#286) take these from this chunk too, hook included:
+// it is used by no other chunk, so importing it from its own file would split it into a new one.
+export { AsteroidTable, ExoplanetPanel, FireballList, MarsWeatherPanel }
+// eslint-disable-next-line react-refresh/only-export-components -- a re-export for the preview, see above
+export { useMarsWeather } from '@/hooks/useMarsWeather'
 
 export function SkyConsoleRest() {
   return (

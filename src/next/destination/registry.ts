@@ -2,15 +2,19 @@ import type { ComponentType, ReactNode } from 'react'
 
 import type { SourceName } from '@/lib/health'
 
+import { beyondStop } from '../beyond/beyondStop'
 import { earthStop } from '../earth/earthStop'
+import { marsStop } from '../mars/marsStop'
+import { moonStop } from '../moon/moonStop'
+import { nearEarthStop } from '../near/nearStop'
 import { earthOrbitStop } from '../orbit/orbitStop'
 import { sunStop } from '../sun/sunStop'
 
 /**
  * The destination panel's stops (#281, ADR 0040): a stop is a place the orrery can fly to, and
  * each of its tabs is a full view of that place's data. Plain data, so a later unit adds rows:
- * Earth (#283), Earth orbit (#284) and the Sun (#285) have landed; the Moon, Mars, Near Earth and Beyond (#286)
- * and the Today hub (#287).
+ * Earth (#283), Earth orbit (#284), the Sun (#285), and the Moon, Mars, Near Earth and Beyond
+ * (#286) have landed; the Today hub (#287) is to come.
  *
  * Each tab declares what it mounts, by `SourceName` and by panel file name. The coverage test
  * (`tests/unit/destination-coverage.test.ts`) reads these, and fails while a source or a panel is
@@ -96,8 +100,33 @@ export const EARTH_ORBIT_STOP: StopDef = earthOrbitStop()
 /** The Sun (#285): Now, Wind and storms, Forecast and Imagery, with the Inspector's card in Now. */
 export const SUN_STOP: StopDef = sunStop(NOW)
 
-/** The stops that claim particular objects, first match wins. The fallback is last and claims all. */
-export const STOPS: readonly StopDef[] = [EARTH_STOP, EARTH_ORBIT_STOP, SUN_STOP, OBJECT_STOP]
+/** The Moon (#286): Now (phase, rise and set), then the next phases. */
+export const MOON_STOP: StopDef = moonStop(NOW)
+
+/** Mars (#286): Curiosity's weather with its reading's age, sunrise and sunset, then "Now". */
+export const MARS_STOP: StopDef = marsStop(NOW)
+
+/** Near Earth (#286): L1, the L1 craft and the close approaches, with impact risk and fireballs. */
+export const NEAR_EARTH_STOP: StopDef = nearEarthStop(NOW)
+
+/** Beyond (#286): the deep-space craft at the heliopause, with the exoplanets. */
+export const BEYOND_STOP: StopDef = beyondStop(NOW)
+
+/**
+ * The stops that claim particular objects, first match wins. The fallback is last and claims all,
+ * so an object no stop names (a planet, a dwarf planet, a comet, a mission craft, a JPL lookup)
+ * gets the card of live numbers with Follow.
+ */
+export const STOPS: readonly StopDef[] = [
+  EARTH_STOP,
+  EARTH_ORBIT_STOP,
+  SUN_STOP,
+  MOON_STOP,
+  MARS_STOP,
+  NEAR_EARTH_STOP,
+  BEYOND_STOP,
+  OBJECT_STOP,
+]
 
 export function stopForKey(key: string, stops: readonly StopDef[] = STOPS): StopDef {
   return stops.find((s) => s.matches(key)) ?? OBJECT_STOP

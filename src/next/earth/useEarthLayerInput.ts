@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 
 import { useAurora } from '@/hooks/useAurora'
 import { useEvents } from '@/hooks/useEvents'
+import { useFireball } from '@/hooks/useFireball'
 import { useFires } from '@/hooks/useFires'
 import { useGdacs } from '@/hooks/useGdacs'
 import { useIss } from '@/hooks/useIss'
@@ -10,18 +11,22 @@ import { useSatellites } from '@/hooks/useSatellites'
 import type { LayerInput } from '@/lib/globeLayers'
 import { isPointGeometry } from '@/schemas/eonet'
 
+import { fireballMarkers } from './fireballMarkers'
+
 const NONE: readonly never[] = []
 
 /** The layers a tab adds to the ones Earth always shows (quakes, fires, the ISS, satellites). */
 export interface EarthLayerSwitches {
   /** Natural events and disaster alerts: the Hazards and weather tab. */
   hazards: boolean
+  /** Fireballs, with the events and alerts (#286); the list itself is in Near Earth. */
+  fireballs: boolean
   /** The aurora and its reach lines: the Aurora and Kp tab. */
   aurora: boolean
 }
 
 export function switchesFor(tab: string): EarthLayerSwitches {
-  return { hazards: tab === 'hazards', aurora: tab === 'aurora' }
+  return { hazards: tab === 'hazards', fireballs: tab === 'hazards', aurora: tab === 'aurora' }
 }
 
 /**
@@ -40,6 +45,8 @@ export function useEarthLayerInput(tab: string): LayerInput {
   const eventsData = useEvents().data
   const gdacsData = useGdacs(on.hazards).data
   const auroraData = useAurora(on.aurora).data
+  const fireballData = useFireball(on.fireballs).data
+  const fireballs = useMemo(() => fireballMarkers(fireballData), [fireballData])
 
   const quakes = useMemo(
     () =>
@@ -91,7 +98,7 @@ export function useEarthLayerInput(tab: string): LayerInput {
       events: on.hazards ? events : NONE,
       quakes,
       fires: firesData?.fires ?? NONE,
-      fireballs: NONE,
+      fireballs: on.fireballs ? fireballs : NONE,
       launches: NONE,
       disasters: on.hazards ? disasters : NONE,
       satellites,
@@ -110,7 +117,9 @@ export function useEarthLayerInput(tab: string): LayerInput {
       events,
       disasters,
       auroraData,
+      fireballs,
       on.hazards,
+      on.fireballs,
       on.aurora,
     ],
   )

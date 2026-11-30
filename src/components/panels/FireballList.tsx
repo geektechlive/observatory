@@ -4,12 +4,20 @@ import { Label } from '@/components/ui/Label'
 import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { useFireball } from '@/hooks/useFireball'
+import { fireballDateUtc, fireballRelative } from '@/lib/fireballTime'
 import { formatDateUtc, formatKt, formatRelativeTime } from '@/lib/format'
 import { panelView } from '@/lib/panelView'
 
 import styles from './fireball-list.module.css'
 
-export function FireballList() {
+/** The rows the console shows; Expand in the redesign shows every one. */
+const CONSOLE_ROWS = 8
+
+/**
+ * `all`: every fireball the feed carries (30), not the 8 the console shows, with each time read as
+ * the UTC it is (#286); the console reads the zone-less CNEOS time as local.
+ */
+export function FireballList({ all = false }: { all?: boolean } = {}) {
   const query = useFireball()
   const view = panelView(query, 'fireball')
 
@@ -31,7 +39,7 @@ export function FireballList() {
 
   const { data, refreshFailed, age } = view
 
-  const recent = data.data.slice(0, 8)
+  const recent = all ? data.data : data.data.slice(0, CONSOLE_ROWS)
 
   // Energy spans orders of magnitude → log-scale the bar against the visible max.
   const energyOf = (e: string | null): number => (e !== null ? parseFloat(e) || 0 : 0)
@@ -63,7 +71,9 @@ export function FireballList() {
             return (
               <li key={`${fb.date}-${idx}`} className={styles.item ?? ''}>
                 <div className={styles.itemTop ?? ''}>
-                  <span className={styles.relTime ?? ''}>{formatRelativeTime(fb.date)}</span>
+                  <span className={styles.relTime ?? ''}>
+                    {all ? fireballRelative(fb.date) : formatRelativeTime(fb.date)}
+                  </span>
                   <Readout value={formatKt(fb.impactE)} className={styles.energy ?? ''} />
                 </div>
                 {energyPct > 0 && (
@@ -71,7 +81,7 @@ export function FireballList() {
                     <div className={styles.energyFill ?? ''} style={{ width: `${energyPct}%` }} />
                   </div>
                 )}
-                <Label>{formatDateUtc(fb.date)}</Label>
+                <Label>{all ? fireballDateUtc(fb.date) : formatDateUtc(fb.date)}</Label>
                 <div className={styles.itemBottom ?? ''}>
                   {vel && (
                     <>

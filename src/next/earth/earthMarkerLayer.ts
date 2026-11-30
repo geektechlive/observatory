@@ -46,7 +46,7 @@ export interface EarthMarkerCallbacks {
 
 /**
  * The markers the overlay offers, in the order a keyboard visitor meets them: the ISS and the
- * tracked satellites, then GDACS alerts and natural events, then quakes strongest first (a spike's
+ * tracked satellites, then GDACS alerts, natural events and fireballs, then quakes strongest first (a spike's
  * height grows with magnitude). Keys name the plan's own indexes, so they do not move with the order.
  */
 export function focusablesOf(plan: LayerPlan): Focusable[] {
@@ -66,7 +66,12 @@ export function focusablesOf(plan: LayerPlan): Focusable[] {
     .sort((a, b) => b.height - a.height)
     .map((q) => q.item)
   const counts = new Map<string, number>()
-  const marked: Record<string, Focusable[]> = { satellites: [], disasters: [], events: [] }
+  const marked: Record<string, Focusable[]> = {
+    satellites: [],
+    disasters: [],
+    events: [],
+    fireballs: [],
+  }
   for (const m of plan.markers) {
     const list = marked[m.layer]
     if (!list) continue
@@ -82,6 +87,7 @@ export function focusablesOf(plan: LayerPlan): Focusable[] {
     ...(marked['satellites'] ?? []),
     ...(marked['disasters'] ?? []),
     ...(marked['events'] ?? []),
+    ...(marked['fireballs'] ?? []),
     ...quakes,
   ]
 }

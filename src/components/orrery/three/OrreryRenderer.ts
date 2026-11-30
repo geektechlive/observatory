@@ -80,6 +80,7 @@ import type { OrreryApproach } from '@/schemas/orreryNeo'
 import { L1_KEY } from '../catalog'
 import type { CraftFilter } from '../craftFilter'
 import { DEFAULT_PRESET } from '../defaultView'
+import { type Arrival, arrivalPlan, bodyArrivalDistance } from './arrival'
 import { bodyMinPx } from './bodyMinPx'
 import { BodySkins } from './bodySkins'
 import { CRAFT_ICON_PX, craftIconScale, CraftLayer } from './craftLayer'
@@ -138,6 +139,7 @@ import { buildStars, disposeStars, setStarsOpacity } from './starField'
 import { loadCorsImage, SunImage, type SunImageState } from './sunImage'
 
 export type { CraftFilter } from '../craftFilter'
+export type { Arrival } from './arrival'
 export type { FlyInOptions, FlyInPhase, FlyInState } from './flyInDriver'
 export type { FocusPreset } from './framing'
 export type { LookupData } from './lookupLayer'
@@ -2129,6 +2131,16 @@ export class OrreryRenderer {
       return
     }
     this.updateBodies(true)
+    // The preview arrives at some objects by a frame, not a flight to the object (#286): the Moon
+    // is seen in the Earth-Moon frame, the deep-space craft in the heliosphere. It comes before
+    // the check below because the Moon is a moon, not a craft, and has no position of its own to
+    // fly to. The preset ends any fly-in and models (as `applyPreset` does), and the pick stays
+    // the page's selection.
+    const frame = arrivalPlan(this.arrivals.get(name))
+    if (frame.kind === 'frame') {
+      this.applyPreset(frame.preset, instant)
+      return
+    }
     // Near Earth, aim where the object sits once the flight is in, with the frame open.
     const nearEarth = this.isNearEarthFocus(name)
     if (nearEarth && this.mode !== 'proportional') this.placeEarthFrame(true)
@@ -2166,13 +2178,14 @@ export class OrreryRenderer {
     // its trajectory reads around it (#93), instead of filling the view.
     // Earth is seen from the Earth–Moon/L1 distance, where the Earth frame is open (#92):
     // its Moon and the L1 craft show apart from it.
+    const arrival = arrivalPlan(this.arrivals.get(name))
     const distance =
       name === 'Earth'
-        ? this.earthArrivalPx > 0
-          ? this.earthArrivalDistance()
+        ? arrival.kind === 'px'
+          ? this.earthArrivalDistance(arrival.px)
           : this.earthView().position.distanceTo(target)
-        : name === 'Sun' && this.sunArrivalPx > 0
-          ? r * this.arrivalFactor(this.sunArrivalPx)
+        : isBody(name) && arrival.kind === 'px'
+          ? bodyArrivalDistance(r, arrival.px, this.height, FOV)
           : isBody(name)
             ? Math.max(r * FOCUS_RADII, FOCUS_MIN_DISTANCE)
             : CRAFT_FOCUS_DISTANCE[this.mode]
@@ -2962,8 +2975,8 @@ export class OrreryRenderer {
   }
 
   private earthHook: EarthHook | null = null
-  /** Earth's radius on screen at arrival, px; 0 keeps the Earth-Moon framing (#283). */
-  private earthArrivalPx = 0
+  /** The preview's arrival settings, by scene key (see `setArrival`). Empty on the classic page. */
+  private readonly arrivals = new Map<SceneKey, Arrival>()
 
   /**
    * Preview seam (#283, ADR 0040): a layer that draws on the orrery's own Earth. The hook runs
@@ -2975,28 +2988,34 @@ export class OrreryRenderer {
     this.markDirty()
   }
 
-  /** Arrive at Earth this big on screen (radius, px), not at the Earth-Moon framing. 0 resets. */
-  setEarthArrivalPx(px: number): void {
-    this.earthArrivalPx = Math.max(0, px)
+  /**
+   * Preview seam (#283, #285, #286): how a pick of this key arrives, in place of the classic
+   * framing. A number is the body's radius on screen, px (Earth at the Earth frame's own unit, any
+   * other body at `r` times the distance that gives it); a preset name is that frame, with the
+   * camera placed by `applyPreset`. Null or a non-positive number removes it. The classic page
+   * sets none, and the preview clears them when it goes.
+   */
+  setArrival(name: SceneKey, arrival: Arrival | null): void {
+    if (arrival === null || (typeof arrival === 'number' && !(arrival > 0))) {
+      this.arrivals.delete(name)
+    } else {
+      this.arrivals.set(name, arrival)
+    }
   }
 
-  /** The Sun's radius on screen at arrival, px; 0 keeps the classic framing (#285). */
-  private sunArrivalPx = 0
-
-  /** Arrive at the Sun this big on screen (radius, px), not 30 radii out. 0 resets. */
-  setSunArrivalPx(px: number): void {
-    this.sunArrivalPx = Math.max(0, px)
+  /** Removes every arrival setting: the classic framings are back. */
+  clearArrivals(): void {
+    this.arrivals.clear()
   }
 
-  /** A sphere of radius r looks `px` big (radius) from r times this far off. */
-  private arrivalFactor(px: number): number {
-    const k = this.height / 2 / (Math.tan(((FOV / 2) * Math.PI) / 180) * px)
-    return Math.sqrt(1 + k * k)
+  /** Whether a pick of this key arrives by a preview setting (the page keeps a moon's own key). */
+  hasArrival(name: SceneKey): boolean {
+    return this.arrivals.has(name)
   }
 
   /** Within the open Earth frame Earth is EARTH_FRAME_UNIT in radius: the distance for `px`. */
-  private earthArrivalDistance(): number {
-    return EARTH_FRAME_UNIT * this.arrivalFactor(this.earthArrivalPx)
+  private earthArrivalDistance(px: number): number {
+    return bodyArrivalDistance(EARTH_FRAME_UNIT, px, this.height, FOV)
   }
 
   private runEarthHook(): void {
