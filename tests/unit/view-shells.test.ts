@@ -137,6 +137,96 @@ describe('the orrery shell’s share card (#255)', () => {
   })
 })
 
+// The flip (#292, #289): `/` becomes the orrery, so `/orrery/` puts its canonical on `/`, and the
+// home's poster (static HTML in index.html, spec "The opening as built") must not reach another
+// shell. Inert today: `ALL_VIEWS_ARE_HOME` is false, so no shell changes until it flips.
+interface FlipShells {
+  renderShell: (html: string, view: ConsoleView, flipped?: boolean) => string
+  canonicalPath: (view: ConsoleView, flipped?: boolean) => string
+  indexablePaths: (flipped?: boolean) => string[]
+  POSTER_START: string
+  POSTER_END: string
+}
+const flip = shells as unknown as FlipShells
+
+describe('the flip is inert until its constant is set (#289)', () => {
+  it('renders every shell as today by default', () => {
+    for (const view of shellViews) {
+      expect(flip.renderShell(indexHtml, view)).toBe(flip.renderShell(indexHtml, view, false))
+    }
+    expect(canonical(shell('orrery'))).toBe(`${SITE_ORIGIN}/orrery/`)
+  })
+
+  it('flipped, /orrery/ puts its canonical, og:url and app URL on /, and shares the home card', () => {
+    const html = flip.renderShell(indexHtml, 'orrery', true)
+    expect(canonical(html)).toBe(`${SITE_ORIGIN}/`)
+    expect(meta(html, 'property', 'og:url')).toBe(`${SITE_ORIGIN}/`)
+    expect(jsonLd(html)[0]?.['url']).toBe(`${SITE_ORIGIN}/`)
+    expect(meta(html, 'property', 'og:image')).toBe(meta(indexHtml, 'property', 'og:image'))
+    expect(meta(html, 'name', 'twitter:image')).toBe(meta(indexHtml, 'name', 'twitter:image'))
+    expect(meta(html, 'property', 'og:image:alt')).toBe(meta(indexHtml, 'property', 'og:image:alt'))
+  })
+
+  it.each(shellViews.filter((v) => v !== 'orrery'))(
+    'flipped, /%s/ keeps its own canonical and card',
+    (view) => {
+      expect(flip.renderShell(indexHtml, view, true)).toBe(flip.renderShell(indexHtml, view, false))
+    },
+  )
+
+  it('names the canonical path of each view in both states', () => {
+    expect(CONSOLE_VIEWS.map((v) => flip.canonicalPath(v, false))).toEqual(
+      CONSOLE_VIEWS.map((v) => VIEW_META[v].path),
+    )
+    expect(flip.canonicalPath('orrery', true)).toBe('/')
+    expect(flip.canonicalPath('sun', true)).toBe('/sun/')
+  })
+
+  it('has a sitemap and llms.txt that list the pages indexed now, and fail at the flip until edited', () => {
+    const sitemap = readFileSync(join(ROOT, 'public', 'sitemap.xml'), 'utf8')
+    const llms = readFileSync(join(ROOT, 'public', 'llms.txt'), 'utf8')
+    const inSitemap = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
+    const inLlms = [...llms.matchAll(/\]\((https:\/\/observatory\.geektechlive\.com[^)]*)\)/g)].map(
+      (m) => m[1],
+    )
+    const want = flip.indexablePaths().map((p) => `${SITE_ORIGIN}${p}`)
+    expect(inSitemap).toEqual(want)
+    expect(inLlms).toEqual(want)
+    // At the flip, the page that canonicals to `/` leaves both lists.
+    expect(flip.indexablePaths(true)).toEqual(['/', '/sun/', '/sky/', '/orbit/'])
+  })
+})
+
+describe('no shell carries the home poster (#289, spec "The opening as built")', () => {
+  const poster = `${flip.POSTER_START}<div id="poster">Observatory</div><style>#poster{}</style>${flip.POSTER_END}`
+  const withPoster = indexHtml.replace('<body>', `<body>\n${poster}`)
+
+  it('the markers are comments, so index.html stays valid', () => {
+    expect(flip.POSTER_START).toMatch(/^<!--.*-->$/)
+    expect(flip.POSTER_END).toMatch(/^<!--.*-->$/)
+  })
+
+  it.each([false, true])('is stripped from every shell (flipped: %s)', (flipped) => {
+    expect(withPoster).toContain('id="poster"')
+    for (const view of shellViews) {
+      const html = flip.renderShell(withPoster, view, flipped)
+      expect(html).not.toContain('id="poster"')
+      expect(html).not.toContain(flip.POSTER_START)
+      // Nothing else in the shell is lost: it equals the shell of an index without the poster.
+      expect(html).toBe(flip.renderShell(indexHtml, view, flipped))
+    }
+  })
+
+  it('leaves the home page’s own file alone, and today’s index.html has none', () => {
+    expect(indexHtml).not.toContain(flip.POSTER_START)
+  })
+
+  it('throws when a poster is opened and never closed', () => {
+    const broken = indexHtml.replace('<body>', `<body>${flip.POSTER_START}<div id="poster"></div>`)
+    expect(() => flip.renderShell(broken, 'sun')).toThrow(/poster/)
+  })
+})
+
 describe('the home page (index.html)', () => {
   it('has og:url with the trailing slash, as the canonical', () => {
     expect(meta(indexHtml, 'property', 'og:url')).toBe(`${SITE_ORIGIN}/`)

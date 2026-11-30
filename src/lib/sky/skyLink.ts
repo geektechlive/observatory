@@ -16,6 +16,7 @@
 
 import { createContext } from 'react'
 
+import { SKY_LINK_KEYS, SKY_TARGET, SKY_TIME } from '@/lib/linkKeys'
 import { paramsOf, viewPath } from '@/lib/viewRoute'
 
 export interface SkyLink {
@@ -23,9 +24,7 @@ export interface SkyLink {
   t: number | null
 }
 
-const TARGET = /^sbc:\d{1,12}$/
 const TONIGHT_ID = /^sb:(\d{1,12})$/
-const ISO = /^[+-]?\d{4,6}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z?$/
 
 function decode(s: string): string | null {
   try {
@@ -36,7 +35,7 @@ function decode(s: string): string | null {
 }
 
 function parseTime(raw: string): number | null {
-  if (!ISO.test(raw)) return null
+  if (!SKY_TIME.test(raw)) return null
   const ms = Date.parse(raw.endsWith('Z') ? raw : `${raw}Z`)
   return Number.isFinite(ms) ? ms : null
 }
@@ -51,7 +50,7 @@ export interface SkyKeys {
   t: string
 }
 
-const SKY_VIEW_KEYS: SkyKeys = { target: 'target', t: 't' }
+const SKY_VIEW_KEYS: SkyKeys = SKY_LINK_KEYS
 
 /** The link's values in raw params (no `#`); null for each one missing or not understood. */
 export function parseSkyParams(params: string, keys: SkyKeys = SKY_VIEW_KEYS): SkyLink {
@@ -62,7 +61,7 @@ export function parseSkyParams(params: string, keys: SkyKeys = SKY_VIEW_KEYS): S
     const value = decode(part.slice(eq + 1))?.trim()
     if (!value) continue
     const key = part.slice(0, eq)
-    if (key === keys.target && TARGET.test(value)) out.target = value
+    if (key === keys.target && SKY_TARGET.test(value)) out.target = value
     else if (key === keys.t) out.t = parseTime(value)
   }
   return out

@@ -46,6 +46,15 @@ function readStored(store: Storage | null): string | null {
   }
 }
 
+/**
+ * The switch as `readPreviewFlag` would answer it, without remembering or forgetting anything.
+ * `viewRoute` asks it while the address is read, which happens before `main.tsx` reads the switch
+ * (the store reads the address when its module loads).
+ */
+export function peekPreviewFlag(): boolean {
+  return previewDecision(window.location.search, readStored(storage())).on
+}
+
 /** Reads the switch for this page load, remembering or forgetting it as the address asks. */
 export function readPreviewFlag(): boolean {
   const store = storage()

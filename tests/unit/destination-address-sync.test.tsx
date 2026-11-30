@@ -133,11 +133,11 @@ describe('DestinationAddress and the history (#281)', () => {
     expect(window.location.hash).toBe('#place=jupiter&tab=now')
   })
 
-  it('an orrery link focus opens its object and is left as it was', async () => {
+  it('an orrery link focus opens its object, and the route map rewrites it to its place in place (#289)', async () => {
     const { length } = await open('/?next=1#focus=Jupiter')
     expect(selectedText()).toBe('Jupiter')
     expect(window.history.length).toBe(length)
-    expect(window.location.hash).toBe('#focus=Jupiter')
+    expect(window.location.hash).toBe('#place=jupiter')
   })
 
   it('a re-render changes neither the address nor the history', async () => {

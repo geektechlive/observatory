@@ -61,9 +61,11 @@ export function NextHome() {
     })
   }, [])
 
-  // The preview has no view router yet (#289). When something in it moves the address off
-  // home (the orrery's Sky view link calls `navigate`, or Back), load that address in full
-  // so the default site draws it, rather than leaving the orrery under a `/sky/` address.
+  // Only `/` is routed to the preview while the switch exists (`routeMap.ts`, #289: an old address
+  // read at `/` is rewritten to its stop; a move to another path is not, until the flip routes
+  // every path, #292). When something in it moves the address off home (the orrery's Sky view
+  // link calls `navigate`, or Back), load that address in full so the default site draws it,
+  // rather than leaving the orrery under a `/sky/` address.
   useEffect(
     () =>
       subscribeLocation(() => {

@@ -10,7 +10,40 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { ALL_VIEWS_ARE_HOME } from '../src/lib/routeMap.ts'
 import { CONSOLE_VIEWS, SITE_ORIGIN, VIEW_META } from '../src/lib/viewMeta.ts'
+
+// The flip (#292, #289): when `ALL_VIEWS_ARE_HOME` is true `/` is the orrery, so `/orrery/` is a
+// second address of the same page and puts its canonical on `/`. `/sun/`, `/sky/` and `/orbit/`
+// stay their own pages (they open the orrery at their stop). Every function below takes `flipped`
+// so both states are tested; nothing changes while the constant is false.
+
+/** The path a view's canonical points at. */
+export const canonicalPath = (view, flipped = ALL_VIEWS_ARE_HOME) =>
+  flipped && view === 'orrery' ? VIEW_META.earth.path : VIEW_META[view].path
+
+/** The paths a crawler should index: each page that is its own canonical, once. */
+export const indexablePaths = (flipped = ALL_VIEWS_ARE_HOME) => [
+  ...new Set(CONSOLE_VIEWS.map((v) => canonicalPath(v, flipped))),
+]
+
+/**
+ * The home's poster is static HTML in index.html from the flip on (spec, "The opening as
+ * built"). It sits between these two comments, and no other shell may carry it, or `/sun/`
+ * would paint the home's poster over its own page. A no-op while index.html has none.
+ */
+export const POSTER_START = '<!-- poster:start -->'
+export const POSTER_END = '<!-- poster:end -->'
+
+function stripPoster(html) {
+  const start = html.indexOf(POSTER_START)
+  if (start < 0) return html
+  const end = html.indexOf(POSTER_END, start)
+  if (end < 0) throw new Error('view-shells: index.html opens a poster and never closes it')
+  let from = start
+  while (from > 0 && /\s/.test(html.charAt(from - 1))) from -= 1
+  return html.slice(0, from) + html.slice(end + POSTER_END.length)
+}
 
 /**
  * What each shell says. Descriptions and sources follow README.md ("What it shows", "Data
@@ -102,7 +135,7 @@ const escapeHtml = (s) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
 
-const urlOf = (view) => `${SITE_ORIGIN}${VIEW_META[view].path}`
+const urlOf = (view, flipped = ALL_VIEWS_ARE_HOME) => `${SITE_ORIGIN}${canonicalPath(view, flipped)}`
 
 /** The five view links, as plain anchors a crawler (or a visitor without JavaScript) can follow. */
 function viewLinks() {
@@ -129,12 +162,12 @@ function noscriptBlock(view) {
 /** JSON for a `<script type="application/ld+json">`; `<` is escaped so no value can close it. */
 const jsonLd = (data) => JSON.stringify(data).replaceAll('<', '\\u003c')
 
-function applicationLd(view) {
+function applicationLd(view, flipped) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: `Observatory: ${SHELL_COPY[view].name}`,
-    url: urlOf(view),
+    url: urlOf(view, flipped),
     applicationCategory: 'EducationalApplication',
     description: SHELL_COPY[view].description,
     isAccessibleForFree: true,
@@ -154,12 +187,14 @@ const metaTag = (attr, key) => new RegExp(`<meta\\s+${attr}="${key}"\\s+content=
  * The shell for a view, from index.html's text. Every replacement must match, so an edit to
  * index.html cannot silently leave a shell with the home page's canonical.
  */
-export function renderShell(indexHtml, view) {
+export function renderShell(indexHtml, view, flipped = ALL_VIEWS_ARE_HOME) {
   const meta = VIEW_META[view]
   const copy = SHELL_COPY[view]
   if (!SHELL_VIEWS.includes(view)) throw new Error(`view-shells: no shell for ${view}`)
-  const url = urlOf(view)
-  let html = indexHtml
+  const url = urlOf(view, flipped)
+  // The orrery's own card (#255) belongs to `/orrery/` only while it is its own page.
+  const image = flipped && view === 'orrery' ? undefined : copy.image
+  let html = stripPoster(indexHtml)
   html = replaceOnce(
     html,
     /<title>[^<]*<\/title>/,
@@ -173,12 +208,12 @@ export function renderShell(indexHtml, view) {
     ['property', 'og:url', url],
     ['name', 'twitter:title', meta.title],
     ['name', 'twitter:description', copy.description],
-    ...(copy.image
+    ...(image
       ? [
-          ['property', 'og:image', `${SITE_ORIGIN}${copy.image.path}`],
-          ['property', 'og:image:alt', copy.image.alt],
-          ['name', 'twitter:image', `${SITE_ORIGIN}${copy.image.path}`],
-          ['name', 'twitter:image:alt', copy.image.alt],
+          ['property', 'og:image', `${SITE_ORIGIN}${image.path}`],
+          ['property', 'og:image:alt', image.alt],
+          ['name', 'twitter:image', `${SITE_ORIGIN}${image.path}`],
+          ['name', 'twitter:image:alt', image.alt],
         ]
       : []),
   ]
@@ -206,7 +241,7 @@ export function renderShell(indexHtml, view) {
   html = replaceOnce(
     html,
     /<script type="application\/ld\+json" id="ld-app">[\s\S]*?<\/script>/,
-    `<script type="application/ld+json" id="ld-app">${jsonLd(applicationLd(view))}</script>`,
+    `<script type="application/ld+json" id="ld-app">${jsonLd(applicationLd(view, flipped))}</script>`,
     'WebApplication JSON-LD',
   )
   return replaceOnce(

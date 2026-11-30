@@ -30,6 +30,29 @@ describe('share image (#110)', () => {
   })
 })
 
+describe('the redesign’s share card (#289), for the flip (#292)', () => {
+  const NEXT = join(ROOT, 'public', 'og-next.png')
+  const png = readFileSync(NEXT)
+
+  it('is a real PNG, 1200 x 630, under 300 KB', () => {
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+    expect(png.readUInt32BE(16)).toBe(1200)
+    expect(png.readUInt32BE(20)).toBe(630)
+    expect(statSync(NEXT).size).toBeLessThan(MAX_BYTES)
+  })
+
+  it('is referenced by nothing yet: a share link must not show a home default visitors do not see', () => {
+    const files = [
+      join(ROOT, 'index.html'),
+      join(ROOT, 'scripts', 'view-shells.mjs'),
+      join(ROOT, 'public', 'llms.txt'),
+      join(ROOT, 'public', 'sitemap.xml'),
+      join(ROOT, 'src', 'lib', 'viewMeta.ts'),
+    ]
+    for (const file of files) expect(readFileSync(file, 'utf8')).not.toContain('og-next')
+  })
+})
+
 describe('share meta tags (#110)', () => {
   it('og and twitter point at the same image, with its size and type', () => {
     const url = 'https://observatory.geektechlive.com/og-image.png'

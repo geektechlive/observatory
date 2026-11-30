@@ -1,0 +1,141 @@
+<!doctype html>
+<!-- The redesign's 1200x630 share card (#289), look A (docs/design-history/orrery-home-2026-11):
+     pure black field, square hairline panel, Big Shoulders 800 for the name, Archivo for the
+     rest. Rendered by `node scripts/og-image.mjs <base> next`; {{ROOT}} and {{LENS}} are file
+     URLs and {{VOICE}} the sentence, filled in by the script. Every colour, face and size
+     comes from src/next/look-a.css (and tokens.css for LIVE's green); only the layout is here.
+     Nothing references the card until the flip (#292). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="{{ROOT}}/src/styles/tokens.css" />
+    <link rel="stylesheet" href="{{ROOT}}/src/next/look-a.css" />
+    <style>
+      /* look-a.css points at /fonts/, which a file page cannot reach: same faces, by file URL. */
+      @font-face {
+        font-family: 'Big Shoulders';
+        src: url('{{ROOT}}/public/fonts/big-shoulders-800-latin.woff2') format('woff2');
+        font-weight: 800;
+      }
+
+      @font-face {
+        font-family: Archivo;
+        src: url('{{ROOT}}/public/fonts/archivo-latin.woff2') format('woff2');
+        font-weight: 400 600;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: var(--next-field);
+      }
+
+      .card {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: var(--next-field);
+        color: var(--next-ink);
+        font-family: var(--next-font-body);
+      }
+
+      /* The orrery as the page draws it, square, in the panel's hairline: no glow, no glass. */
+      .stage {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 500px;
+        height: 630px;
+        box-sizing: border-box;
+        border-left: 1px solid var(--next-rule);
+        background: url('{{LENS}}') center / cover no-repeat;
+      }
+
+      .live {
+        position: absolute;
+        left: 72px;
+        top: 72px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        padding: 6px 12px;
+        border: 1px solid var(--next-rule);
+        font-size: 16px;
+        font-weight: var(--next-weight-strong);
+        letter-spacing: var(--next-track-label);
+        text-transform: uppercase;
+        color: var(--next-ink);
+      }
+
+      .live::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--next-live);
+      }
+
+      .name {
+        position: absolute;
+        left: 72px;
+        top: 188px;
+        margin: 0;
+        font-family: var(--next-font-headline);
+        font-weight: var(--next-weight-headline);
+        font-size: 104px;
+        line-height: 104px;
+        letter-spacing: var(--next-track-headline);
+        text-transform: uppercase;
+        color: var(--next-ink);
+      }
+
+      .voice {
+        position: absolute;
+        left: 72px;
+        top: 322px;
+        width: 440px;
+        margin: 0;
+        font-size: 28px;
+        line-height: 36px;
+        font-weight: var(--next-weight-body);
+        color: var(--next-ink-2);
+      }
+
+      .rule {
+        position: absolute;
+        left: 72px;
+        top: 492px;
+        width: 440px;
+        height: 1px;
+        background: var(--next-rule-strong);
+      }
+
+      .credit {
+        position: absolute;
+        left: 72px;
+        top: 512px;
+        margin: 0;
+        font-size: 16px;
+        font-weight: var(--next-weight-label);
+        letter-spacing: var(--next-track-label);
+        text-transform: uppercase;
+        color: var(--next-ink-3);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="stage"></div>
+      <p class="live">Live</p>
+      <h1 class="name">Observatory</h1>
+      <p class="voice">{{VOICE}}</p>
+      <div class="rule"></div>
+      <p class="credit">NASA · NOAA · JPL Horizons</p>
+    </div>
+  </body>
+</html>

@@ -16,6 +16,7 @@
  *
  * Kept apart from the three.js layer, like defaultView.ts, so it costs the page nothing.
  */
+import { CLOCK_TIME, isLinkKey, MAX_FOCUS, ORRERY_LINK_KEYS } from '@/lib/linkKeys'
 import { paramsOf } from '@/lib/viewRoute'
 import { type ClockAnchor, SIM_MAX_MS, SIM_MIN_MS, simTimeAt } from '@/store/orreryClock'
 
@@ -30,7 +31,7 @@ export interface OrreryLink {
 }
 
 /** Every preset, as a record so a new one in `FocusPreset` fails the type check here. */
-const PRESETS: Record<FocusPreset, true> = {
+export const PRESETS: Record<FocusPreset, true> = {
   sun: true,
   inner: true,
   outer: true,
@@ -41,11 +42,6 @@ const PRESETS: Record<FocusPreset, true> = {
 
 const isPreset = (s: string): s is FocusPreset => Object.hasOwn(PRESETS, s)
 
-/** Longer than any catalog key or name; anything past it is not one. */
-const MAX_FOCUS = 80
-/** An ISO date, optionally with a time: `2012-08-25`, `-002999-01-01T00:00:00Z`. */
-const ISO = /^[+-]?\d{4,6}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z?)?$/
-
 function decode(s: string): string | null {
   try {
     return decodeURIComponent(s)
@@ -55,7 +51,7 @@ function decode(s: string): string | null {
 }
 
 function parseTime(raw: string): number | null {
-  if (!ISO.test(raw)) return null
+  if (!CLOCK_TIME.test(raw)) return null
   // A bare date or a time without a zone is UTC, whatever the browser's zone.
   const iso = raw.includes('T') ? (raw.endsWith('Z') ? raw : `${raw}Z`) : `${raw}T00:00:00Z`
   const ms = Date.parse(iso)
@@ -69,6 +65,7 @@ export function parseOrreryLink(hash: string): OrreryLink {
     const eq = part.indexOf('=')
     if (eq < 0) continue
     const key = part.slice(0, eq)
+    if (!isLinkKey(ORRERY_LINK_KEYS, key)) continue
     // A hand-typed `Voyager+1` means a space; a year's sign (`+009000`) is kept.
     const rawValue = part.slice(eq + 1)
     const value = decode(key === 'focus' ? rawValue.replaceAll('+', ' ') : rawValue)?.trim()

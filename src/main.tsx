@@ -45,7 +45,10 @@ onRevalidating(
 // paint (#87). Static links in index.html made a desktop /orrery/, /sun/ or /sky/ fetch them.
 // `currentView` also rewrites an old `#orrery?…` link to its path (ADR 0036).
 // The preview (#276) replaces `/` only; every other path is the default site while it is on.
-// The legacy rewrite in `currentView` runs first, so `/?next=1#sun` is the Sun.
+// The address rewrite in `currentView` runs first. With the switch on, an old address at `/`
+// (`#sun`, `#orrery?focus=Mars`, `#layers=quakes`) is routed to its stop at the new home
+// (`routeMap.ts`, #289), so `/?next=1#sun` is the preview's Sun stop; without the switch it is
+// the Sun console.
 const addressView = currentView()
 const previewOn = readPreviewFlag()
 const preview = showsPreview(previewOn, addressView)

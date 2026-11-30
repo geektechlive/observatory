@@ -1,9 +1,19 @@
 # The share cards (#110, #255)
 
-The cards are generated: `node scripts/og-image.mjs [baseURL] [earth|orrery]` (both when no card
-is named). Re-run it after a visual change to the globe, the orrery or the header, and commit the
-PNG it wrote.
+The cards are generated: `node scripts/og-image.mjs [baseURL] [earth|orrery|next]` (the earth and
+orrery cards when no card is named; `next` only when named). Re-run it after a visual change to the
+globe, the orrery or the header, and commit the PNG it wrote.
 
+- `public/og-next.png`, the redesign's home in look A (#289): **referenced by nothing until the flip
+  (#292)**, which points `index.html`'s og and twitter image at it (see "#292 flip" in
+  `docs/design-history/orrery-home-2026-11/README.md`). `node scripts/og-image.mjs <base> next`
+  captures `<base>/?next=1` in reduced motion (no sweep, no drift or pulse) with the live Sun, hides
+  every overlay but the canvas, and composes `scripts/og/template-next.html`: a black field, a square
+  hairline panel with the orrery, "Observatory" in Big Shoulders 800, a LIVE box, one Archivo
+  sentence and the credit line. Colours, faces and tracking come from `src/next/look-a.css`. It needs
+  a base that serves the preview (a local `pnpm build` then `pnpm preview`, until `?next=1` is on
+  production) and the same real GPU as the others. The capture is the middle 60% of the stage's
+  short side. `tests/unit/share-meta.test.ts` checks the PNG's size and that nothing references it.
 - `public/og-image.png`, the globe: the home page and every view's shell but the orrery's.
 - `public/og-orrery.png`, the orrery (#255): the `/orrery/` shell, set in `scripts/view-shells.mjs`
   (`SHELL_COPY.orrery.image`, with its alt text). It captures `/orrery/#preset=inner` once the live

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
 
 import type { SourceName, SourceState } from '@/lib/health'
+import { LAYERS_KEY } from '@/lib/linkKeys'
 import { CONSOLE_VIEWS, type ConsoleView, paramsOf, readLocation } from '@/lib/viewRoute'
 
 export { CONSOLE_VIEWS, type ConsoleView }
@@ -75,7 +76,7 @@ export function isLayerKey(value: string): value is LayerKey {
  * Null when the hash says nothing about layers, so saved preferences stand.
  */
 export function layersFromHash(hash: string): Record<LayerKey, boolean> | null {
-  const param = new URLSearchParams(paramsOf(hash)).get('layers')
+  const param = new URLSearchParams(paramsOf(hash)).get(LAYERS_KEY)
   if (param === null) return null
   const named = new Set(param.split(',').map((s) => s.trim()))
   // A link that names no real layer (`layers=nope`) says nothing: turning every layer

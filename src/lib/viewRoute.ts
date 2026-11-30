@@ -7,9 +7,12 @@
  * Old links (`/#orrery?focus=…`, `#/sun`, `#earth?layers=…`) are still read, and
  * rewritten in place with `replaceState` the first time the address is read and on every
  * later address change, so a hand-typed old hash works too. Params stay raw: a `+` in a
- * year (`t=+009000-…`) must not become a space. In the first load, so no imports beyond the
- * view list.
+ * year (`t=+009000-…`) must not become a space. With the preview on, an address at `/` is also
+ * routed to its stop at the new home (`routeMap.ts`, #289); at the flip every path is. In the
+ * first load, so no imports beyond the view list, the route map and the preview switch.
  */
+import { peekPreviewFlag } from './previewFlag'
+import { ALL_VIEWS_ARE_HOME, homeParams, routesToHome } from './routeMap'
 import { CONSOLE_VIEWS, type ConsoleView, VIEW_META } from './viewMeta'
 
 export { CONSOLE_VIEWS, type ConsoleView }
@@ -62,8 +65,30 @@ export function parseLocation(pathname: string, hash: string): ParsedLocation {
 export const locationUrl = (view: ConsoleView, params: string): string =>
   `${viewPath(view)}${params === '' ? '' : `#${params}`}`
 
+/**
+ * Where the redesign's home puts an address (#289, `routeMap.ts`): path + hash, or null when the
+ * address is not routed there or is already in its place. Routed: the preview's `/` while the
+ * preview is on, and every path once `ALL_VIEWS_ARE_HOME` is true (the flip, #292).
+ */
+export function homeTarget(
+  pathname: string,
+  hash: string,
+  previewOn: boolean,
+  allViews: boolean = ALL_VIEWS_ARE_HOME,
+): string | null {
+  if (!routesToHome(pathname, previewOn, allViews)) return null
+  const { view, params } = parseLocation(pathname, hash)
+  if (view === null) return null
+  const next = homeParams(view, params)
+  const want = next === '' ? '' : `#${next}`
+  return pathname === '/' && hash === want ? null : `/${want}`
+}
+
 /** Where an old-form address belongs, as path + hash; null when it is not an old form. */
-export function legacyTarget(_pathname: string, hash: string): string | null {
+export function legacyTarget(pathname: string, hash: string): string | null {
+  // The flag is only asked at `/`, so the other paths do not read storage on every address read.
+  const on = viewFromPathname(pathname) === 'earth' && peekPreviewFlag()
+  if (routesToHome(pathname, on)) return homeTarget(pathname, hash, on)
   const legacy = legacyParts(hash)
   return legacy ? locationUrl(legacy.view, legacy.params) : null
 }

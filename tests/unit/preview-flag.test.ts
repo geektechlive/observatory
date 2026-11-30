@@ -63,11 +63,19 @@ describe('readPreviewFlag', () => {
     }
   })
 
-  it('an old-form link to another view wins over the switch: /?next=1#sun is the Sun', () => {
+  it('an old-form link to another view is routed to its stop at home: /?next=1#sun is the Sun stop (#289)', () => {
     window.history.replaceState(null, '', '/?next=1#sun')
     const flag = readPreviewFlag()
     expect(flag).toBe(true)
-    expect(showsPreview(flag, currentView())).toBe(false)
+    expect(showsPreview(flag, currentView())).toBe(true)
+    expect(window.location.pathname).toBe('/')
+    expect(window.location.hash).toBe('#place=sun')
+  })
+
+  it('without the switch an old-form link still goes to its view: /#sun is the Sun console', () => {
+    window.history.replaceState(null, '', '/#sun')
+    expect(readPreviewFlag()).toBe(false)
+    expect(currentView()).toBe('sun')
     expect(window.location.pathname).toBe('/sun/')
   })
 

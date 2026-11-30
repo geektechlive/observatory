@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { LAYERS_KEY, ORRERY_LINK_KEYS, SKY_LINK_KEYS } from '@/lib/linkKeys'
 import { locationUrl, readLocation, subscribeLocation } from '@/lib/viewRoute'
 import { type ConsoleView, LAYER_KEYS, type LayerKey, layersFromHash, useUiStore } from '@/store/ui'
 
@@ -25,12 +26,12 @@ function applyRoute({ view, layers }: RouteState): void {
 }
 
 /** Views that draw the Earth globe or map, the only ones the layers apply to. */
-const LAYER_VIEWS: ReadonlySet<ConsoleView> = new Set(['earth', 'orbit'])
+export const LAYER_VIEWS: ReadonlySet<ConsoleView> = new Set(['earth', 'orbit'])
 
 /** The deep-link params a console owns (#108 orrery, #99 sky; its chunk reads and writes them). */
-const OWN_PARAMS: Partial<Record<ConsoleView, ReadonlySet<string>>> = {
-  orrery: new Set(['t', 'focus', 'preset', 'detail']),
-  sky: new Set(['target', 't']),
+export const OWN_PARAMS: Partial<Record<ConsoleView, ReadonlySet<string>>> = {
+  orrery: new Set(ORRERY_LINK_KEYS),
+  sky: new Set(Object.values(SKY_LINK_KEYS)),
 }
 
 /**
@@ -59,7 +60,7 @@ export function buildUrl(
   if (view === 'orrery' || view === 'sky') return locationUrl(view, ownParams(view, current))
   if (!LAYER_VIEWS.has(view)) return locationUrl(view, '')
   const enabled = LAYER_KEYS.filter((k) => layers[k])
-  return locationUrl(view, enabled.length > 0 ? `layers=${enabled.join(',')}` : '')
+  return locationUrl(view, enabled.length > 0 ? `${LAYERS_KEY}=${enabled.join(',')}` : '')
 }
 
 /** Keeps the query string (`?utm_…`) of the address when the path and hash are rewritten. */

@@ -147,8 +147,8 @@ Lists that panels cut short today show in full in Expand. Today's limits are NEO
 
 - `?next=1` turns the new home on at `/` and remembers it in this browser. `?next=0` turns it off and forgets it. Storage access is guarded, so a blocked store still follows the address for that load. The code is in `src/lib/previewFlag.ts`.
 - Only `/` changes. Every other path is the default site while the preview is on. The switch is stored or cleared on any path, on purpose: `/sun/?next=1` turns it on for the next visit to `/`.
-- **Limits until #289 brings the new router.** The switch is read once per page load, so moving between the preview and the default site is a full page load:
-  - in the preview, anything that moves the address off `/` (the orrery's Sky view link, or Back) loads that address in full, and the default site draws it;
+- **Limits until the flip routes every path (#292; #289 built the route map, below).** The switch is read once per page load, so moving between the preview and the default site is a full page load:
+  - in the preview, anything that moves the address off `/` (the orrery's Sky view link, or Back) loads that address in full, and the default site draws it. An old address that is _read_ at `/` is routed to its stop (`#sun`, `#orrery?focus=Mars`, `#layers=quakes`), but a move to `/sky/` is not: the flip's `ALL_VIEWS_ARE_HOME` is what routes it;
   - on the default site with the switch on, going back to Earth (the dial, or Back) loads `/` in full and shows the preview;
   - at `/` the orrery does not write its shareable link to the address, because the link writer only works on `/orrery/`.
 - The switch adds 363 bytes gzip to the first load, which goes away at the flip.
@@ -208,6 +208,66 @@ Behind `?next=1`: the stage fills the viewport, and the classic page's frame is 
 - **About and the footer.** About lists every provider, derived from `src/lib/health.ts` and the orrery's Data sources list, with any credit a source's terms ask for; the footer says what the classic one says.
 - **The phone.** The stage is the whole screen, so the destination sheet can rise over most of it and Expand takes all of it (the corner block steps aside). The Today hub is a "Today" handle at the foot of the stage, above the time bar: a tap, a key or a drag up raises it as a sheet over most of the screen, and a tap, a drag down or Escape lowers it (the first build left it one scroll below the stage; the review fixed that).
 - **Look A reaches the rail, the time bar, the guide and the "New here?" note,** by re-pointing the tokens they draw with (the stop tabs' method), so choice controls are ink. The guide's drawer and bar also start under the corner block. **Left as it was:** the stage's labels, notices and scale badge keep the classic faces, and so do the guide's lesson titles and its title (italic serif); they are the orrery page's own, and the design review is #291. Expand at 1440 still cuts the destination body off (#301).
+
+## Routing, SEO and the share card as built (#289)
+
+Canonicals, the sitemap, `llms.txt`, the shells' meta tags and the share cards are static: search engines and link unfurlers read them, and they cannot sit behind the `?next=1` flag. So this unit built what can run inside the preview, and wrote down the rest for the flip (next section). Nothing a default visitor, crawler or unfurler reads changed.
+
+- **The route map** (`src/lib/routeMap.ts`, erasable syntax; its one import is the import-free `src/lib/linkKeys.ts`, which the parsers share): every old view and hash key to a stop and tab. `/orrery/#focus=Mars` is `#place=mars`; `/sun/` is `#place=sun`; `/sky/#target=sbc:…&t=…` is `#sky=…&skyat=…&place=earth&tab=tonight`; `/orbit/#layers=satellites` is `#place=earth-orbit&tab=satellites`; the Earth console's `/#layers=quakes` is `#place=earth&tab=quakes` (`LAYER_STOPS` says which tab each layer opens, first match in table order). A home address maps to itself, in the order it was written. A prototype key or an unknown view name maps to home, and an overlong value or a bad escape is dropped, so none can throw; a hostile value that passes the caps (`place=constructor`) is carried as inert text and the destination finds no stop for it. `t`, `preset` and `detail` are carried but the preview's home ignores them today (the orrery link only applies on `/orrery/`).
+- **Wired through `viewRoute`.** `legacyTarget` asks the map when the switch is on and the path is `/` (`homeTarget`), so the rewrite runs where every old-form address already was rewritten: before any reader. `peekPreviewFlag` answers the switch without writing it, because the store reads the address when its module loads, before `main.tsx` reads the switch. Without the switch the default site is as it was (`/#sun` is the Sun console).
+- **What the preview still does not route:** a move to another path. The orrery's own Sky view button navigates to `/sky/`, and the preview loads that in full as the classic site, as before. Routing it needs `ALL_VIEWS_ARE_HOME`.
+- **The flip is one constant,** `ALL_VIEWS_ARE_HOME` in `routeMap.ts` (false). True routes every path through the map and flips `renderShell`. Both states are unit-tested (`tests/unit/route-map.test.ts`, `view-route-home.test.ts`, `view-shells.test.ts`). Setting it true makes 31 unit tests fail (run with the constant flipped, 2026-11-29: six files, `hash-view`, `view-route`, `preview-flag`, `view-route-home`, `route-map` and `view-shells`): they describe today's default site (an old hash goes to its console, `/orrery/` canonicals to itself, the sitemap lists five pages), so each is rewritten for the home or deleted with the classic site in the flip's commit. Read that list as the flip's to-do.
+- **Drift test.** `route-map.test.ts` fails if a console gains an own hash param (`OWN_PARAMS` in `useHashView.ts`), a layer key or a preset the map does not handle, if a file starts reading the address that the test does not list, or if a stop or tab the map names is not in the registry.
+- **Shells.** `renderShell(html, view, flipped)`: flipped, `/orrery/` puts its canonical, `og:url` and app URL on `/` and drops its own card; the other shells are unchanged. `stripPoster` removes the text between `<!-- poster:start -->` and `<!-- poster:end -->` from every shell (a no-op until `index.html` has a poster).
+- **The new card:** `public/og-next.png` (look A), made by `node scripts/og-image.mjs <base> next` ([share-card.md](../../operations/share-card.md)). No file references it.
+
+## #292 flip: what is left to do (#289)
+
+Do these in the flip's own commit. The unit tests named here fail until they are done, on purpose.
+
+1. **Set the switch.** `src/lib/routeMap.ts`: `export const ALL_VIEWS_ARE_HOME = true`. Then every address read, at any path, goes through the map: `/sun/` loads the shell, the app rewrites it in place to `/#place=sun` and shows the home. Update `tests/unit/route-map.test.ts` ("is off for every path") and `view-shells.test.ts` ("renders every shell as today by default") for the new default, and drop the preview-only cases of `view-route-home.test.ts`.
+2. **Remove the switch.** Delete `src/lib/previewFlag.ts`, `tests/unit/preview-flag.test.ts`, `tests/e2e/preview-flag.spec.ts`; in `main.tsx` drop `readPreviewFlag`/`showsPreview` (the view is always home after routing, so it renders `NextHome`); in `viewRoute.ts` drop `peekPreviewFlag` and the `previewOn` argument of `routesToHome`/`homeTarget`; in `NextHome.tsx` drop the `assign` step. The orrery's Sky view button then reaches Tonight's sky by itself.
+3. **`public/sitemap.xml`:** remove `/orrery/` (it canonicals to `/`).
+   ```diff
+     <url><loc>https://observatory.geektechlive.com/</loc></url>
+   - <url><loc>https://observatory.geektechlive.com/orrery/</loc></url>
+     <url><loc>https://observatory.geektechlive.com/sun/</loc></url>
+   ```
+4. **`public/llms.txt`:** one Home line in place of Earth and Orrery (the test requires the link list to equal `indexablePaths()`), and the other three described as stops:
+   ```diff
+   - - [Earth](https://observatory.geektechlive.com/): a 3D globe or flat map with the ISS live, earthquakes, fires, natural events, weather alerts and the aurora oval.
+   - - [Orrery](https://observatory.geektechlive.com/orrery/): a full-page 3D solar system with the planets, major moons, spacecraft, passing asteroids and tracked satellites, which you can run through time.
+   + - [Observatory](https://observatory.geektechlive.com/): a full-page 3D solar system you fly through, with the planets, major moons, spacecraft, passing asteroids and tracked satellites. Each place opens its live data: Earth (quakes, fires, weather alerts, the aurora, tonight's sky), Earth orbit (the ISS and satellites), the Sun, the Moon, Mars, Near Earth and Beyond.
+   ```
+   Reword the Sun, Sky and Orbit lines as the pages that open the orrery at that stop, and the intro's "a 3D orrery of the solar system" as the main view.
+5. **`src/lib/viewMeta.ts`** (copy for the owner to confirm; the title keeps the terms `share-meta.test.ts` pins and fits 60 characters):
+   ```diff
+     earth: {
+       path: '/',
+   -   title: 'Observatory: live ISS tracker, 3D orrery and space weather',
+   -   subtitle: 'Earth watch, live NASA and NOAA feeds',
+   +   title: 'Observatory: live 3D orrery, ISS tracker and space weather',
+   +   subtitle: 'The solar system, with live NASA and NOAA data',
+     },
+     orrery: {
+       path: '/orrery/',
+   -   title: 'Orrery: 3D solar system with live spacecraft · Observatory',
+   +   title: 'Observatory: live 3D orrery, ISS tracker and space weather',
+   ```
+   `index.html`'s `<title>` is pinned to `earth.title` by a test; change both. The "five distinct titles and subtitles" test becomes four. `/orrery/` keeps the earth title so a result for it does not compete with `/`.
+6. **`index.html`:** description, og and twitter text say "Five views on one instrument"; rewrite them for the home as the orrery with places to fly to (`og:description` and `twitter:description` must stay equal; the shells copy the home's tags only where `renderShell` does not replace them). Share card:
+   ```diff
+   - <meta property="og:image" content="https://observatory.geektechlive.com/og-image.png" />
+   + <meta property="og:image" content="https://observatory.geektechlive.com/og-next.png" />
+   - <meta property="og:image:alt" content="Observatory: a copper globe lit by the Sun, with city lights on its night side" />
+   + <meta property="og:image:alt" content="Observatory: the solar system's orbits around the live Sun, beside the name and a LIVE light" />
+   ```
+   and the same two lines for `twitter:image` and `twitter:image:alt`. A new file name, so link previews that cache by URL refresh. Then delete `public/og-image.png`, `public/og-orrery.png`, the earth and orrery cards in `scripts/og-image.mjs` (make `next` the default and capture `/`), `SHELL_COPY.orrery.image`, and update `share-meta.test.ts` and the "orrery shell's share card" tests in `view-shells.test.ts`. The `/sun/`, `/sky/` and `/orbit/` shells inherit the home card.
+7. **Canonicals** need no edit: `/orrery/` canonicals to `/` through the flag. Check the built shells: `grep -h 'rel="canonical"' dist/index.html dist/orrery/index.html dist/sun/index.html dist/sky/index.html dist/orbit/index.html` should print `/`, `/`, `/sun/`, `/sky/`, `/orbit/`.
+8. **The poster.** Move `Poster` (`src/next/opening/OpeningLayer.tsx`) into `index.html` between `<!-- poster:start -->` and `<!-- poster:end -->`, right after `<body>`, with its CSS in a `<style>` inside the markers. `renderShell` strips it from the four other shells (tested with a fabricated poster; add a check of `dist/sun/index.html` for the poster's id). The rest of the poster plan is in "The opening as built".
+9. **Owner's call: a redirect for `/orrery/`.** The shell stays, so old links and bookmarks work and the app rewrites them. A `public/_redirects` line `/orrery/ / 301` would consolidate the signal harder, but UNVERIFIED here is whether Pages' 301 keeps a `#focus=…` fragment (browsers carry a fragment through a redirect whose Location has none, per RFC 9110, but it was not tried on a Pages deployment). Try it on a preview deployment before adding it.
+10. **Open decision: the address after `/sun/`.** `/sun/` keeps `canonical=/sun/`, but the app rewrites its address to `/#place=sun` (the same for `/sky/` and `/orbit/`), so a link copied from the address bar is the home's and loses the Sun's own share card and title (an unfurler reads `/`). Options: (a) accept it; (b) keep the path in the address (`/sun/#tab=wind`) for the three views that have a path, so the address and the canonical agree (the map would turn round for them: the path is the place, the hash only the tab, and every other stop keeps `#place=`; two address forms to maintain); (c) point all three shells' canonicals at `/` and leave them out of the sitemap, so only the home is indexed (consistent, but gives up three landing pages). **Recommendation: (a) for the flip.** A crawler indexes the URL it fetched and the canonical, not the address after the app's `replaceState`; a copied `/#place=sun` link opens the Sun correctly; the cost is only the preview card of a shared link, and (b) is a real redesign of the address that can be done later without breaking any link (old `/sun/` links keep working either way). UNVERIFIED: that Google keeps indexing `/sun/` as its own page after the client rewrite; check Search Console a few weeks after the flip.
+11. **After the flip:** `pnpm verify`, then the canonical check above, then check the home card and the orrery card in a link-preview tool (Discord, iMessage; X and LinkedIn have inspectors).
 
 ## Measured on the prototype
 
