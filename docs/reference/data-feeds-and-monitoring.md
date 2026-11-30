@@ -152,7 +152,8 @@ mean day to day:
     `www.spaceweather.gov`, so links go there.
 - **Upstream drift is silent by default.** A feed that changes shape yields an
   empty-but-HTTP-200 payload. `src/lib/health.ts` gives every source a content contract so this
-  reads as an error, and `scripts/check-health.mjs` probes the headline endpoints on a schedule.
+  reads as an error, and `scripts/check-health.mjs` probes the endpoints listed in its `CHECKS`
+  on a schedule (most of the feeds; the rest are listed in its test, see "The health check").
 - **The on-demand JPL answers have contracts too (#148).** The scheduled probe checks one cached
   Eros span, so it never sees a list, a "not found", a comet or a span past the ephemeris.
   `jpl-lookup` and `jpl-trajectory` in `src/lib/health.ts` (not headline: only a search asks)
@@ -249,6 +250,24 @@ mean day to day:
 - Per-colo and evictable like the rest of the Cache API, so this is best effort, not a guarantee.
 
 ## The health check (`scripts/check-health.mjs`)
+
+- **Every source in `health.ts` is probed or on a list (#307).** `/api/sun-moon` had a contract
+  but no probe, so a USNO outage from 2026-11-29 raised no incident. A test in
+  `tests/unit/scripts/check-health.test.ts` fails for any `SourceName` that has no entry in
+  `CHECKS` and is not on its `UNPROBED` list, and for a list entry that is probed or gone. Each
+  list entry says whether the omission is deliberate (`weather`: Open-Meteo is called from the
+  browser; `jpl-lookup`: a visitor's search, its contract runs client-side) or a gap with its
+  own issue (#313 to #331). Adding a probe means deleting its entry.
+- **A probe whose URL changes sets `name`.** The sun-moon probe asks for today's UTC date at
+  Greenwich (a fixed past date would stay in the handler's 6 h cache and never reach USNO). The
+  report signature, issue title and upstream streak are `health:<name>` (`/api/sun-moon`), not
+  the dated URL, or every UTC day would be a new incident and the 4-run streak could never
+  reach 4 across midnight.
+- **The sun-moon probe sees a USNO outage late.** After the day's first success the answer is
+  cached 6 h, then served STALE for up to a day, and the check passes STALE as a warning for its
+  2 h grace. So an outage can pass unnoticed for up to about 8 h, or until 00:00 UTC, when the
+  date in the key changes and the first request has to reach USNO. A 3 h outage like
+  2026-11-29's can go unseen. That limit comes from keying the cache on the date.
 
 - **It retries transient failures only.** Status 0, 5xx and 429 get 3 attempts with 2s/5s
   backoff, because a single slow upstream used to fail the workflow and page Discord:

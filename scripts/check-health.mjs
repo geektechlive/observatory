@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Headline endpoint health check for observatory.
+// Endpoint health check for observatory.
 //
-// Hits the endpoints that the dashboard cannot render without (the CHECKS list below), asserts that
+// Hits the endpoints in the CHECKS list below (every source in src/lib/health.ts is in it or on
+// the allowlist in tests/unit/scripts/check-health.test.ts), asserts that
 // each one actually carries data (not just a 200 with nulls), and treats the
 // X-Data-Degraded marker as a failure so a silent fallback cannot pass unnoticed.
 // It also fetches CARTO's live map style once and checks its credit (#221).
@@ -57,7 +58,14 @@ const REPORT_PATH = process.env.INCIDENT_REPORT ?? 'incident-report.json'
 
 const nonNull = (value) => value !== null && value !== undefined
 
-/** Each check: the path, plus a predicate over the parsed JSON body. */
+/** Today's UTC date as YYYY-MM-DD, taken when the script starts. */
+const todayUtc = new Date().toISOString().slice(0, 10)
+
+/**
+ * Each check: the path, plus a predicate over the parsed JSON body. A path that changes
+ * between runs (a date) also sets `name`, the stable path the report, the incident issue
+ * title and the upstream streak are keyed on; without it each day would be a new incident.
+ */
 export const CHECKS = [
   {
     path: '/api/solar-wind',
@@ -94,6 +102,22 @@ export const CHECKS = [
     requires: 'flares, cmes, geomagneticStorms and seps arrays',
     check: (b) =>
       ['flares', 'cmes', 'geomagneticStorms', 'seps'].every((k) => Array.isArray(b?.[k])),
+  },
+  // Sun and Moon (#307): USNO, on demand. Greenwich and today (UTC): a fixed past date would
+  // sit in the handler's 6 h cache for good and never reach USNO. The contract (health.ts) is
+  // a non-empty object; the handler's required fields are checked too. The handler 503s with
+  // X-Error-Kind: upstream when USNO is down; it was unprobed until a 3-hour outage went unseen.
+  {
+    path: `/api/sun-moon?lat=51.4779&lon=0&tz=0&date=${todayUtc}`,
+    name: '/api/sun-moon',
+    requires: 'a non-empty object with a curPhase and a sun object',
+    check: (b) =>
+      typeof b === 'object' &&
+      b !== null &&
+      !Array.isArray(b) &&
+      typeof b.curPhase === 'string' &&
+      typeof b.sun === 'object' &&
+      b.sun !== null,
   },
   // The orrery's craft, Earth and Moon (#93): KV-only, written by the refresh job.
   {
@@ -350,7 +374,7 @@ export async function runCheck(baseUrl, spec) {
     const ms = Date.now() - started
     const cache = res.headers.get('x-cache')
     const errorKind = res.headers.get('x-error-kind')
-    const base = { path: spec.path, status: res.status, ms, cache, errorKind }
+    const base = { path: spec.name ?? spec.path, status: res.status, ms, cache, errorKind }
 
     const notConfigured = res.headers.get('x-not-configured')
     if (!res.ok && spec.notConfiguredWarns && notConfigured) {
@@ -392,7 +416,7 @@ export async function runCheck(baseUrl, spec) {
   } catch (err) {
     const ms = Date.now() - started
     const message = err?.name === 'AbortError' ? `timeout after ${TIMEOUT_MS} ms` : err.message
-    return { path: spec.path, ok: false, status: 0, ms, note: message }
+    return { path: spec.name ?? spec.path, ok: false, status: 0, ms, note: message }
   } finally {
     clearTimeout(timer)
   }

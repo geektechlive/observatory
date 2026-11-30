@@ -18,6 +18,7 @@ import {
   toReport,
   // @ts-expect-error plain ESM script, no type declarations
 } from '../../../scripts/check-health.mjs'
+import { SOURCE_NAMES, type SourceName } from '../../../src/lib/health'
 import { parseTrajectoryParams } from '../../../src/lib/orrery/jplLookup'
 
 /** Shape of a single check result, as runCheck produces it. */
@@ -304,6 +305,19 @@ describe('runCheck (#71)', () => {
     expect(toReport([r])[0]).not.toHaveProperty('upstream')
   })
 
+  it('reports a probe whose URL changes daily under its stable name, so streaks and issues persist (#307)', async () => {
+    const dated = { ...spec, path: '/api/apod?date=2026-11-30', name: '/api/apod' }
+    const fetchMock = respond({}, { 'X-Error-Kind': 'upstream' }, 503)
+    vi.stubGlobal('fetch', fetchMock)
+    const r = await runCheck('https://o.test', dated)
+    vi.unstubAllGlobals()
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://o.test/api/apod?date=2026-11-30',
+      expect.anything(),
+    )
+    expect(toReport([r])[0]).toMatchObject({ signature: 'health:/api/apod', upstream: true })
+  })
+
   it('warns, without failing, when the refresh behind the answer was slow (#86)', async () => {
     vi.stubGlobal('fetch', respond({ title: 'x' }, { 'X-Cache': 'HIT', 'X-Produce-Ms': '8200' }))
     const r = await runCheck('https://o.test', spec)
@@ -527,6 +541,79 @@ describe('probed endpoints (#42, #61)', () => {
     expect(sats?.check({ fields: Array(13).fill('f'), rows: [row] })).toBe(true)
     expect(sats?.check({ rows: [] })).toBe(false)
     expect(sats?.check({ rows: [['ISS (ZARYA)']] })).toBe(false)
+  })
+})
+
+describe('every health source is probed or explicitly not (#307)', () => {
+  /**
+   * Sources with no probe in CHECKS. An entry is either DELIBERATE (a documented reason) or a
+   * GAP (nothing probes it yet: remove the entry in the commit that adds the probe). A source
+   * missing from both this list and CHECKS fails the test, so a new source cannot slip by the
+   * way sun-moon did (a 3-hour USNO outage raised no alert).
+   */
+  const UNPROBED: Partial<Record<SourceName, string>> = {
+    // DELIBERATE
+    weather: 'DELIBERATE: Open-Meteo is called from the browser, no endpoint of ours (#79)',
+    'jpl-lookup': 'DELIBERATE: a search the visitor asks for; the contract runs client-side (#148)',
+    // GAP: no probe and no documented reason. One issue each.
+    'solar-regions': 'GAP',
+    aftershocks: 'GAP',
+    aircraft: 'GAP',
+    'air-quality': 'GAP',
+    aurora: 'GAP',
+    buoys: 'GAP',
+    cme: 'GAP',
+    co2: 'GAP',
+    epic: 'GAP',
+    exoplanets: 'GAP',
+    fires: 'GAP',
+    gdacs: 'GAP',
+    'mars-weather': 'GAP',
+    nws: 'GAP',
+    'people-in-space': 'GAP',
+    'solar-activity': 'GAP',
+    'solar-cycle': 'GAP',
+    'space-news': 'GAP',
+    'swpc-alerts': 'GAP',
+  }
+
+  /** Where a source's endpoint lives when it is not /api/<name>. */
+  const PROBE_PATH: Partial<Record<SourceName, string>> = {
+    nws: '/api/nws-alerts',
+    'jpl-trajectory': '/api/trajectory',
+    spacetrack: '/api/spacetrack?part=catalog',
+    'spacetrack-history': '/api/spacetrack?part=history',
+  }
+  const probePaths = (CHECKS as { path: string }[]).map((c) => c.path)
+  const isProbed = (name: SourceName) => {
+    const path = PROBE_PATH[name] ?? `/api/${name}`
+    return probePaths.some((p) => p === path || p.startsWith(`${path}?`))
+  }
+
+  it('probes every source that is not on the unprobed list', () => {
+    const missing = SOURCE_NAMES.filter((n) => !isProbed(n) && !(n in UNPROBED))
+    expect(missing).toEqual([])
+  })
+
+  it('keeps the unprobed list honest: no entry for a source that is probed or gone', () => {
+    const stale = Object.keys(UNPROBED).filter(
+      (n) => !SOURCE_NAMES.includes(n as SourceName) || isProbed(n as SourceName),
+    )
+    expect(stale).toEqual([])
+  })
+
+  it('probes the Sun and Moon at Greenwich on today (UTC), requiring content', () => {
+    const entry = (CHECKS as { path: string; check: (b: unknown) => boolean }[]).find((c) =>
+      c.path.startsWith('/api/sun-moon?'),
+    )
+    expect(entry).toBeDefined()
+    const params = new URLSearchParams(entry?.path.split('?')[1])
+    expect([params.get('lat'), params.get('lon'), params.get('tz')]).toEqual(['51.4779', '0', '0'])
+    const days = Math.abs(Date.parse(params.get('date') ?? '') - Date.now()) / 86_400_000
+    expect(days).toBeLessThan(1.01)
+    expect(entry?.check({ curPhase: 'Waxing Gibbous', sun: { rise: '07:30' } })).toBe(true)
+    expect(entry?.check({})).toBe(false)
+    expect(entry?.check(null)).toBe(false)
   })
 })
 
