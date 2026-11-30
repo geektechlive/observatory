@@ -184,6 +184,89 @@ strip shows 8 items, until it answers or fails) so its re-entries lead the strip
 and the copy moves without a layout shift. The test holds the ticker's share at zero; it was
 0.0095 at 1920 px with Space-Track answering after EONET.
 
+## The home page as the orrery (#290, measured 2026-11-30)
+
+The redesign's home (`/?next=1`, ADR 0040) against the classic home (`/?next=0`), on production.
+Production's `index.html` named the same hashed first-load files as a local build of 0479822.
+Decision this feeds:
+[ADR 0017](../decisions/0017-load-performance-floor.md)'s 2026-11-30 addendum.
+
+**Conditions.** `scripts/perf-home.mjs`: Playwright chromium headless on an Apple Silicon
+GPU through Metal (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`; WebGL reported an
+ANGLE Metal renderer), Playwright's `iPhone 13` descriptor (390x664, DPR 3,
+touch), a new browser per run with the cache off, the two pages interleaved 12 s apart, 5 runs
+each. "Slow 4G" is Chrome DevTools' preset of that name (devtools-frontend `NetworkManager.ts`):
+562.5 ms added latency, 180,000 B/s down (1.44 Mbps), 84,375 B/s up, set with
+`Network.emulateNetworkConditions`, plus `Emulation.setCPUThrottlingRate` 4. The CPU slowdown
+does not slow the GPU. **These numbers are not comparable with the 2026-11-08 ones above**,
+which used 150 ms RTT and 1.6 Mbps; only classic against preview under the same conditions is.
+Every run was checked: the preview runs stored `observatory.next=1` and drew `[data-orrery-page]`
+with a sweep; the classic runs had no flag and drew `[data-globe-mode]`. No run got a 429 or hit
+the 60 s cap.
+
+**What is timed.** FCP and LCP from `PerformanceObserver`. The poster is `[data-next-poster]`
+(painted = the frame after it is inserted; lifting = `data-state="lifting"`; removed = gone).
+The renderer is up at `data-orrery-mode="webgl"`, and its first draw is `data-orrery-draws`
+reaching 1, **which happens under the poster**. What a visitor first sees of the 3D scene is the
+poster lifting, which is when the sweep starts (`useOpening.ts`), and the sweep waits for
+`/api/orrery-bodies` (at most 8 s). The classic home has no orrery, so it is compared by FCP and
+LCP, as on 2026-11-08; its WebGL globe is built after first paint on a phone (#87). LCP ignores
+canvas: on the preview it is the poster's wordmark, on the classic home the `h1`.
+
+Medians, ranges in brackets, 5 runs per cell:
+
+| Metric                                 | Classic, fast      | Preview, fast      | Classic, Slow 4G + 4x | Preview, Slow 4G + 4x |
+| -------------------------------------- | ------------------ | ------------------ | --------------------- | --------------------- |
+| FCP (= LCP)                            | 0.28 s (0.25-0.79) | 0.52 s (0.49-0.67) | 2.90 s (2.86-2.97)    | 4.09 s (4.04-4.10)    |
+| Poster painted                         |                    | 0.49 s (0.47-0.63) |                       | 4.05 s (4.01-4.06)    |
+| Renderer up                            |                    | 0.54 s (0.51-0.68) |                       | 6.48 s (6.46-6.50)    |
+| First draw (under the poster)          |                    | 0.57 s (0.54-0.71) |                       | 6.54 s (6.52-6.57)    |
+| `/api/orrery-bodies` finished          |                    | 0.67 s (0.51-0.77) |                       | 8.83 s (8.03-8.85)    |
+| Poster lifts: first visible 3D frame   |                    | 0.69 s (0.56-0.78) |                       | 8.89 s (8.11-8.93)    |
+| Poster removed                         |                    | 1.10 s (0.97-1.19) |                       | 9.32 s (8.54-9.34)    |
+| Sweep ends (all `done`, 14.0 s long)   |                    | 14.71 s            |                       | 22.89 s               |
+| WebGL globe built                      | 0.39 s (0.37-0.95) |                    | 9.54 s (9.48-9.59)    |                       |
+| Long tasks, total                      | 0.11 s             | 0.05 s             | 0.31 s                | 0.17 s                |
+| Requests                               | 54                 | 55 (53-59)         | 54                    | 54 (53-59)            |
+| Bytes, whole run                       | 1.32 MB            | 1.91 MB (to 2.28)  | 1.32 MB               | 1.91 MB (to 2.29)     |
+| Bytes before LCP (classic) or the lift | 450 kB             | 1.05 MB            | 253 kB                | 1.10 MB               |
+
+Bytes are on the wire with headers (CDP `encodedDataLength`), to 3 s after the sweep ends or the
+classic globe is built. By type, Slow 4G medians, classic then preview: script 520 and 490 kB,
+font 168 and 152 kB, image 569 and 816 kB, API 45 and 408 kB, CSS 16 and 26 kB. "2 s without a
+long task after FCP" came out equal to FCP or the globe in every cell: a desktop CPU slowed 4x
+is not a phone CPU, so it says nothing about a phone.
+
+**Where the preview's time goes on Slow 4G** (the median run, times after the document request):
+
+1. The document arrives at 0.68 s; the first load (entry, `vendor`, runtime, CSS, two preloaded
+   fonts) runs to 2.64 s, the same three files as the classic home.
+2. At 2.68 s every orrery chunk and `NextHome` start together (the boot prefetch, #168).
+   `NextHome` and its CSS are in at 4.04 s and the poster paints at 4.05 s. The poster is drawn
+   by that lazy chunk during the preview (design README, "The opening as built"), so it cannot
+   come earlier; its move into the shell is the flip's job (#292).
+3. The orrery's feeds start at 4.48 s, when `OrreryPage` runs. three.js (151.5 kB) ends at
+   6.41 s and the renderer is up at 6.48 s.
+4. `/api/orrery-bodies` (210 kB) shares the link from 4.49 s with three.js, `/api/orrery-neo`
+   (160 kB, in at 7.99 s), the preview's four fonts (96 kB), the planet maps from 6.54 s (Jupiter
+   124 kB, Saturn 35 kB, rings 3 kB) and the live Sun from 7.20 s (SUVI frame, 653 kB from NOAA,
+   in at 12.36 s). It ends at 8.83 s, and the sweep starts and the poster lifts at 8.89 s: 2.4 s
+   after the renderer was up. No Earth texture is fetched.
+
+**What a preview visitor downloads beyond the first load before the first draw** (Slow 4G median
+run, wire bytes): 13 scripts, 307 kB (three.js 151.5, OrreryRenderer 48.2, OrreryPage 41.6,
+`imagery` 19.6, NextHome 19.0, `track` 9.1, `gltfLoad` 8.6 and six under 3 kB); 2 stylesheets,
+14 kB (OrreryPage, NextHome); 4 fonts, 96 kB (Fraunces italic, Archivo, Big Shoulders 800,
+Plex Mono 500); 4 small feeds and NASA's DSN XML, 15 kB. Before the lift add `/api/orrery-bodies` 210 kB,
+`/api/orrery-neo` 160 kB, Saturn and its rings 39 kB and SUVI's frame list 3 kB. The first load
+itself (`pnpm build` + `check-bundle`, 2026-11-30) is 156.1 kB gzip for both homes: the preview
+adds nothing to it beyond the switch (363 bytes, design README).
+
+**Re-run.** `node scripts/perf-home.mjs slow4g 5 out.jsonl` (and `fast`), then
+`node scripts/perf-home-report.mjs out.jsonl --urls slow4g` for the medians and the median
+preview run's requests. It loads production (or a base URL given as the fourth argument) 10
+times per condition, each cold; never run it from `pnpm verify`.
+
 ## Real-visitor numbers
 
 Cloudflare Web Analytics (RUM) through GraphQL: `rumWebVitalsEventsAdaptiveGroups` and

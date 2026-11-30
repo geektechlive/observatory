@@ -32,3 +32,37 @@ shows a problem.
 ## Addendum 2026-11-27: the home page becomes the orrery
 
 After the flip (#292) the home page is the orrery ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md)), so the ~0.4 s Earth first-load figure no longer describes `/`. A static poster covers the gap before the first frame: on the prototype under Slow 4G it painted at 0.75 s, and the orrery's first frame came at 5.6 s. #290 re-measures `/` on a cold phone and a real device, then adds an addendum here. The bundle budgets and the first-load guard stay.
+
+## Addendum 2026-11-30: the preview home measured against the classic home (#290)
+
+Measured on production with Playwright chromium on a desktop GPU, iPhone 13 emulation, cold, 5
+runs per page; details, ranges and the waterfall in
+[reference/bundle-and-loading.md](../reference/bundle-and-loading.md#the-home-page-as-the-orrery-290-measured-2026-11-30).
+The throttled profile is Chrome DevTools' Slow 4G (562.5 ms latency, 1.44 Mbps) with the CPU
+slowed 4x. It is harsher than the 150 ms, 1.6 Mbps profile in the Context above, so its numbers
+are not comparable with the 4.75 s there; classic against preview under the same profile is.
+
+| Medians                                                                        | Classic home, fast | Preview home, fast | Classic, Slow 4G | Preview, Slow 4G |
+| ------------------------------------------------------------------------------ | ------------------ | ------------------ | ---------------- | ---------------- |
+| First paint (FCP; preview: its poster, timed a few ms earlier by its own mark) | 0.28 s             | 0.52 s             | 2.90 s           | 4.09 s           |
+| First visible 3D frame (poster lifts)                                          |                    | 0.69 s             |                  | 8.89 s           |
+| Bytes before that (LCP for classic)                                            | 450 kB             | 1.05 MB            | 253 kB           | 1.10 MB          |
+| Bytes, whole load                                                              | 1.32 MB            | 1.91 MB            | 1.32 MB          | 1.91 MB          |
+
+- **The first load does not change:** 156.1 kB gzip for both homes, the same three files. The
+  orrery and the opening are lazy.
+- **First paint is later on the preview because the poster comes from the lazy `NextHome`
+  chunk**, after the first load and a second hop (painted at 4.05 s on Slow 4G). The flip (#292)
+  moves it into the `/` shell. Under this profile the document alone takes 0.68 s and the
+  render-blocking stylesheet ends at about 1.7 s, so the prototype's 0.75 s is not reachable
+  here; re-measure with `scripts/perf-home.mjs` at the flip.
+- **The first visible 3D frame waits for the craft data.** The renderer is up at 6.48 s and
+  draws under the poster, but the sweep, and with it the lift, starts when `/api/orrery-bodies`
+  (210 kB) arrives at 8.83 s. That request shares the link with three.js, `/api/orrery-neo`
+  (160 kB), the planet maps, the preview's fonts and the live Sun image (653 kB from NOAA).
+- **What the flip changes for a default visitor:** `/` goes from the classic console (painted at
+  2.90 s on Slow 4G, 0.28 s unthrottled) to the orrery (poster at 4.05 s until the shell poster
+  lands, first 3D frame at 8.89 s; 0.69 s unthrottled), and the load from 1.32 to 1.91 MB.
+- The Decision above was made for `/orrery/`, a page visitors chose. After the flip it covers
+  every visitor's first page. Whether it still holds is the owner's call, with the real-phone
+  check (#290's remaining scope) and Cloudflare Web Analytics after the flip as the evidence.
