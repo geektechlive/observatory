@@ -7,7 +7,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { SOURCE_NAMES } from '@/lib/health'
-import { deriveStopStatus, HOME_STOP, STOP_HEADLINES } from '@/next/chrome/stopHealth'
+import {
+  deriveStopStatus,
+  HOME_STOP,
+  STOP_HEADLINES,
+  TAB_HEADLINES,
+} from '@/next/chrome/stopHealth'
 import { stopIdFor } from '@/next/chrome/stopId'
 import { STOPS } from '@/next/destination/registry'
 
@@ -32,6 +37,48 @@ describe('stopIdFor', () => {
     expect(stopIdFor('Sun')).toBe('sun')
     expect(stopIdFor('sat:25544')).toBe('earth-orbit')
     expect(stopIdFor('Jupiter')).toBe('object')
+  })
+})
+
+describe('the open tab of a stop (#308)', () => {
+  const stopOk = Object.fromEntries(STOP_HEADLINES.moon.map((n) => [n, 'ok' as const]))
+
+  it('is not live on the Moon Now tab when sun-moon fails', () => {
+    expect(deriveStopStatus({ ...stopOk, 'sun-moon': 'error' }, 'moon', 'now')).toBe('degraded')
+  })
+
+  it('is syncing on the Moon Now tab until sun-moon has reported', () => {
+    expect(deriveStopStatus(stopOk, 'moon', 'now')).toBe('syncing')
+  })
+
+  it('is live on the Moon Now tab when sun-moon passes too', () => {
+    expect(deriveStopStatus({ ...stopOk, 'sun-moon': 'ok' }, 'moon', 'now')).toBe('live')
+  })
+
+  it('does not judge the Now tab feed on another tab of the stop', () => {
+    expect(deriveStopStatus({ ...stopOk, 'sun-moon': 'error' }, 'moon', 'phases')).toBe('live')
+  })
+
+  it('judges the stop whole when no tab is given, as before', () => {
+    expect(deriveStopStatus({ ...stopOk, 'sun-moon': 'error' }, 'moon')).toBe('live')
+  })
+})
+
+describe('the tab headline lists', () => {
+  it('has an entry for every tab of every stop, and no other', () => {
+    expect(Object.keys(TAB_HEADLINES).sort()).toEqual(STOPS.map((s) => s.id).sort())
+    for (const stop of STOPS) {
+      const keys = Object.keys(TAB_HEADLINES[stop.id as keyof typeof TAB_HEADLINES])
+      expect(keys.sort(), stop.id).toEqual(stop.tabs.map((t) => t.id).sort())
+    }
+  })
+
+  it('names only feeds that exist', () => {
+    for (const [stop, tabs] of Object.entries(TAB_HEADLINES)) {
+      for (const [tab, names] of Object.entries(tabs)) {
+        for (const name of names) expect(SOURCE_NAMES, `${stop}/${tab}: ${name}`).toContain(name)
+      }
+    }
   })
 })
 

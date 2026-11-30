@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { FALLBACK, useGeolocation } from '@/hooks/useGeolocation'
+import { useReportedHealth } from '@/hooks/useReportedHealth'
 import { fetchSunMoon } from '@/lib/api/sunMoon'
 import { useUiStore } from '@/store/ui'
 
@@ -27,6 +28,8 @@ export function useSunMoon() {
     refetchInterval: 6 * 60 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
+
+  useReportedHealth('sun-moon', query.data, query.error)
 
   useEffect(() => {
     useUiStore.getState().setSourceError('sunMoon', query.error != null)

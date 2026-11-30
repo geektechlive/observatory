@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef } from 'react'
 import type { DestinationChromeProps } from '@/components/orrery/destinationSlot'
 import { useUiStore } from '@/store/ui'
 
-import { useAnyExpanded } from '../destination/destinationStore'
+import { useAnyExpanded, useDestination } from '../destination/destinationStore'
+import { resolveTab, stopForKey } from '../destination/registry'
 import { useAbout } from './aboutStore'
 import styles from './chrome.module.css'
 import { describeClock } from './clockLine'
@@ -20,8 +21,8 @@ const STATUS_WORD = { live: 'Live', degraded: 'Degraded', syncing: 'Syncing' } a
  * About. The Today hub and the destination panel sit under these.
  *
  * - The wordmark is a paragraph, not a heading: the page's one h1 is the home's.
- * - The LIVE light judges the stop on screen by that stop's feeds (`stopHealth.ts`, ADR 0018's
- *   addendum). The clock's own word says whether it is the real moment: two signals, kept apart.
+ * - The LIVE light judges the stop on screen by that stop's feeds and the open tab's own
+ *   (`stopHealth.ts`, ADR 0018's addenda). The clock's own word says whether it is the real moment: two signals, kept apart.
  * - Reduced motion needs nothing here: there is no motion.
  */
 export function Chrome({
@@ -34,7 +35,10 @@ export function Chrome({
 }: DestinationChromeProps) {
   const stop = stopIdFor(selected)
   const health = useUiStore((s) => s.sourceHealth)
-  const status = deriveStopStatus(health, stop)
+  const storedTab = useDestination((s) => (s.at === selected ? s.tab : null))
+  // The tab on screen: the stored one, or the stop's first when none is chosen (DestinationFrame).
+  const tab = selected === null ? undefined : resolveTab(stopForKey(selected), storedTab).id
+  const status = deriveStopStatus(health, stop, tab)
   const clock = describeClock(simMs, realTime)
   const showAbout = useAbout((s) => s.show)
   const expanded = useAnyExpanded()
