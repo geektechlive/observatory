@@ -57,6 +57,7 @@ import {
   EARTH_FRAME_UNIT,
   earthFrameBlend,
   earthFrameRadius,
+  earthRadiusAt,
   L1_DISTANCE_KM,
   trueMinDistance,
 } from '@/lib/orrery/earthFrame'
@@ -80,7 +81,7 @@ import type { OrreryApproach } from '@/schemas/orreryNeo'
 import { L1_KEY } from '../catalog'
 import type { CraftFilter } from '../craftFilter'
 import { DEFAULT_PRESET } from '../defaultView'
-import { type Arrival, arrivalPlan, bodyArrivalDistance } from './arrival'
+import { type Arrival, arrivalDistance, arrivalPlan } from './arrival'
 import { bodyMinPx } from './bodyMinPx'
 import { BodySkins } from './bodySkins'
 import { cameraMoved } from './cameraSettle'
@@ -839,15 +840,36 @@ export class OrreryRenderer {
    */
   private earthOpenness(): number {
     const earth = this.bodies.get('Earth')
-    if (!earth || this.placeMode() === 'proportional' || !this.near.coversEarth(this.lastJd)) {
-      return 0
-    }
-    // The fly-in's ease closes the frame as it goes to true scale (#268).
+    const openable = this.earthOpenable()
+    if (!earth || openable === 0) return 0
     const open = earthFrameBlend(
       earth.position.distanceTo(this.camera.position) / EARTH_FRAME_UNIT,
       earth.position.distanceTo(this.controls.target) / EARTH_FRAME_UNIT,
     )
-    return open * (1 - this.blend())
+    return open * openable
+  }
+
+  /**
+   * How far the Earth frame may open at all, 0 to 1: 0 in the proportional mode and without
+   * Horizons' Earth for the date; the fly-in's ease closes it as it goes to true scale (#268).
+   */
+  private earthOpenable(): number {
+    if (this.placeMode() === 'proportional' || !this.near.coversEarth(this.lastJd)) return 0
+    return 1 - this.blend()
+  }
+
+  /**
+   * The radius a body will draw with the camera `distance` from it, before the px floor, for an
+   * arrival by px (#311): Earth's is its frame's, closed or open by where the camera stands; any
+   * other body's is a plain number. Read once at the pick, so a frame that opens mid-flight (an
+   * Earth track arriving late, the fly-in's blend changing) lands at the pick-time size, the same
+   * limit the open-frame assumption had before #311.
+   */
+  private arrivalRadius(name: SceneKey): number | ((distance: number) => number) {
+    const r = this.radiusOf(name)
+    if (name !== 'Earth') return r
+    const openable = this.earthOpenable()
+    return (distance) => earthRadiusAt(r, distance, openable)
   }
 
   /**
@@ -2183,12 +2205,10 @@ export class OrreryRenderer {
     // its Moon and the L1 craft show apart from it.
     const arrival = arrivalPlan(this.arrivals.get(name))
     const distance =
-      name === 'Earth'
-        ? arrival.kind === 'px'
-          ? this.earthArrivalDistance(arrival.px)
-          : this.earthView().position.distanceTo(target)
-        : isBody(name) && arrival.kind === 'px'
-          ? bodyArrivalDistance(r, arrival.px, this.height, FOV)
+      isBody(name) && arrival.kind === 'px'
+        ? arrivalDistance(this.arrivalRadius(name), arrival.px, this.height, FOV)
+        : name === 'Earth'
+          ? this.earthView().position.distanceTo(target)
           : isBody(name)
             ? Math.max(r * FOCUS_RADII, FOCUS_MIN_DISTANCE)
             : CRAFT_FOCUS_DISTANCE[this.mode]
@@ -3118,11 +3138,6 @@ export class OrreryRenderer {
   /** Whether a pick of this key arrives by a preview setting (the page keeps a moon's own key). */
   hasArrival(name: SceneKey): boolean {
     return this.arrivals.has(name)
-  }
-
-  /** Within the open Earth frame Earth is EARTH_FRAME_UNIT in radius: the distance for `px`. */
-  private earthArrivalDistance(px: number): number {
-    return bodyArrivalDistance(EARTH_FRAME_UNIT, px, this.height, FOV)
   }
 
   private runEarthHook(): void {

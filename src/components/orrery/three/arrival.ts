@@ -34,3 +34,37 @@ export const bodyArrivalDistance = (
   heightPx: number,
   fovDeg: number,
 ): number => r * arrivalFactor(px, heightPx, fovDeg)
+
+const SOLVE_ITERATIONS = 60
+
+/**
+ * The camera distance at which a body looks `px` big when its radius depends on where the camera
+ * is (#311): Earth is drawn at its closed radius far off and at the open Earth frame's unit near,
+ * so the distance and the radius settle each other. Solves d = radiusAt(d) times the factor by
+ * bisection; `radiusAt` grows with d (a body never shrinks as the camera backs off), so d is
+ * bracketed by the radius at 0 and by doubling. A radius that ignores the camera is passed as a
+ * number and is the plain `bodyArrivalDistance`, with no solving. Where more than one distance
+ * holds `px`, any one of them does.
+ */
+export function arrivalDistance(
+  radiusAt: number | ((distance: number) => number),
+  px: number,
+  heightPx: number,
+  fovDeg: number,
+): number {
+  if (typeof radiusAt === 'number') return bodyArrivalDistance(radiusAt, px, heightPx, fovDeg)
+  const factor = arrivalFactor(px, heightPx, fovDeg)
+  const gap = (d: number) => factor * radiusAt(d) - d
+  let lo = 0
+  let hi = factor * radiusAt(0)
+  for (let i = 0; i < SOLVE_ITERATIONS && gap(hi) > 0; i += 1) {
+    lo = hi
+    hi *= 2
+  }
+  for (let i = 0; i < SOLVE_ITERATIONS; i += 1) {
+    const mid = (lo + hi) / 2
+    if (gap(mid) > 0) lo = mid
+    else hi = mid
+  }
+  return (lo + hi) / 2
+}

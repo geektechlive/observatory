@@ -173,3 +173,13 @@ export function l1TransitMinutes(speedKmS: number): number | null {
   if (!(speedKmS > 0)) return null
   return L1_DISTANCE_KM / speedKmS / 60
 }
+
+/**
+ * Earth's radius as drawn with the camera `distance` from it (scene units), for a frame
+ * that may open by `openable` (0 to 1: 0 where it cannot, as in the proportional mode or
+ * without Horizons' Earth). The renderer's openness for a camera at Earth's target.
+ */
+export function earthRadiusAt(closedRadius: number, distance: number, openable: number): number {
+  const t = earthFrameBlend(distance / EARTH_FRAME_UNIT) * openable
+  return earthFrameRadius(closedRadius, t)
+}
