@@ -13,7 +13,7 @@ When the visitor arrives at the Earth stop, who draws Earth and its quake, fire 
 
 ## Recommendation (proposed, for the owner to decide)
 
-**Decided 2026-11-28 by the owner: B,** on the condition that the night map returns before the flip (#296). See the ADR 0040 addenda.
+**Decided 2026-11-28 by the owner: B,** on the condition that the night map returns before the flip (#296). See the ADR 0040 addenda. **Update 2026-11-30: the night map returned in #296** (behind `?next=1`; the cost lines below, "no night-side city lights", are the state at the spike, not now).
 
 **Take B: draw the markers on the orrery's own Earth, and do not hand over to the globe.** The measured reasons, in order of weight:
 

@@ -26,8 +26,18 @@ function sunLine(sun: SunImageState | undefined): string {
  * How honest a body's look is (#105; spec Part 16): the kind of colour, what it means,
  * the mission and the credit. The Sun says when its live frame was observed.
  */
-export function ImageryFacts({ body, sun }: { body: BodyName; sun?: SunImageState | undefined }) {
+export function ImageryFacts({
+  body,
+  sun,
+  nightSide = false,
+}: {
+  body: BodyName
+  sun?: SunImageState | undefined
+  /** The night map is drawn (#296, the preview): its mission and credit show with the day map's. */
+  nightSide?: boolean
+}) {
   const img = BODY_IMAGERY[body]
+  const night = nightSide ? img.night : undefined
   return (
     <dl className={styles.facts ?? ''}>
       <dt>Imagery</dt>
@@ -35,9 +45,12 @@ export function ImageryFacts({ body, sun }: { body: BodyName; sun?: SunImageStat
       <dd className={styles.inspectorText ?? ''}>
         <span>{body === 'Sun' ? sunLine(sun) : COLOUR_LABEL[img.colour]}</span>{' '}
         <span className={styles.imageryNote ?? ''}>{img.note}</span>
+        {night && <span className={styles.imageryNote ?? ''}> {night.note}</span>}
       </dd>
       <dt>Mission</dt>
-      <dd className={styles.inspectorText ?? ''}>{img.mission}</dd>
+      <dd className={styles.inspectorText ?? ''}>
+        {night ? `${img.mission}; ${night.mission}` : img.mission}
+      </dd>
       <dt>Credit</dt>
       <dd className={styles.inspectorText ?? ''}>
         {img.creditUrl ? (
@@ -45,8 +58,9 @@ export function ImageryFacts({ body, sun }: { body: BodyName; sun?: SunImageStat
             {img.credit}
           </a>
         ) : (
-          img.credit
+          <span>{img.credit}</span>
         )}
+        {night && <span>; {night.credit}</span>}
       </dd>
     </dl>
   )

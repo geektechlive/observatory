@@ -68,3 +68,7 @@ The redesign's Earth stop needs quakes, fires, satellites and the other globe ma
 ## Addendum 2026-11-28: Earth's markers draw on the orrery's own Earth
 
 Decided on #282 (evidence in [the spike report](../design-history/orrery-home-2026-11/spike-earth-renderer.md), decision in ADR 0040's 2026-11-28 addenda): the Earth stop draws its markers on the orrery's own Earth, in the orrery's one WebGL context, with the globe's `GlobeLayerObjects`. There is no hand-over to `GlobeRenderer`, so the Earth stop adds no canvas; Expand's MapLibre map is the only second context there. `GlobeRenderer` and its host stay for the classic site until the flip (#292), then go. The studio close-up keeps its own canvas, as decided here. The night side returns on the orrery's Earth in #296, before the flip.
+
+## Addendum 2026-11-30: the night side is drawn on the orrery's Earth, in the same canvas (#296)
+
+The Earth stop's night side (city lights and the terminator) is drawn by the orrery's own Earth skin, in the orrery's one WebGL context, behind `?next=1` ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md), addendum 2026-11-30). It adds no canvas and no hand-over, so this ADR's decision is untouched: the detail view still has its own canvas, and nothing of the Earth stop draws in a second one except Expand's map. The night map (`night-2048.webp`) is a texture on the orrery's context, loaded only while the preview is on and freed when it goes.

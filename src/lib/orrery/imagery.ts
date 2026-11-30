@@ -29,6 +29,16 @@ export interface BodyImagery {
   readonly creditUrl?: string
   /** Sidereal rotation period, hours; negative for retrograde (NASA planetary fact sheet). */
   readonly rotationHours?: number
+  /**
+   * A second map drawn on the same body (#296: Earth's city lights, preview only). Its credit
+   * shows wherever the body's does while it is drawn: it is a licence term, like the first's.
+   */
+  readonly night?: {
+    readonly texture: string
+    readonly note: string
+    readonly mission: string
+    readonly credit: string
+  }
 }
 
 /**
@@ -67,6 +77,12 @@ export const BODY_IMAGERY: Readonly<Record<BodyName, BodyImagery>> = {
     note: 'Close to natural colour, cloud-free.',
     mission: 'NASA Blue Marble',
     credit: 'NASA Visible Earth',
+    night: {
+      texture: '/textures/night-2048.webp',
+      note: 'City lights seen from orbit, drawn where it is night.',
+      mission: 'Suomi NPP VIIRS (Black Marble)',
+      credit: 'NASA Earth Observatory, served by NASA GIBS',
+    },
     rotationHours: 23.9345,
   },
   Mars: {

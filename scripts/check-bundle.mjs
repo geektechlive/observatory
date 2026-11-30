@@ -43,11 +43,15 @@ export const BUDGETS = {
   // arrival size) took OrreryRenderer from 43,883 to 44,085 bytes gzip (+202); 44.5 kB leaves room.
   // #287 (the scene layer seam the news pulse and the DSN lines draw through) took it from 44,301
   // to 44,551 (+250); 45 kB leaves room.
-  orreryGzip: 45_000,
+  // #296 (the night side on Earth's skin: the Lambert shader splice, the Sun direction in the skin's
+  // space and the night map's load and release) took OrreryRenderer from 44,550 to 45,452 (+902,
+  // gzip -9); 46 kB leaves room. The entry rose 6 bytes (index.js 51,841 to 51,847).
+  orreryGzip: 46_000,
   satBrowserGzip: 6_000,
   textureBytes: 1_500_000,
   // #105 measured the orrery's planet maps and ring strip at 486 kB together (Earth reuses
-  // the globe's day-2048). They load with the orrery tab, never with the page.
+  // the globe's day-2048). They load with the orrery tab, never with the page. The preview's Earth
+  // adds the globe's night-2048 (64.7 kB, #296) on top, only while the night side is on.
   planetTextureTotal: 700_000,
   // #98 measured the satellite worker at 69.3 kB gzip: satellite.js with its embedded
   // single-thread WASM (the #97 bulk worker alone was ~44 kB) plus zod for the body check.

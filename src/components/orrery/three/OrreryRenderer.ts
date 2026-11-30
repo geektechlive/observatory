@@ -754,6 +754,7 @@ export class OrreryRenderer {
       return mesh.scale.x / this.unitsPerPx(mesh.position.distanceTo(this.camera.position))
     }, this.bodies)
     this.canvas.dataset['orrerySkins'] = skinned.join(',')
+    if (this.skins.nightDrawn) this.canvas.dataset['orreryNight'] = 'on'
     this.skins.faceCamera(this.camera.position)
     this.runEarthHook()
     this.placeMoons()
@@ -2996,6 +2997,17 @@ export class OrreryRenderer {
    */
   setEarthHook(hook: EarthHook | null): void {
     this.earthHook = hook
+    this.markDirty()
+  }
+
+  /**
+   * Preview seam (#296, ADR 0040): draw the night side (city lights and the terminator) of every
+   * skin whose imagery has a night map (today Earth). The classic page never calls it, so it
+   * fetches no night map and its Earth is as it was; the preview turns it off when it goes.
+   */
+  setSkinNight(on: boolean): void {
+    this.skins.setNightSides(on)
+    if (!on) delete this.canvas.dataset['orreryNight']
     this.markDirty()
   }
 

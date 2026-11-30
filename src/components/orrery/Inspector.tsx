@@ -382,7 +382,8 @@ export function Inspector({
       ) : (
         <PlanetFacts body={body} jd={jd} simMs={simMs} />
       )}
-      <ImageryFacts body={body} sun={sun} />
+      {/* Only the redesign's frame draws the night side (#296), so only it credits the map. */}
+      <ImageryFacts body={body} sun={sun} nightSide={Frame !== ClassicFrame} />
     </>,
   )
 }

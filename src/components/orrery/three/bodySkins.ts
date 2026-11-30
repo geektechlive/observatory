@@ -37,14 +37,34 @@ import { earthSkinToScene } from '@/lib/orrery/satView'
 import { SUN_CORONA_FADE, SUN_SPRITE_LIFT, SUVI_FRAME } from '@/lib/orrery/suvi'
 import { BODY_HEX, HUD_HEX } from '@/lib/palette'
 
+import {
+  createNightUniforms,
+  installNight,
+  type NightUniforms,
+  skinSunDirection,
+} from './skinNight'
+
 /** A body draws its map once its radius on screen reaches this, px. */
 export const SKIN_MIN_PX = 6
 /** The live Sun is drawn at this size, px; it replaces the canvas it was cropped into. */
 const SUN_TEXTURE_PX = 512
 const UP = new Vector3(0, 1, 0)
 
+/** A planet's night map, for a body whose imagery has one (`BODY_IMAGERY[body].night`, #296). */
+interface NightSkin {
+  readonly url: string
+  readonly uniforms: NightUniforms
+  state: 'idle' | 'loading' | 'ready' | 'failed'
+  texture: Texture | null
+  /** Bumped when the night side goes off, so a load still coming is freed, not drawn or counted. */
+  epoch: number
+  /** The material has been given the night shader (compiled in only when first switched on). */
+  compiled: boolean
+}
+
 interface Skin {
   readonly mesh: Mesh<SphereGeometry, MeshLambertMaterial>
+  readonly night?: NightSkin
   /** Ecliptic north is +y in the scene: the pole's tilt, before the spin. */
   readonly tilt: Quaternion
   readonly texture?: string
@@ -110,6 +130,9 @@ export class BodySkins {
   private readonly toCamera = new Vector3()
   private sun: Sprite | null = null
   private sunMaterial: SpriteMaterial | null = null
+  /** Preview only (#296): night sides on. Off on the classic orrery, which never fetches a night map. */
+  private nightsOn = false
+  private bodies: ReadonlyMap<BodyName, Mesh> | null = null
 
   private readonly loadTexture: (url: string) => Promise<Texture>
   /** A map arrived: the renderer draws once more. */
@@ -127,6 +150,7 @@ export class BodySkins {
 
   /** Give each planet mesh its mapped twin, hidden until it is big enough to show. */
   build(bodies: ReadonlyMap<BodyName, Mesh>): void {
+    this.bodies = bodies
     for (const planet of PLANETS) {
       const parent = bodies.get(planet)
       if (!parent) continue
@@ -140,8 +164,19 @@ export class BodySkins {
       mesh.name = `${planet}:skin`
       const p = poleEcliptic(planet)
       const tilt = new Quaternion().setFromUnitVectors(UP, new Vector3(p.x, p.z, -p.y))
+      const night: NightSkin | undefined = imagery.night
+        ? {
+            url: imagery.night.texture,
+            uniforms: createNightUniforms(),
+            state: 'idle',
+            texture: null,
+            epoch: 0,
+            compiled: false,
+          }
+        : undefined
       const skin: Skin = {
         mesh,
+        ...(night ? { night } : {}),
         tilt,
         state: imagery.texture ? 'idle' : 'ready',
         ...(imagery.texture ? { texture: imagery.texture } : {}),
@@ -206,12 +241,109 @@ export class BodySkins {
       if (big && skin.state === 'idle') this.load(skin)
       const show = big && skin.state === 'ready'
       skin.mesh.visible = show
+      if (this.nightsOn && show && skin.night) this.lightNight(planet, skin, skin.night)
       if (skin.rings) skin.rings.material.visible = show && skin.rings.material.map !== null
       const dot = flat.get(planet)?.material
       if (dot && !Array.isArray(dot)) dot.visible = !show
       if (show) shown.push(planet)
     }
     return shown
+  }
+
+  /** A planet's night uniforms (shared by reference with its material, so they stay live). */
+  nightUniforms(planet: PlanetName): NightUniforms {
+    const night = this.skins.get(planet)?.night
+    if (!night) throw new Error(`${planet} has no night map`)
+    return night.uniforms
+  }
+
+  /** Whether any planet is drawing its night map now. */
+  get nightDrawn(): boolean {
+    for (const skin of this.skins.values()) {
+      if (skin.night && skin.night.uniforms.nightAmt.value > 0) return true
+    }
+    return false
+  }
+
+  /**
+   * Preview only (#296, ADR 0040): draw the night side (city lights and the terminator) of every
+   * planet whose imagery has a night map; today that is Earth. The classic orrery never turns it
+   * on, so it fetches no night map and the material stays plain Lambert. Turning it off frees
+   * the maps (11 MB of GPU memory at 2048 for Earth's).
+   */
+  setNightSides(on: boolean): void {
+    if (on === this.nightsOn) return
+    this.nightsOn = on
+    for (const [planet, skin] of this.skins) {
+      const night = skin.night
+      if (!night) continue
+      if (on) this.compileNight(planet, skin, night)
+      else this.releaseNight(night)
+    }
+  }
+
+  /** Compiled in only now: until then the material is plain Lambert, as before. */
+  private compileNight(planet: PlanetName, skin: Skin, night: NightSkin): void {
+    if (night.compiled) return
+    skin.mesh.material.onBeforeCompile = (shader) => {
+      installNight(shader, night.uniforms)
+    }
+    skin.mesh.material.customProgramCacheKey = () => `${planet}-night`
+    skin.mesh.material.needsUpdate = true
+    night.compiled = true
+  }
+
+  private releaseNight(night: NightSkin): void {
+    night.uniforms.nightAmt.value = 0
+    night.uniforms.nightTex.value = null
+    if (night.texture) {
+      night.texture.dispose()
+      this.textures.splice(this.textures.indexOf(night.texture), 1)
+      night.texture = null
+    }
+    // A load still in flight is dropped when it settles (its epoch is no longer current).
+    night.epoch += 1
+    night.state = 'idle'
+  }
+
+  /** Each frame a skin draws with night sides on: its Sun direction, and its map. */
+  private lightNight(planet: PlanetName, skin: Skin, night: NightSkin): void {
+    const sun = this.bodies?.get('Sun')
+    const body = this.bodies?.get(planet)
+    if (sun && body) {
+      skinSunDirection(
+        sun.position,
+        body.position,
+        skin.mesh.quaternion,
+        night.uniforms.sunDirObj.value,
+      )
+    }
+    if (night.state === 'idle') this.loadNight(night)
+  }
+
+  private loadNight(night: NightSkin): void {
+    night.state = 'loading'
+    const epoch = night.epoch
+    this.loadTexture(night.url)
+      .then((map) => {
+        if (epoch !== night.epoch) {
+          // Switched off while it was coming: free it, draw nothing.
+          map.dispose()
+          return
+        }
+        this.adopt(map)
+        night.texture = map
+        night.uniforms.nightTex.value = map
+        night.uniforms.nightAmt.value = 1
+        night.state = 'ready'
+        this.onReady()
+      })
+      .catch(() => {
+        // A failure from a stale load says nothing about the current one.
+        if (epoch !== night.epoch) return
+        // The day skin stays as it is: the night side is an addition, never a requirement.
+        night.state = 'failed'
+      })
   }
 
   private load(skin: Skin): void {
@@ -316,6 +448,7 @@ export class BodySkins {
   }
 
   dispose(): void {
+    for (const skin of this.skins.values()) if (skin.night) skin.night.epoch += 1
     this.geometry.dispose()
     for (const skin of this.skins.values()) {
       skin.mesh.material.dispose()

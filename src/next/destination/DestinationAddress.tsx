@@ -4,6 +4,7 @@ import type { DestinationAddressProps } from '@/components/orrery/destinationSlo
 import { navigate, readLocation, subscribeLocation, urlWithHash } from '@/lib/viewRoute'
 
 import { EarthStopHost } from '../earth/EarthStopHost'
+import { useSkinNight } from '../earth/useSkinNight'
 import { useNearSync } from '../near/nearStore'
 import { placeAlias } from '../orbit/orbitPlace'
 import { useSatPanelSync } from '../orbit/satPanelStore'
@@ -58,6 +59,7 @@ export function DestinationAddress({
 }: DestinationAddressProps) {
   useSatPanelSync(selected, renderer, sats)
   useArrivals(renderer)
+  useSkinNight(renderer)
   useNearSync(selected, approaches, select)
   const tab = useDestination((s) => (s.at === selected ? s.tab : null))
   const pending = useRef<Destination | null>(null)
