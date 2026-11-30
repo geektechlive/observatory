@@ -1,6 +1,7 @@
-import { type KeyboardEvent, type ReactNode, useRef } from 'react'
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 
 import styles from './destination.module.css'
+import { type FadeEdge, fadeEdge } from './tabFade'
 
 export interface TabSpec {
   id: string
@@ -46,6 +47,30 @@ export function Tabs({
   // An active id that is not a tab still leaves one tab stop.
   const current = tabs.find((t) => t.id === active) ?? tabs[0]
 
+  // A row that scrolls fades the edge that has more tabs beyond it (#291: it clipped silently).
+  const list = useRef<HTMLDivElement>(null)
+  const [fade, setFade] = useState<FadeEdge | undefined>(undefined)
+  useLayoutEffect(() => {
+    const el = list.current
+    if (!el) return
+    const update = () => {
+      setFade(fadeEdge(el.scrollLeft, el.clientWidth, el.scrollWidth))
+    }
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        el.removeEventListener('scroll', update)
+      }
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => {
+      el.removeEventListener('scroll', update)
+      observer.disconnect()
+    }
+  }, [tabs])
+
   const go = (id: string | undefined) => {
     if (id === undefined) return
     onChange(id)
@@ -68,10 +93,12 @@ export function Tabs({
   return (
     <>
       <div
+        ref={list}
         role="tablist"
         aria-label={label}
         className={styles.tabList ?? ''}
         data-destination-tabs=""
+        data-fade={fade}
       >
         {tabs.map((t) => {
           const selected = t.id === current?.id

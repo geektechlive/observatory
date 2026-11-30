@@ -1,5 +1,6 @@
 import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import { useDock } from './dockStore'
 import styles from './today.module.css'
 import { TodayHub } from './TodayHub'
 import type { TodayFeed } from './useTodayFeed'
@@ -45,6 +46,14 @@ export function TodaySheet({ feed }: { feed: TodayFeed }) {
     focusAfter.current = null
     if (goTo === 'hub') heading.current?.focus()
     else if (goTo === 'handle') handle.current?.focus()
+  }, [raised])
+
+  // The corner block steps aside while the sheet is up (#291).
+  useEffect(() => {
+    useDock.getState().setSheetRaised(raised)
+    return () => {
+      useDock.getState().setSheetRaised(false)
+    }
   }, [raised])
 
   // Escape lowers it and takes the key, so the orrery's own Esc does not also act.

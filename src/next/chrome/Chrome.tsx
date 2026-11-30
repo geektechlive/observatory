@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 
 import type { DestinationChromeProps } from '@/components/orrery/destinationSlot'
 import { useUiStore } from '@/store/ui'
 
 import { useAnyExpanded, useDestination } from '../destination/destinationStore'
 import { resolveTab, stopForKey } from '../destination/registry'
+import { useDock } from '../today/dockStore'
 import { useAbout } from './aboutStore'
 import styles from './chrome.module.css'
 import { describeClock } from './clockLine'
@@ -42,7 +43,29 @@ export function Chrome({
   const clock = describeClock(simMs, realTime)
   const showAbout = useAbout((s) => s.show)
   const expanded = useAnyExpanded()
+  const todayRaised = useDock((s) => s.sheetRaised)
+  // A sheet is up when a place is open (a phone's bottom sheet) or the Today sheet is raised.
+  const sheetUp = selected !== null || todayRaised
   const root = useRef<HTMLDivElement>(null)
+
+  // Find keeps what the visitor picked ("Earth") in its box; back at home it is empty again (#291).
+  // The box is the page's own and holds its text, so it is remounted rather than reached into.
+  const [lastSelected, setLastSelected] = useState(selected)
+  // The remount destroys the focused input if the visitor was in it (Back with focus left in Find),
+  // so the new one takes the focus back.
+  const [findBox, setFindBox] = useState<HTMLDivElement | null>(null)
+  const [findKey, setFindKey] = useState(0)
+  const [refocusFind, setRefocusFind] = useState(false)
+  if (lastSelected !== selected) {
+    setLastSelected(selected)
+    if (selected === null) {
+      setFindKey((k) => k + 1)
+      setRefocusFind(findBox?.contains(document.activeElement) ?? false)
+    }
+  }
+  useLayoutEffect(() => {
+    if (findKey > 0 && refocusFind) findBox?.querySelector('input')?.focus()
+  }, [findKey, refocusFind, findBox])
 
   // How far down the block reaches, measured: what sits under it (the scale badge, the notices, the
   // Today hub, the Controls sheet) follows it where it wraps (a narrow phone's clock takes two lines).
@@ -78,6 +101,7 @@ export function Chrome({
       data-chrome=""
       data-stop={stop}
       data-expanded={expanded ? '' : undefined}
+      data-sheet={sheetUp ? '' : undefined}
     >
       <div className={styles.left ?? ''}>
         <p className={styles.wordmark ?? ''} data-label-obstacle="">
@@ -96,8 +120,13 @@ export function Chrome({
         </div>
       </div>
       <div className={styles.right ?? ''}>
-        <div className={styles.find ?? ''} data-label-obstacle="" data-chrome-find="">
-          {find}
+        <div
+          ref={setFindBox}
+          className={styles.find ?? ''}
+          data-label-obstacle=""
+          data-chrome-find=""
+        >
+          <Fragment key={findKey}>{find}</Fragment>
         </div>
         <Following items={items} />
         <div className={styles.actions ?? ''}>{actions}</div>

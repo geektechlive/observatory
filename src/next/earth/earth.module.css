@@ -363,3 +363,12 @@
   font-size: var(--next-text-label);
   pointer-events: none;
 }
+
+/* The Planets strip's initials are SVG text of 5 user units, drawn 1:1 in a 40 px strip: 5 px
+   on screen, under the 11 px floor (#291). PlanetsPanel is in the classic Sky console's first
+   load, so it is not edited; a CSS size wins over its attribute. The strip is not scaled
+   vertically (its height is its viewBox's), so 11 units is 11 px, and the initial still sits above
+   its dot. */
+.tab svg[aria-label^='Planet positions'] text {
+  font-size: var(--next-text-source);
+}

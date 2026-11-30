@@ -105,6 +105,25 @@ aside.frame {
   display: none;
 }
 
+/* The scrollbar is hidden, so an edge with more tabs beyond it fades (Tabs sets data-fade; #291). */
+.tabList[data-fade='end'] {
+  mask-image: linear-gradient(to right, var(--next-field) calc(100% - 40px), transparent);
+}
+
+.tabList[data-fade='start'] {
+  mask-image: linear-gradient(to left, var(--next-field) calc(100% - 40px), transparent);
+}
+
+.tabList[data-fade='both'] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--next-field) 40px,
+    var(--next-field) calc(100% - 40px),
+    transparent
+  );
+}
+
 .tab {
   flex: none;
   min-height: 32px;
@@ -152,6 +171,9 @@ aside.frame {
    (OrreryPage `panelSide`) so a drawer wider than 60% still takes the right, not the bottom. */
 @media (width >= 900px) {
   aside.frame {
+    /* The build spec's "about 440 px" (#291). The classic Inspector keeps its 340 px: this class
+       is the preview's own. */
+    width: min(440px, calc(100% - 2 * var(--space-4)));
     top: calc(var(--chrome-right-h) + var(--space-2));
     right: var(--space-5);
     bottom: calc(var(--space-5) + 76px);

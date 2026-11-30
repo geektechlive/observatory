@@ -49,6 +49,12 @@
   gap: var(--space-2) var(--space-4);
   align-items: center;
   width: fit-content;
+
+  /* Backed like every panel (the black at 78 percent and the 1 px rule), so orbit lines and
+     labels do not strike through the 11 to 12 px text (#291). */
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--next-rule);
+  background: var(--next-panel);
   color: var(--next-ink-2);
   font-family: var(--next-font-body);
   font-size: var(--next-text-label);
@@ -457,6 +463,13 @@
 
   .followPanel {
     right: 0;
+  }
+
+  /* A raised sheet (a place's, or Today's) steps the corner block aside to its first row, the
+     wordmark with Following and About: the clock and the Find row took about 165 px of the 844
+     and squeezed Earth into the rest (#291). They come back when the sheet goes. */
+  .chrome[data-sheet] :is(.clock, .find, .actions) {
+    display: none;
   }
 
   /* An expanded sheet takes the whole screen (destination.module.css): the corners wait. */
