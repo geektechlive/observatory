@@ -3,7 +3,14 @@ import { z, ZodError } from 'zod'
 
 vi.mock('@/lib/api/quota', () => ({ trackQuota: vi.fn() }))
 
-import { apiFetch, getJson, getJsonMeta, HttpError, onRevalidating } from '@/lib/api/client'
+import {
+  apiFetch,
+  getJson,
+  getJsonMeta,
+  HttpError,
+  onRevalidating,
+  runAsQuery,
+} from '@/lib/api/client'
 import { trackQuota } from '@/lib/api/quota'
 
 const Schema = z.object({ ok: z.boolean() })
@@ -54,6 +61,16 @@ describe('apiFetch (#83)', () => {
     mockFetch({ headers: { 'X-Cache': 'REVALIDATING' }, json: { ok: true } })
     await apiFetch('/api/test')
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the query whose queryFn asked, and none for a bare call (#335)', async () => {
+    const listener = vi.fn()
+    onRevalidating(listener)
+    mockFetch({ headers: { 'X-Cache': 'REVALIDATING' }, json: { ok: true } })
+    await runAsQuery('["cme"]', () => apiFetch('/api/cme'))
+    await apiFetch('/api/test')
+    expect(listener).toHaveBeenNthCalledWith(1, '["cme"]')
+    expect(listener).toHaveBeenNthCalledWith(2, null)
   })
 
   it('stays quiet for a fresh answer', async () => {

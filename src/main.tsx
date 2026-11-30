@@ -5,8 +5,7 @@ import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { defaultRetry, defaultRetryDelay } from '@/hooks/useSourceQuery'
-import { onRevalidating } from '@/lib/api/client'
-import { refetchOnceAfter, revalidateFeeds } from '@/lib/api/revalidate'
+import { installRevalidation } from '@/lib/api/revalidate'
 import { prefetchOrrery, scheduleOrreryIdlePrefetch } from '@/lib/orreryPrefetch'
 import { readPreviewFlag, showsPreview } from '@/lib/previewFlag'
 import { preloadTexturesAtBoot } from '@/lib/texturePreload'
@@ -32,13 +31,7 @@ const queryClient = new QueryClient({
 })
 
 // An old answer the server is refreshing (#83): ask again once the fresh copy has landed.
-// Every active feed refetches; the ones already fresh come back as cache HITs. The JPL
-// lookups are left alone (revalidateFeeds, #215).
-onRevalidating(
-  refetchOnceAfter(() => {
-    void revalidateFeeds(queryClient)
-  }),
-)
+installRevalidation(queryClient)
 
 // The Earth textures every globe tier draws first (#85, #173), for the views that draw the
 // globe and on desktop-size screens only; a phone gets them from GlobeHost after first

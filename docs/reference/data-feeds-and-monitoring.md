@@ -218,8 +218,16 @@ mean day to day:
   `stale-while-revalidate` directive: browsers obey that directive too, and previews can't
   exercise it.
 - The client's `apiFetch` (every `src/lib/api` fetcher uses it) notices a REVALIDATING answer, and
-  `main.tsx` refetches the active queries 10 s later, once the fresh copy has landed. A new
-  fetcher must use `apiFetch` or `getJson`, never bare `fetch`.
+  `installRevalidation` (`src/lib/api/revalidate.ts`, called from `main.tsx`) refetches 10 s
+  later, once the fresh copy has landed. **Only the queries that got an old answer** are
+  refetched (#335): a feed that answered HIT is not downloaded again, which used to cost a
+  visitor about 371 kB of `orrery-bodies` and `orrery-neo` in 3 of 11 measured runs. Several old
+  answers within the window share one timer and one refetch (#83). The `jpl-lookup*` queries are
+  never refetched (#215). A STALE answer schedules nothing. A query is named through the
+  client's default `persister`, which runs each `queryFn` as that query (`runAsQuery`), so
+  **a fetcher must call `apiFetch` (or `getJson`) before its first `await`**; one that awaits
+  first has no query to name and its old answer is not re-asked. A new fetcher must use `apiFetch`
+  or `getJson`, never bare `fetch`.
 - **A panel keeps its last good answer when a refetch fails (#222).** Every data panel decides
   through `panelView` (`src/lib/panelView.ts`): data wins whenever there is some, marked
   `refreshFailed` when the latest refetch failed; "Data unavailable" is only for no data at all.

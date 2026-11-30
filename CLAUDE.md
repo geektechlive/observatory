@@ -41,7 +41,7 @@ Details: [docs/reference/data-feeds-and-monitoring.md](docs/reference/data-feeds
 - **Never answer 502 or 504** (#61): the custom domain replaces the body. `upstreamError()` is 503 with `X-Upstream-Status`; `contractError()` is 500. A test scans `functions/`.
 - **A handler that answers degraded must set `X-Error-Kind`** (and `X-Data-Source`), or its outages page at once.
 - **Never proxy an upstream status code.**
-- **A new client fetcher uses `apiFetch` or `getJson`, never bare `fetch`** (stale-while-revalidate refetch, #83).
+- **A new client fetcher uses `apiFetch` or `getJson`, never bare `fetch`** (stale-while-revalidate refetch, #83), **called before its first `await`** so an old answer names its query (#335).
 - **When a fix changes what a cached endpoint returns, bump its cache key.**
 - Retry infrastructure (0, 5xx, 429), never contracts; a retry against a cached endpoint must outlast the 60 s negative cache. Two layers send 429 on `/api/` (zone rule and `_middleware.ts`): see the data-feeds doc.
 - The refresh job has one 6-minute deadline inside the 10-minute workflow timeout (#128); new steps respect `stepBudget`/`beforeDeadline`.

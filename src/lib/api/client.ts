@@ -13,20 +13,43 @@ const HEADER_CACHE = 'X-Cache'
 /** `contract` or `upstream`: why a Function answered an error (functions/api/_cache.ts). */
 const HEADER_ERROR_KIND = 'X-Error-Kind'
 
-let revalidatingListener: (() => void) | null = null
+/** Told which query (its hash) got the old answer, or null when no query asked (#335). */
+type RevalidatingListener = (queryHash: string | null) => void
+
+let revalidatingListener: RevalidatingListener | null = null
 
 /** Who to tell when an answer came from an entry the server is still refreshing. */
-export function onRevalidating(listener: (() => void) | null): void {
+export function onRevalidating(listener: RevalidatingListener | null): void {
   revalidatingListener = listener
+}
+
+/** The query whose `queryFn` is starting right now: set only for the synchronous call. */
+let askingQuery: string | null = null
+
+/**
+ * Runs `start` (a query's `queryFn`) as the query `queryHash`. Its first `apiFetch` call,
+ * made before the fetcher's first `await`, is attributed to that query, so an old answer
+ * re-asks that query and not every other one (#335).
+ */
+export function runAsQuery<T>(queryHash: string, start: () => T): T {
+  const outer = askingQuery
+  askingQuery = queryHash
+  try {
+    return start()
+  } finally {
+    askingQuery = outer
+  }
 }
 
 /**
  * `fetch` for our own `/api/*` routes. It notices an old answer the server is refreshing
- * behind it, so the app can ask again once the fresh copy has landed.
+ * behind it, so the app can ask again once the fresh copy has landed. A fetcher must call
+ * it before its first `await`, or the answer has no query to be attributed to.
  */
 export async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+  const asker = askingQuery
   const res = await fetch(url, init)
-  if (res.headers.get(HEADER_CACHE) === 'REVALIDATING') revalidatingListener?.()
+  if (res.headers.get(HEADER_CACHE) === 'REVALIDATING') revalidatingListener?.(asker)
   return res
 }
 
