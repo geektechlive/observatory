@@ -38,7 +38,7 @@ function mount(onClose = vi.fn()) {
 }
 
 describe('the destination panel (#281)', () => {
-  it('shows the title, a Follow star, Expand, Close and a Now tab holding the Inspector card', () => {
+  it('shows the title, a Follow star, Expand, Close and a Now tab holding the Inspector card', async () => {
     mount()
     expect(screen.getByRole('heading', { name: 'Jupiter' })).toBeTruthy()
     expect(
@@ -48,6 +48,8 @@ describe('the destination panel (#281)', () => {
     expect(screen.getByRole('button', { name: BACK_OUT })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Now' }).getAttribute('aria-selected')).toBe('true')
     // The card of live numbers is the same component the classic drawer shows.
+    // The Now tab loads with its first show (#345): the card is there once it has.
+    await screen.findByRole('button', { name: 'Details and sources' })
     expect(screen.getByRole('tabpanel', { name: 'Now' }).textContent).toContain('From the Sun')
   })
 

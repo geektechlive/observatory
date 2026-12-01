@@ -24,10 +24,23 @@ for (const [body, imagery] of Object.entries(BODY_IMAGERY)) {
     await gotoPreview(page, { url: `/?next=1#place=${body.toLowerCase()}&tab=now` })
     await expect(panel(page)).toBeVisible({ timeout: 60_000 })
     await expect(panel(page)).toHaveAttribute('data-tab', 'now')
-    const credit = panel(page).getByRole('tabpanel').getByText(imagery.credit, { exact: true })
-    await expect(credit).toBeVisible({ timeout: 30_000 })
+    if (body === 'Sun') {
+      // The Sun's own Now tab draws the Inspector's card, with the credit in it.
+      const credit = panel(page).getByRole('tabpanel').getByText(imagery.credit, { exact: true })
+      await expect(credit).toBeVisible({ timeout: 30_000 })
+      if (imagery.creditUrl) await expect(credit).toHaveAttribute('href', imagery.creditUrl)
+      return
+    }
+    // The minor-object card's credit line (#345) is outside its closed "Details and sources", so it
+    // is on screen; the Inspector's own copy of the credit sits behind that disclosure.
+    const foot = panel(page).getByRole('tabpanel').locator('[data-credit]')
+    await expect(foot).toBeVisible({ timeout: 30_000 })
+    await expect(foot).toContainText(imagery.credit)
     if (imagery.creditUrl) {
-      await expect(credit).toHaveAttribute('href', imagery.creditUrl)
+      await expect(foot.getByRole('link', { name: imagery.credit })).toHaveAttribute(
+        'href',
+        imagery.creditUrl,
+      )
     }
   })
 }

@@ -1,0 +1,168 @@
+/* The minor-object card (#345), in look A (../../look-a.css). It sits inside the Earth stop's `.tab`
+   (earth.module.css), which re-points the classic tokens and styles the lead, sentence and facts
+   row. This file adds the short table, the credit foot and the disclosure, and restyles the
+   Inspector's own card (kept whole inside the disclosure) from outside: Archivo, sentence-case
+   labels, hairlines, no chips and no accent link. */
+
+.table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--next-text-label);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 38%) minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--next-rule-faint);
+}
+
+.table dt {
+  color: var(--next-ink-3);
+}
+
+.table dd {
+  margin: 0;
+  color: var(--next-ink);
+  overflow-wrap: anywhere;
+}
+
+.credit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--next-rule);
+  color: var(--next-ink-3);
+  font-size: var(--next-text-source);
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.credit a {
+  color: var(--next-ink-2);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--next-rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-label);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--next-ink);
+  border-color: var(--next-ink-3);
+}
+
+.toggle::after {
+  content: '+';
+  font-variant-numeric: tabular-nums;
+}
+
+.toggle[aria-expanded='true']::after {
+  content: '\2212';
+}
+
+/* The Inspector's card, whole. Closed, it hides every fact and keeps what a visitor acts on
+   (Look closer, a lookup's Remove, a status line): a hidden button would be a lost action. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  line-height: 1.45;
+}
+
+.detail[data-open='false'] > :not(button, [role='status'], p:has(> button)) {
+  display: none;
+}
+
+.detail :is(p, dl, dt, dd, ul, li, summary, span, a, small, b, strong) {
+  font-family: var(--next-font-body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.detail p,
+.detail ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.detail dt {
+  color: var(--next-ink-3);
+  font-size: var(--next-text-label);
+}
+
+.detail dd {
+  margin: 0;
+  color: var(--next-ink);
+  font-size: var(--next-text-label);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.detail details {
+  border-top: 1px solid var(--next-rule);
+  padding-top: var(--space-2);
+}
+
+.detail summary {
+  color: var(--next-ink);
+  font-weight: var(--next-weight-strong);
+  cursor: pointer;
+}
+
+.detail a {
+  color: var(--next-ink);
+  text-decoration-color: var(--next-ink-3);
+}
+
+.detail button {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--next-rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  font-weight: var(--next-weight-label);
+  letter-spacing: var(--next-track-label);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.detail button:hover {
+  color: var(--next-ink);
+  border-color: var(--next-ink-3);
+}

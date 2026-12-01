@@ -4,6 +4,7 @@ import type { SourceName } from '@/lib/health'
 
 import { beyondStop } from '../beyond/beyondStop'
 import { earthStop } from '../earth/earthStop'
+import { lazyTab } from '../lazyTab'
 import { marsStop } from '../mars/marsStop'
 import { moonStop } from '../moon/moonStop'
 import { nearEarthStop } from '../near/nearStop'
@@ -60,17 +61,18 @@ export interface StopDef {
   tabs: readonly TabDef[]
 }
 
-const NowTab = ({ children }: TabContentProps) => children
-
 /**
- * "Now": today's Inspector card of live numbers, unchanged, so nothing the Inspector shows is
- * lost. The orrery's own feeds are presented here in full (their card is their whole view):
- * the planets and craft, dwarf planets, comets, satellites, ESA DISCOS facts and JPL lookups.
+ * "Now": the card for an object without a stop of its own, in look A (#345): big numbers, one
+ * sentence, a short table and the credit line, with today's Inspector card whole behind "Details
+ * and sources", so nothing the Inspector shows is lost. The orrery's own feeds are presented here
+ * in full (their card is their whole view): the planets and craft, dwarf planets, comets,
+ * satellites, ESA DISCOS facts and JPL lookups. The Earth, Mars, Near Earth and Beyond stops end
+ * in this same tab; the Sun and the Moon draw the Inspector's card inside their own Now tabs.
  */
 const NOW: TabDef = {
   id: 'now',
   label: 'Now',
-  Content: NowTab,
+  Content: lazyTab(() => import('./minor/MinorNowTab').then((m) => ({ default: m.MinorNowTab }))),
   mounts: {
     sources: [
       'orrery-bodies',
