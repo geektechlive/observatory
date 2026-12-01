@@ -158,7 +158,7 @@ export const AGE_LIMIT_MS = {
 export const AHEAD_LIMIT_MS = 7 * DAY
 /** A pass that has just happened is still worth the line. */
 const APPROACH_GRACE_MS = 12 * HOUR
-/** Below the furthest upcoming pass (70 - 7 d * 4 = 42) and the quieter news kinds that are still ahead. */
+/** Below every upcoming approach (the lowest is 70 - 7 d * 4 = 42). */
 const PASSED_APPROACH_RANK = 25
 /** Kp 4 is "active" (the console voice's own cut for the aurora). */
 const AURORA_KP = 4

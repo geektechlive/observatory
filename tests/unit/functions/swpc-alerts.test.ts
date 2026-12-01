@@ -129,4 +129,48 @@ describe('/api/swpc-alerts', () => {
     const body = await res.json<{ alerts: { text: string }[] }>()
     expect(body.alerts[0]?.text.length).toBeLessThanOrEqual(1500)
   })
+
+  async function answerWith(message: string): Promise<{ summary: string; text: string }> {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([
+              { product_id: 'X1', issue_datetime: '2026-12-01 03:00:00.000', message },
+            ]),
+            { status: 200 },
+          ),
+      ),
+    )
+    const tc = makeCtx('https://observatory.test/api/swpc-alerts')
+    const res = await call(tc)
+    await tc.settle()
+    const body = await res.json<{ alerts: { summary: string; text: string }[] }>()
+    return body.alerts[0] ?? { summary: '', text: '' }
+  }
+
+  it('finds the headline however long the preamble before it is (#300)', async () => {
+    const message = `Space Weather Message Code: X\r\n${'preamble line\r\n'.repeat(1000)}WARNING: Deep headline\r\nValid From: now`
+    const alert = await answerWith(message)
+    expect(alert.summary).toBe('WARNING: Deep headline')
+    expect(alert.text).toBe('WARNING: Deep headline\nValid From: now')
+  })
+
+  it('cuts at a line break, with no half line and no trailing space (#300)', async () => {
+    const message = `ALERT: Head\r\n${'0123456789 '.repeat(20)}\r\n`.repeat(20)
+    const { text } = await answerWith(message)
+    expect(text.length).toBeLessThanOrEqual(1500)
+    expect(text).toBe(text.trimEnd())
+    // Every line is whole: the head, or one full 220-character line (trailing space trimmed).
+    for (const line of text.split('\n')) {
+      expect(['ALERT: Head', '0123456789 '.repeat(20).trim(), '']).toContain(line)
+    }
+  })
+
+  it('keeps a message with no headline word, from its first line (#367)', async () => {
+    const alert = await answerWith('Space Weather Message Code: ODD\r\nSerial Number: 1')
+    expect(alert.summary).toBe('Space Weather Message Code: ODD')
+    expect(alert.text).toContain('Serial Number: 1')
+  })
 })

@@ -18,40 +18,52 @@ const RawSchema = z.array(
 
 /** The whole message is cut here: a safe size for the 10 ms Worker budget and a readable Expand. */
 const MAX_TEXT = 1500
-/** Read no further than this into one message before splitting it into lines. */
+/** Lines read from the headline on. The scan for the headline itself covers the whole message. */
 const MAX_RAW = 6000
 
-// CANCEL also catches "CANCELLATION". A message with none of these falls back to its first line,
-// "Space Weather Message Code: ...", which says nothing about its kind (#367).
-const HEADLINE = /^(ALERT|WATCH|WARNING|SUMMARY|EXTENDED|CONTINUED|CANCEL)/i
+/**
+ * A headline line, matched on the whole message (one linear scan, so a long preamble cannot hide
+ * it). Two things hang on it: `summary` is this line, and `text` starts here, dropping the
+ * "Space Weather Message Code / Serial Number / Issue Time" lines before it. CANCEL also catches
+ * "CANCELLATION". A message with none of these falls back to its first non-empty line, "Space
+ * Weather Message Code: ...", which says nothing about its kind (#367).
+ */
+const HEADLINE = /^[ \t]*(ALERT|WATCH|WARNING|SUMMARY|EXTENDED|CONTINUED|CANCEL)/im
 
-// Pull the human-readable headline line out of the teletype message.
-function summarize(lines: readonly string[]): string {
-  const headline = lines.find((l) => HEADLINE.test(l))
-  if (headline) return headline.replace(/\s+/g, ' ').slice(0, 120)
-  return lines.find((l) => l.length > 0)?.slice(0, 120) ?? 'Space weather alert'
+interface Parsed {
+  summary: string
+  text: string
+}
+
+/** Cut to `MAX_TEXT` at the last line break past the half way mark, else mid-line; no trailing space. */
+function cut(text: string): string {
+  if (text.length <= MAX_TEXT) return text
+  const head = text.slice(0, MAX_TEXT)
+  const lastBreak = head.lastIndexOf('\n')
+  return (lastBreak >= MAX_TEXT / 2 ? head.slice(0, lastBreak) : head).trimEnd()
 }
 
 /**
- * The message from its headline on (the "Space Weather Message Code / Serial Number / Issue Time"
- * lines before it say nothing the row doesn't), line breaks kept, runs of blank lines collapsed,
- * cut to `MAX_TEXT` (#300). The console keeps the 120-character `summary`; Expand shows this.
+ * The 120-character `summary` the console shows, and the `text` Expand shows (#300): the message
+ * from its headline on, line breaks kept, runs of blank lines collapsed.
  */
-function fullText(lines: readonly string[]): string {
-  const start = lines.findIndex((l) => HEADLINE.test(l))
-  return lines
-    .slice(Math.max(0, start))
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-    .slice(0, MAX_TEXT)
-}
-
-function parseLines(message: string): string[] {
-  return message
-    .slice(0, MAX_RAW)
+function parse(message: string): Parsed {
+  const at = message.search(HEADLINE)
+  const start = Math.max(0, at)
+  const lines = message
+    .slice(start, start + MAX_RAW)
     .split(/\r?\n/)
     .map((l) => l.trim())
+  const first = lines.find((l) => l.length > 0)
+  return {
+    summary: (first ?? 'Space weather alert').replace(/\s+/g, ' ').slice(0, 120),
+    text: cut(
+      lines
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim(),
+    ),
+  }
 }
 
 export const onRequest: PagesFunction = (ctx) =>
@@ -69,13 +81,8 @@ export const onRequest: PagesFunction = (ctx) =>
       .slice(-MAX_ALERTS)
       .reverse()
       .map((a) => {
-        const lines = a.message ? parseLines(a.message) : []
-        return {
-          productId: a.product_id ?? '',
-          issued: a.issue_datetime ?? '',
-          summary: a.message ? summarize(lines) : 'Space weather alert',
-          text: fullText(lines),
-        }
+        const { summary, text } = parse(a.message ?? '')
+        return { productId: a.product_id ?? '', issued: a.issue_datetime ?? '', summary, text }
       })
 
     return { body: JSON.stringify({ alerts, updatedAt: new Date().toISOString() }) }
