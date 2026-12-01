@@ -107,7 +107,8 @@ import { useSmallBodies } from './useSmallBodies'
 const GUIDE_BAR_GAP_PX = 28
 
 /** What labels keep off: marked furniture, and the preview's panels, found by their own marks. */
-const LABEL_OBSTACLES = '[data-label-obstacle], [data-today-hub], aside[data-destination]'
+const PANELS = '[data-today-hub], aside[data-destination]'
+const LABEL_OBSTACLES = `[data-label-obstacle], ${PANELS}`
 
 /** The guide drawer (#159) loads on first open, never with the page. */
 const OrreryGuide = lazy(() =>
@@ -781,6 +782,41 @@ export function OrreryPage({
   useEffect(() => {
     renderer?.setTrajectory(selected)
   }, [renderer, selected, tracks])
+
+  // Labels are laid out only on drawn frames, so a panel that changes with the camera still (the
+  // Today hub expanding or collapsing, its 200 ms rise, a destination panel coming or going) would
+  // leave them under its old box (#343). Ask for one frame when such a panel changes size, ends an
+  // animation or appears or goes. invalidate() goes through schedule(): no loop of its own.
+  useEffect(() => {
+    const box = stage.current
+    if (!renderer || !box) return
+    const redraw = () => {
+      renderer.invalidate()
+    }
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(redraw)
+    const watch = () => {
+      for (const el of box.querySelectorAll(PANELS)) resized?.observe(el)
+    }
+    const isPanel = (n: Node) =>
+      n instanceof Element && (n.matches(PANELS) || n.querySelector(PANELS))
+    // Only a panel coming or going: the labels' own text changes every frame and must not ask.
+    const arrivals = new MutationObserver((records) => {
+      if (records.some((r) => [...r.addedNodes, ...r.removedNodes].some(isPanel))) {
+        watch()
+        redraw()
+      }
+    })
+    watch()
+    arrivals.observe(box, { childList: true, subtree: true })
+    box.addEventListener('animationend', redraw)
+    box.addEventListener('transitionend', redraw)
+    return () => {
+      resized?.disconnect()
+      arrivals.disconnect()
+      box.removeEventListener('animationend', redraw)
+      box.removeEventListener('transitionend', redraw)
+    }
+  }, [renderer])
 
   // Labels: positioned from the renderer's own projection each drawn frame, through refs.
   useEffect(() => {
