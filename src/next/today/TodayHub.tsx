@@ -5,6 +5,7 @@ import { Tabs } from '../destination/Tabs'
 import { pickItem } from './pickItem'
 import styles from './today.module.css'
 import { TodayContext } from './todayContext'
+import { useScrollFade } from './useScrollFade'
 import type { TodayFeed } from './useTodayFeed'
 
 const isTextField = (t: EventTarget | null) =>
@@ -36,6 +37,8 @@ export const TodayHub = memo(function TodayHub({
 }) {
   const [tabId, setTabId] = useState('today')
   const [expanded, setExpanded] = useState(false)
+  const root = useRef<HTMLElement>(null)
+  useScrollFade(root, [tabId, expanded, feed.items, feed.ready, placement])
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement | null>(null)
   const expandButton = useRef<HTMLButtonElement>(null)
@@ -81,6 +84,7 @@ export const TodayHub = memo(function TodayHub({
 
   return (
     <section
+      ref={root}
       className={styles.hub ?? ''}
       aria-labelledby={headingId}
       data-today-hub=""

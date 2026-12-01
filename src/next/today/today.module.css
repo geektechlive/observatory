@@ -253,6 +253,29 @@
   padding-bottom: var(--space-1);
 }
 
+/* A list longer than its panel scrolls and was cut mid-row with nothing to say so (#353). The edge
+   with more beyond it fades, as the tab row's does (`tabFade.ts`, `Tabs.tsx`): `useScrollFade` sets
+   `data-fade` on the element that scrolls (the panel; never the hub, which holds Expand, #354) from
+   its scroll position, and a mask draws it, so it shows only where there is more and works over
+   any background. */
+.tabs .panel[data-fade='end'] {
+  mask-image: linear-gradient(to bottom, var(--next-field) calc(100% - 32px), transparent);
+}
+
+.tabs .panel[data-fade='start'] {
+  mask-image: linear-gradient(to top, var(--next-field) calc(100% - 32px), transparent);
+}
+
+.tabs .panel[data-fade='both'] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    var(--next-field) 32px,
+    var(--next-field) calc(100% - 32px),
+    transparent
+  );
+}
+
 .today {
   display: flex;
   flex-direction: column;
