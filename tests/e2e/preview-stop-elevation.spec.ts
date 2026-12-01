@@ -51,6 +51,21 @@ for (const [place, key] of [
   })
 }
 
+for (const [place, key] of [
+  ['earth', 'Earth'],
+  ['mars', 'Mars'],
+] as const) {
+  test(`${key} arrives with its sunlit hemisphere facing the camera`, async ({ page }) => {
+    await stopAt(page, place, key)
+
+    // The Sun is the scene's origin: the Sun is `-target` from the body, the camera `offset` from it.
+    const raw = (await orreryCanvas(page).getAttribute('data-orrery-camera')) ?? ''
+    const [ox = 0, oy = 0, oz = 0, tx = 0, ty = 0, tz = 0] = raw.split(',').map(Number)
+    const dot = -(ox * tx + oy * ty + oz * tz) / (Math.hypot(ox, oy, oz) * Math.hypot(tx, ty, tz))
+    expect(dot).toBeGreaterThan(0)
+  })
+}
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
 

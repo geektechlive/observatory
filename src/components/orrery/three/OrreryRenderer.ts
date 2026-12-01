@@ -2388,14 +2388,17 @@ export class OrreryRenderer {
     if (dir.lengthSq() === 0) dir.set(0, 0.5, 1).normalize()
     const sunPosition = this.bodyPosition('Sun')
     if (lift) {
-      // A stop: lifted once, and the Sun's corona judged on the lifted line (the Sun's own stop
-      // has none to keep off). The sunlit side is not sought here: that fallback picks a side at
-      // its own height, and a lift after it could put the corona back over the planet.
+      // A stop: lifted once, then turned by as little as it takes to face the sunlit hemisphere
+      // with the Sun's corona off the planet, judged on the lifted line (the Sun's own stop has
+      // neither to keep). The visitor's side is kept when it already does: no swing. The old
+      // sunlit fallback picked a side at its own height, which a lift after it could undo.
       const clear = this.sunClearance(distance)
+      const isSun = name === 'Sun'
       dir = liftedClearDirection(
         dir,
         STOP_ELEVATION_DEG,
-        (d) => name === 'Sun' || sunClearOfTarget(target, sunPosition, d, clear),
+        (d) => isSun || sunClearOfTarget(target, sunPosition, d, clear),
+        isSun ? undefined : sunPosition.clone().sub(target).normalize(),
       )
     } else if (facing && !ship) {
       const v = threeQuarterView(facing)

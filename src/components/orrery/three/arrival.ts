@@ -20,30 +20,45 @@ export function raiseToElevation(dir: Vector3, deg: number): Vector3 {
 }
 
 const SIDE_STEP_DEG = 10
+/**
+ * A line in is on the lit side when its angle to the Sun is under 70 degrees (a dot product above
+ * this). At a 40 degree elevation the nearest it can come to a Sun in the plane is 40, so the
+ * old fallback's 35 degree limit cannot hold for a stop; the sunlit hemisphere is the guarantee.
+ */
+const LIT_MIN_DOT = Math.cos((70 * Math.PI) / 180)
 
 /**
- * The stop's line in: `dir` lifted to `deg`, and, when `isClear` says something (the Sun's
- * corona) would sit over the stop on it, the nearest compass side that is clear, tried alternately
- * either way in 10 degree steps, always at `deg`. The lift happens once and the judgement is on
- * the lifted line, so nothing that is lifted afterwards can undo what was cleared. If no side is
- * clear it is the plain lifted line.
+ * The stop's line in: `dir` lifted to `deg` once, always at that elevation, then the compass side
+ * turned by as little as it takes, tried alternately either way in 10 degree steps, to a side
+ * that is lit (`toSun`, unit, from the stop to the Sun: the sunlit hemisphere faces the camera)
+ * and clear (`isClear`: the Sun's corona is off the stop). The visitor's own side is kept when it
+ * is already both (no swing). If lit and clear cannot both hold, lit wins, then clear; if neither
+ * can, it is the plain lifted line. The judgement is on the lifted line, so nothing lifted
+ * afterwards can undo what was cleared.
  */
 export function liftedClearDirection(
   dir: Vector3,
   deg: number,
   isClear: (lifted: Vector3) => boolean,
+  toSun?: Vector3,
 ): Vector3 {
   const lifted = raiseToElevation(dir, deg)
-  if (isClear(lifted)) return lifted
+  const isLit = (d: Vector3) => !toSun || d.dot(toSun) > LIT_MIN_DOT
+  if (isLit(lifted) && isClear(lifted)) return lifted
   const axis = new Vector3(0, 1, 0)
-  const candidate = new Vector3()
+  const sides: Vector3[] = []
   for (let step = SIDE_STEP_DEG; step <= 180; step += SIDE_STEP_DEG) {
     for (const sign of [1, -1]) {
-      candidate.copy(lifted).applyAxisAngle(axis, sign * ((step * Math.PI) / 180))
-      if (isClear(candidate)) return candidate.clone()
+      sides.push(lifted.clone().applyAxisAngle(axis, sign * ((step * Math.PI) / 180)))
     }
   }
-  return lifted
+  return (
+    sides.find((d) => isLit(d) && isClear(d)) ??
+    (isLit(lifted) ? lifted : undefined) ??
+    sides.find(isLit) ??
+    sides.find(isClear) ??
+    lifted
+  )
 }
 
 /** A direction's angle above the orbit plane (the scene's y is the ecliptic's normal), degrees. */

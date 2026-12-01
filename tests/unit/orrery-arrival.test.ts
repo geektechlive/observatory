@@ -59,6 +59,48 @@ describe('the arrival elevation (#348)', () => {
     expect(degrees(chosen)).toBeCloseTo(STOP_ELEVATION_DEG, 6)
   })
 
+  describe('the lit side', () => {
+    const target = new Vector3(0, 0, 0)
+    const toSun = new Vector3(1, 0, 0)
+    const sun = toSun.clone().multiplyScalar(10)
+    const clear = { distance: 3, sunClearance: 1 }
+    const isClear = (d: Vector3) => sunClearOfTarget(target, sun, d, clear)
+    const lit = (d: Vector3) => d.dot(toSun)
+
+    it('turns a night-side approach round to the sunlit hemisphere, at the stop elevation', () => {
+      const night = new Vector3(-1, 0, 0.2).normalize()
+
+      const chosen = liftedClearDirection(night, STOP_ELEVATION_DEG, isClear, toSun)
+
+      expect(lit(chosen)).toBeGreaterThan(0)
+      expect(degrees(chosen)).toBeCloseTo(STOP_ELEVATION_DEG, 6)
+      expect(isClear(chosen)).toBe(true)
+    })
+
+    it('keeps the visitor’s own side when it is already lit: no swing', () => {
+      const side = new Vector3(0.6, 0, 0.8).normalize()
+
+      const chosen = liftedClearDirection(side, STOP_ELEVATION_DEG, isClear, toSun)
+
+      expect(chosen.distanceTo(raiseToElevation(side, STOP_ELEVATION_DEG))).toBeLessThan(1e-12)
+    })
+
+    it('is lit and corona-clear when the two pull apart: lift, lit side, then nudge round', () => {
+      // Straight sunward and lifted, the corona sits over the planet; the answer nudges round the
+      // vertical axis until it is clear and stays on the lit hemisphere.
+      const blocked = raiseToElevation(toSun, STOP_ELEVATION_DEG)
+      const farSun = blocked.clone().multiplyScalar(-10)
+      const blockedClear = (d: Vector3) => sunClearOfTarget(target, farSun, d, clear)
+      const sunward = farSun.clone().normalize().multiplyScalar(-1)
+      expect(blockedClear(blocked)).toBe(false)
+
+      const chosen = liftedClearDirection(toSun, STOP_ELEVATION_DEG, blockedClear, sunward)
+
+      expect(blockedClear(chosen)).toBe(true)
+      expect(chosen.dot(sunward)).toBeGreaterThan(0)
+    })
+  })
+
   it('is the plain lifted line when nothing is in the way', () => {
     const level = new Vector3(3, 0, 4).normalize()
 
