@@ -14,14 +14,20 @@ import styles from './sun-stage.module.css'
 interface Wavelength {
   key: string
   label: string
+  /** What a screen reader says for the disc image (#299). */
+  alt: string
 }
 
 const WAVELENGTHS: Wavelength[] = [
-  { key: '0171', label: '171Å' },
-  { key: '0193', label: '193Å' },
-  { key: '0304', label: '304Å' },
-  { key: 'HMIB', label: 'Magnetogram' },
-  { key: '211193171', label: 'Composite' },
+  { key: '0171', label: '171Å', alt: 'The Sun in extreme ultraviolet, 171 Å (SDO AIA)' },
+  { key: '0193', label: '193Å', alt: 'The Sun in extreme ultraviolet, 193 Å (SDO AIA)' },
+  { key: '0304', label: '304Å', alt: 'The Sun in extreme ultraviolet, 304 Å (SDO AIA)' },
+  { key: 'HMIB', label: 'Magnetogram', alt: 'The Sun’s magnetic field, a magnetogram (SDO HMI)' },
+  {
+    key: '211193171',
+    label: 'Composite',
+    alt: 'The Sun in extreme ultraviolet, 211, 193 and 171 Å combined (SDO AIA)',
+  },
 ]
 
 const REFRESH_MS = 10 * 60 * 1000
@@ -67,7 +73,7 @@ export function SunStage({ size = 460, expanded = false }: { size?: number; expa
           <img
             key={wl}
             src={src}
-            alt={`Sun at ${wl}`}
+            alt={WAVELENGTHS.find((w) => w.key === wl)?.alt ?? 'The Sun (SDO)'}
             className={styles.discImg ?? ''}
             decoding="async"
             onError={() => {
