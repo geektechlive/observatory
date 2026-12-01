@@ -17,7 +17,8 @@ describe('swpcAlertStatus, live ids', () => {
     ['TIIA', 'ALERT: Type II Radio Emission', 'watch'],
     ['TIVA', 'ALERT: Type IV Radio Emission', 'watch'],
     ['EF3A', 'CONTINUED ALERT: Electron 2MeV Integral Flux exceeded 1,000pfu', null],
-    ['K04W', 'EXTENDED WARNING: Geomagnetic K-index of 4 expected', null],
+    // SWPC extends the valid period of a warning that is still in force, so it stays a hazard.
+    ['K04W', 'EXTENDED WARNING: Geomagnetic K-index of 4 expected', 'hazard'],
   ])('%s "%s" is %s', (id, summary, status) => {
     expect(swpcAlertStatus(id, summary)).toBe(status)
   })

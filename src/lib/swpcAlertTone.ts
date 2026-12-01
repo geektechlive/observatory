@@ -12,12 +12,16 @@ import type { Status } from '@/lib/severity'
  * (WARK05 is `K05W`, ALTK05 is `K05A`, WATA20 is `A20F`, ALTTP2 is `TIIA`; checked against the live
  * `alerts.json`, 2026-12-01), so the panel does not match on code prefixes. It reads the headline
  * line the product's title gives ("WARNING:", "WATCH:", "ALERT:", "SUMMARY:", and the feed's own
- * "CONTINUED"/"EXTENDED"/"CANCEL" forms), and falls back on the id's last letter (W warning, F watch,
+ * "CONTINUED"/"EXTENDED"/"CANCEL" forms; EXTENDED reads as the warning it extends), and falls back on the id's last letter (W warning, F watch,
  * A alert), which is how the live ids line up with their message codes and is not documented by SWPC.
  */
 export function swpcAlertStatus(productId: string, summary: string): Status | null {
-  const headline = summary.trim().toUpperCase()
-  if (/^(CONTINUED|EXTENDED|CANCEL|SUMMARY)\b/.test(headline)) return null
+  // An extended warning (SWPC extends the valid period) is still in force: read it as the warning.
+  const headline = summary
+    .trim()
+    .toUpperCase()
+    .replace(/^EXTENDED\s+/, '')
+  if (/^(CONTINUED|CANCEL|SUMMARY)\b/.test(headline)) return null
   if (/^WARNING\b/.test(headline)) return 'hazard'
   if (/^WATCH\b/.test(headline)) return 'watch'
   if (/^ALERT\b/.test(headline)) return isSevere(productId, headline) ? 'hazard' : 'watch'
