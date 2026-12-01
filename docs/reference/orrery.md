@@ -724,7 +724,12 @@ running this frame).
   the stage (`tabindex="-1"` in the ship style only), so a keyboard visitor keeps their place.
   Refits (the inspector opening, a resize) stay the 0.9 s classic blend or a cut, except one that
   lands while a ship plan runs: that re-aims the plan from where the camera is (`usesShipFlight`),
-  it does not swap it for a blend.
+  it does not swap it for a blend. A preset refit during a ship flight (a window resize, a view
+  inset change, the heliosphere's refit as craft move: `refitPresetNow`) re-aims the same way
+  instead of cutting to the end (#336); a refit whose end is within 1 percent of the one the flight
+  is bound for leaves the flight alone, so a refit that comes often does not restart its turn.
+  At rest, under reduced motion and in the classic site's blends a refit is a cut as ever.
+  `tests/e2e/preview-flight-reaim-336.spec.ts`.
 - **Drift.** About 1.2 degrees a second round the ecliptic's normal through the target. Two contexts:
   arrival (a followed focus, any clock) and home (a pristine Sun-centred preset with the clock playing
   at 1x within 2 s of the wall clock: the clock is never changed, it only gates the drift). The

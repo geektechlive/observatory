@@ -396,6 +396,8 @@ export class OrreryRenderer {
   private motionPaused = false
   /** A preset refit (resize, reserve, inset) is placing the camera: keep the drift's angle. */
   private refitting = false
+  /** A preset refit is re-aiming a running ship flight (#336): `flyTo` keeps a flight whose end holds. */
+  private reaiming = false
   /** The A1 lines' shared state; null in the classic style. */
   private readonly neon: NeonKit | null
   /** A chosen line is still brightening: keep drawing until it holds (#278). */
@@ -2051,9 +2053,7 @@ export class OrreryRenderer {
     this.camera.aspect = width / height
     this.applyInset()
     // A preset is framed for an aspect; refit it while the user hasn't moved the camera.
-    if (this.preset && this.presetPristine) {
-      this.applyPreset(this.preset, !this.shipFlightRuns(), KEEP_LANDING)
-    }
+    if (this.preset && this.presetPristine) this.refitPresetNow(this.preset)
     // A stop is fitted to the stage that is left: a window that shrank or turned changes it (#301).
     this.refitStop()
     this.markDirty()
@@ -2323,7 +2323,7 @@ export class OrreryRenderer {
     this.refitting = true
     try {
       // A refit is not a new pick: it keeps the landing it is part of (#349).
-      this.applyPreset(this.preset, !this.shipFlightRuns(), KEEP_LANDING)
+      this.refitPresetNow(this.preset)
     } finally {
       this.refitting = false
     }
@@ -2337,6 +2337,17 @@ export class OrreryRenderer {
    */
   private shipFlightRuns(): boolean {
     return !this.reducedMotion && this.flight?.plan != null
+  }
+
+  /** A preset refit while a ship flight runs: `flyTo` re-aims it (or keeps it, if its end holds). */
+  private refitPresetNow(preset: FocusPreset): void {
+    const reaim = this.shipFlightRuns()
+    this.reaiming = reaim
+    try {
+      this.applyPreset(preset, !reaim, KEEP_LANDING)
+    } finally {
+      this.reaiming = false
+    }
   }
 
   /**
@@ -2631,6 +2642,10 @@ export class OrreryRenderer {
     // far, or opening the inspector mid-orbit would swing the camera back. A refit while a ship
     // plan runs re-aims that plan from where the camera is; it never swaps it for a blend.
     const planActive = this.flight?.plan != null
+    // A refit that asks for the end the flight is already bound for (within a share of the
+    // framing's distance) leaves it be: a refit that comes often (the heliosphere's, as the clock
+    // runs) must not restart its turn each time (#336).
+    if (planActive && this.reaiming && this.flight && sameEnd(this.flight, toPos, toTarget)) return
     const asShip = usesShipFlight(this.flightStyle, ship, planActive)
     if (ship || planActive) this.drift.resetAngle()
     else if (reapplyDrift) toPos = refitPose(toPos, toTarget, this.drift.angle)
@@ -3494,6 +3509,19 @@ export class OrreryRenderer {
 
 const BODY_NAMES = new Set<string>(['Sun', ...PLANETS])
 const ORIGIN = new Vector3()
+
+/** A flight is already bound for this end, to within a share (`STOP_REFIT_TOLERANCE`) of its distance. */
+function sameEnd(
+  flight: { toPos: Vector3; toTarget: Vector3 },
+  toPos: Vector3,
+  toTarget: Vector3,
+): boolean {
+  const reach = flight.toPos.distanceTo(flight.toTarget)
+  const tolerance = reach * STOP_REFIT_TOLERANCE
+  return (
+    flight.toPos.distanceTo(toPos) <= tolerance && flight.toTarget.distanceTo(toTarget) <= tolerance
+  )
+}
 
 /** A body's (or a craft marker's) radius in scene units in a mode, before any px floor. */
 function modeRadius(mode: ScaleMode, name: SceneKey): number {
