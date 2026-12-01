@@ -6,7 +6,7 @@ import { useFireball } from '@/hooks/useFireball'
 import { useNow } from '@/hooks/useNow'
 import { useSentry } from '@/hooks/useSentry'
 import { useSpaceTrack } from '@/hooks/useSpaceTrack'
-import { formatKt, formatPalermo, formatRelativeTime } from '@/lib/format'
+import { formatKt, formatPalermo, formatRelativeTime, utcIso, utcMs } from '@/lib/format'
 import { EONET_KINDS, eonetKind, LANES } from '@/lib/palette'
 import { flareStatus, palermoStatus, statusVar } from '@/lib/severity'
 import { reentryTickerItems } from '@/lib/spaceTrackText'
@@ -132,14 +132,14 @@ export function useTicker(): TickerItem[] {
     const fireballs = fireball?.data ?? []
     fireballs.slice(0, 3).forEach((fb) => {
       const energy = formatKt(fb.impactE)
-      const rel = formatRelativeTime(fb.date)
+      const rel = formatRelativeTime(utcIso(fb.date))
       items.push({
         id: `fireball-${fb.date}`,
         type: 'fireball',
         label: 'FIREBALL',
         description: `${energy} · ${rel}`,
         color: LANES.space.emit,
-        time: new Date(fb.date),
+        time: new Date(utcMs(fb.date)),
       })
     })
 
