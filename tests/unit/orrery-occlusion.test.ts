@@ -9,9 +9,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   applyOpacity,
+  CoverSet,
   type Occluder,
   OCCLUDER_FADE_MS,
   OccluderFade,
+  type Stop,
   targetCovered,
 } from '@/components/orrery/three/occlusion'
 
@@ -59,6 +61,63 @@ describe('targetCovered', () => {
 
     expect(targetCovered(SUN, SUN_RADIUS, turned, DISTANCE, venus)).toBe(false)
     expect(targetCovered(SUN, SUN_RADIUS, DIR, DISTANCE, venus)).toBe(true)
+  })
+})
+
+describe('CoverSet: what covers the stop (#360)', () => {
+  const stop: Stop = { position: SUN, drawnRadius: SUN_RADIUS, dir: DIR, distance: DISTANCE }
+  const moonAt = (x: number, y: number, z: number): Occluder => ({
+    position: new Vector3(x, y, z),
+    radius: 0.02,
+  })
+
+  it('reports a moon on the line of sight as covering the stop', () => {
+    const covers = new CoverSet()
+
+    expect(covers.test(stop, 'Moon', moonAt(0, 0, 1.5))).toBe(true)
+  })
+
+  it('reports a craft on the line of sight as covering the stop', () => {
+    const covers = new CoverSet()
+
+    expect(covers.test(stop, 'Juno', { position: new Vector3(0.05, 0, 2), radius: 0.03 })).toBe(
+      true,
+    )
+  })
+
+  it('does not report a moon behind the stop or off to the side', () => {
+    const covers = new CoverSet()
+
+    expect(covers.test(stop, 'Moon', moonAt(0, 0, -2))).toBe(false)
+    expect(covers.test(stop, 'Moon', moonAt(2, 0, 1.5))).toBe(false)
+  })
+
+  it('takes a moon with its planet when the planet covers the stop, wherever the moon is', () => {
+    const covers = new CoverSet()
+    covers.test(stop, 'Jupiter', venusAt(0, 0, 1.5))
+
+    expect(covers.test(stop, 'Io', moonAt(3, 0, -2), 'Jupiter')).toBe(true)
+  })
+
+  it('leaves a moon alone when its planet does not cover the stop', () => {
+    const covers = new CoverSet()
+    covers.test(stop, 'Jupiter', venusAt(2, 0, 1.5))
+
+    expect(covers.test(stop, 'Io', moonAt(3, 0, -2), 'Jupiter')).toBe(false)
+  })
+
+  it('covers nothing when there is no stop', () => {
+    const covers = new CoverSet()
+
+    expect(covers.test(null, 'Moon', moonAt(0, 0, 1.5))).toBe(false)
+  })
+
+  it('forgets a body that no longer covers', () => {
+    const covers = new CoverSet()
+    covers.test(stop, 'Jupiter', venusAt(0, 0, 1.5))
+    covers.test(stop, 'Jupiter', venusAt(2, 0, 1.5))
+
+    expect(covers.test(stop, 'Io', moonAt(3, 0, -2), 'Jupiter')).toBe(false)
   })
 })
 

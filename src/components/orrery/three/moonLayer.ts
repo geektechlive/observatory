@@ -359,6 +359,11 @@ export class MoonLayer {
     return out
   }
 
+  /** Every moon, drawn or not, to `fn`: a per-frame walk that allocates nothing (#360). */
+  eachMoon(fn: (key: string, parent: PlanetName, mesh: Mesh) => void): void {
+    for (const { body, mesh } of this.entries.values()) fn(body.key, body.parent, mesh)
+  }
+
   /** Where a moon is drawn now, or null when it is hidden. */
   position(key: string): Vector3 | null {
     const e = this.entries.get(key)

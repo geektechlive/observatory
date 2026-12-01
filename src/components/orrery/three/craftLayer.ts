@@ -351,6 +351,11 @@ export class CraftLayer {
     return out
   }
 
+  /** Every craft, drawn or not, to `fn`: a per-frame walk that allocates nothing (#360). */
+  eachCraft(fn: (key: string, mesh: Sprite) => void): void {
+    for (const e of this.entries.values()) fn(e.key, e.mesh)
+  }
+
   /** Where a craft is drawn now, or null when it is hidden. */
   position(key: string): Vector3 | null {
     const e = this.entries.get(key)

@@ -113,7 +113,7 @@ import { type LookupData, LookupLayer, lookupMarkerRadius } from './lookupLayer'
 import { MoonLayer } from './moonLayer'
 import { bodyNearPlane, FILL_INTENSITY, NearPass } from './nearPass'
 import { Brighten, type LineStyle, NeonKit, type NeonPath, resolveLineStyle } from './neonLines'
-import { applyOpacity, OccluderFade, targetCovered } from './occlusion'
+import { applyOpacity, CoverSet, MeshFades, OccluderFade, type Stop } from './occlusion'
 import { cappedPixelRatio, watchPixelRatio } from './pixelRatio'
 import {
   clampRadius,
@@ -1278,54 +1278,93 @@ export class OrreryRenderer {
    * can cross later. The camera is never moved for it; the body that covers fades and returns
    * when it clears (occlusion.ts). Only near the stop (within `OCCLUDER_REACH` of its arrival
    * distance): a visitor who has zoomed out to see the system sees every body. The Sun is never
-   * faded: its live image is a sprite of its own.
+   * faded: its live image is a sprite of its own. Moons (a faded planet's go with it) and craft
+   * fade the same way (#360). A frame allocates nothing: scratch vectors, one reused stop view,
+   * mutable fade levels, and walks with bound callbacks.
    */
   private styleOccluders(now: number): void {
     const stop = this.stopInReach()
-    for (const [name, mesh] of this.bodies) {
-      if (name === 'Sun') continue
-      const covered =
-        stop !== null &&
-        name !== stop.name &&
-        targetCovered(stop.position, stop.drawnRadius, stop.dir, stop.distance, {
-          position: mesh.position,
-          radius: mesh.scale.x,
-        })
-      const opacity = this.occluders.step(name, covered, now, this.reducedMotion)
-      if (opacity === (this.occluderShown.get(name) ?? 1)) continue
-      this.occluderShown.set(name, opacity)
-      // Gone is gone: nothing invisible is drawn, and the skin (its child) goes with it.
-      mesh.visible = opacity > OCCLUDER_HIDDEN
-      applyOpacity(mesh.material as MeshBasicMaterial, opacity)
-      this.skins.setOpacity(name, opacity)
-    }
+    this.occNow = now
+    this.occStop = stop
+    this.bodies.forEach(this.fadePlanet)
+    // After the planets: a moon follows its planet's cover.
+    this.moons.eachMoon(this.fadeMoon)
+    this.craft.eachCraft(this.fadeCraft)
     this.fadeEasing = this.occluders.easing
   }
 
+  /** This frame's stop view and time for the fade callbacks below (set by `styleOccluders`). */
+  private occStop: Stop | null = null
+  private occNow = 0
+  private readonly occCover = new CoverSet()
+  private readonly occMeshes = new MeshFades()
+  /** The candidate under test, reused: its position is the mesh's own, never copied. */
+  private readonly occCandidate: { position: Vector3; radius: number } = {
+    position: new Vector3(),
+    radius: 0,
+  }
+  /** The stop's view while the camera is near it, reused every frame. */
+  private readonly stopView: { -readonly [K in keyof Stop]: Stop[K] } = {
+    position: new Vector3(),
+    drawnRadius: 0,
+    dir: new Vector3(),
+    distance: 0,
+  }
+
+  private readonly fadePlanet = (mesh: Mesh, name: BodyName): void => {
+    if (name === 'Sun') return
+    const stop = this.occStop
+    const candidate = this.occCandidate
+    candidate.position = mesh.position
+    candidate.radius = mesh.scale.x
+    const covered = this.occCover.test(
+      stop && name !== this.stop?.name ? stop : null,
+      name,
+      candidate,
+    )
+    const opacity = this.occluders.step(name, covered, this.occNow, this.reducedMotion)
+    if (opacity === (this.occluderShown.get(name) ?? 1)) return
+    this.occluderShown.set(name, opacity)
+    // Gone is gone: nothing invisible is drawn, and the skin (its child) goes with it.
+    mesh.visible = opacity > OCCLUDER_HIDDEN
+    applyOpacity(mesh.material as MeshBasicMaterial, opacity)
+    this.skins.setOpacity(name, opacity)
+  }
+
+  /** A moon or craft: its cover decides a fade of its own material; `visible` stays the layer's. */
+  private fadeSmall(key: string, mesh: Mesh | Sprite, radius: number, parent?: string): void {
+    const candidate = this.occCandidate
+    candidate.position = mesh.position
+    candidate.radius = radius
+    const covered = this.occCover.test(mesh.visible ? this.occStop : null, key, candidate, parent)
+    this.occMeshes.set(mesh, this.occluders.step(key, covered, this.occNow, this.reducedMotion))
+  }
+
+  private readonly fadeMoon = (key: string, parent: PlanetName, mesh: Mesh): void => {
+    this.fadeSmall(key, mesh, mesh.scale.x, parent)
+  }
+
+  private readonly fadeCraft = (key: string, mesh: Sprite): void => {
+    // A sprite's scale is its width: half is the radius the cover test wants.
+    this.fadeSmall(key, mesh, mesh.scale.x / 2)
+  }
+
   /** The stop and the camera's line to it, while the camera is near the stop; else null. */
-  private stopInReach(): {
-    name: BodyName
-    position: Vector3
-    drawnRadius: number
-    dir: Vector3
-    distance: number
-  } | null {
+  private stopInReach(): Stop | null {
     const stop = this.stop
     const mesh = stop && this.focusBody === stop.name ? this.bodies.get(stop.name) : undefined
     if (!stop || !mesh) return null
-    const dir = this.scratch.copy(this.camera.position).sub(mesh.position)
+    const view = this.stopView
+    const dir = view.dir.copy(this.camera.position).sub(mesh.position)
     const distance = dir.length()
     if (!(distance > 0) || distance > stop.distance * OCCLUDER_REACH) return null
     // The Sun draws wider than its sphere: its corona is part of what must stay uncovered.
-    const drawnRadius =
+    view.position = mesh.position
+    view.drawnRadius =
       stop.name === 'Sun' ? sunDrawnReach(mesh.scale.x, distance).radius : mesh.scale.x
-    return {
-      name: stop.name,
-      position: mesh.position,
-      drawnRadius,
-      dir: dir.divideScalar(distance),
-      distance,
-    }
+    view.distance = distance
+    dir.divideScalar(distance)
+    return view
   }
 
   private drawScene(): void {
