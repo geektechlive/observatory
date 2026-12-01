@@ -5,17 +5,12 @@ import { useSwpcAlerts } from '@/hooks/useSwpcAlerts'
 import { formatRelativeTime, utcIso } from '@/lib/format'
 import { panelView } from '@/lib/panelView'
 import { statusVar } from '@/lib/severity'
+import { swpcAlertStatus } from '@/lib/swpcAlertTone'
 
 import styles from './swpc-alerts-panel.module.css'
 
-// NOAA product codes: warnings and X-class are hazards, watches and alerts a watch,
-// everything else telemetry.
-function codeColor(productId: string): string {
-  const p = productId.toUpperCase()
-  if (p.startsWith('WAR') || p.includes('X') || p.startsWith('ALTX')) return statusVar('hazard')
-  if (p.startsWith('WAT') || p.startsWith('ALT')) return statusVar('watch')
-  return 'var(--signal)'
-}
+// Warnings and severe alerts are hazards, watches and other alerts a watch, summaries and
+// continuations quiet ink; never the cyan of telemetry (`swpcAlertStatus`, #298).
 
 /** `all` lists every alert the feed carries (the preview's Expand); the console shows six. */
 export function SwpcAlertsPanel({ all = false }: { all?: boolean }) {
@@ -56,7 +51,10 @@ export function SwpcAlertsPanel({ all = false }: { all?: boolean }) {
         {(all ? data.alerts : data.alerts.slice(0, 6)).map((a, i) => (
           <li key={`${a.productId}-${i}`} className={styles.item ?? ''}>
             <div className={styles.top ?? ''}>
-              <span className={styles.code ?? ''} style={{ color: codeColor(a.productId) }}>
+              <span
+                className={styles.code ?? ''}
+                style={{ color: statusVar(swpcAlertStatus(a.productId, a.summary)) }}
+              >
                 {a.productId || 'SWPC'}
               </span>
               {a.issued && (
