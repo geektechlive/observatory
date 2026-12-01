@@ -706,6 +706,14 @@ running this frame).
   in from where the camera is (it drops the sunlit-side and three-quarter framings, which swung the
   camera round the target); it keeps `sunlitFocusDirection` only where the Sun's corona would sit on
   the planet. A cut (reduced motion, `instant`) keeps the old framings.
+  **A stop is seen from above (#348, ADR 0038 addendum 2026-11-30).** For a body the arrival table
+  frames by its size on screen (Earth, the Sun, Mars), the arrival point keeps the line in's compass
+  side but is raised to `STOP_ELEVATION_DEG` (40 degrees) above the orbit plane (`raiseToElevation`,
+  `three/arrival.ts`), the same for every stop, so the other orbits and labels do not cross the body.
+  It is still turn, then one straight leg (the leg ends higher than it began); flying out is the
+  mirror; a cut arrives at the same angle. The classic page has no arrival table, so it is unchanged.
+  The drift turns about the ecliptic's normal, so it keeps the angle. `tests/e2e/preview-stop-elevation.spec.ts`
+  reads the elevation from `data-orrery-camera`.
 - **Out: fly, then turn.** The mirror image, in time. It is chosen when the new range is larger than
   the old one (a preset, Back): fly straight out, eyes on where it was (2.8 s), then turn to the new
   view. `tests/unit/orrery-ship-flight.test.ts` pins that it retraces the flight in.

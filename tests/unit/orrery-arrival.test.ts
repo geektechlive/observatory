@@ -3,10 +3,53 @@
  * (#286), as pure arithmetic: no WebGL. The numbers are the renderer's own (FOV 30, height of the
  * stage), so Mars's distance is the one the flight is worked out from.
  */
+import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { arrivalFactor, arrivalPlan, bodyArrivalDistance } from '@/components/orrery/three/arrival'
+import {
+  arrivalFactor,
+  arrivalPlan,
+  bodyArrivalDistance,
+  elevationDeg,
+  raiseToElevation,
+  STOP_ELEVATION_DEG,
+} from '@/components/orrery/three/arrival'
 import { FOV } from '@/components/orrery/three/framing'
+
+describe('the arrival elevation (#348)', () => {
+  const degrees = (d: Vector3) => elevationDeg(d)
+
+  it('is a named angle between 30 and 50 degrees above the orbit plane', () => {
+    expect(STOP_ELEVATION_DEG).toBeGreaterThanOrEqual(30)
+    expect(STOP_ELEVATION_DEG).toBeLessThanOrEqual(50)
+  })
+
+  it('lifts a level line in to the target angle, keeping the side it came from', () => {
+    const level = new Vector3(3, 0, 4).normalize()
+
+    const raised = raiseToElevation(level, STOP_ELEVATION_DEG)
+
+    expect(degrees(raised)).toBeCloseTo(STOP_ELEVATION_DEG, 6)
+    expect(raised.length()).toBeCloseTo(1, 10)
+    // The compass bearing is unchanged: the same x to z ratio.
+    expect(raised.x / raised.z).toBeCloseTo(3 / 4, 10)
+  })
+
+  it('raises a line that was below the plane to the same angle above it', () => {
+    const below = new Vector3(0, -0.5, 1).normalize()
+
+    expect(degrees(raiseToElevation(below, STOP_ELEVATION_DEG))).toBeCloseTo(STOP_ELEVATION_DEG, 6)
+  })
+
+  it('looks down for a line that comes from straight overhead, with some side chosen', () => {
+    const overhead = new Vector3(0, 1, 0)
+
+    const raised = raiseToElevation(overhead, STOP_ELEVATION_DEG)
+
+    expect(degrees(raised)).toBeCloseTo(STOP_ELEVATION_DEG, 6)
+    expect(Number.isFinite(raised.x + raised.z)).toBe(true)
+  })
+})
 
 describe('arrivalPlan', () => {
   it('takes a frame first, whatever else is set', () => {

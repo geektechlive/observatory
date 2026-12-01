@@ -3,7 +3,8 @@
  * Venus, drawn big on the line in, sat over the Sun's face as a flat disc; the ship's slow
  * drift (shipDrift.ts) turns the camera round the target, so a body that is clear on arrival
  * crosses the line a few seconds later. The camera is never moved for it (ADR 0038: it keeps
- * the visitor's angle and turns "only when a body sits on that line in", and a drift that
+ * the visitor's compass side, raised to the stop's arrival elevation since the 2026-11-30
+ * addendum, and turns "only when a body sits on that line in", and a drift that
  * swung round a body would be a swing); the body that covers the stop fades out instead, and
  * comes back when it no longer does.
  *

@@ -81,7 +81,13 @@ import type { OrreryApproach } from '@/schemas/orreryNeo'
 import { L1_KEY } from '../catalog'
 import type { CraftFilter } from '../craftFilter'
 import { DEFAULT_PRESET } from '../defaultView'
-import { type Arrival, arrivalDistance, arrivalPlan } from './arrival'
+import {
+  type Arrival,
+  arrivalDistance,
+  arrivalPlan,
+  raiseToElevation,
+  STOP_ELEVATION_DEG,
+} from './arrival'
 import { bodyMinPx } from './bodyMinPx'
 import { BodySkins } from './bodySkins'
 import { cameraMoved } from './cameraSettle'
@@ -2363,13 +2369,18 @@ export class OrreryRenderer {
 
     // The ship flies straight in (#279): it arrives on the line in from where the camera is,
     // not on the sunlit side or three-quarter on, which swing it round the target (owner,
-    // 2026-11-20). A cut and the classic flight keep those framings.
+    // 2026-11-20). A cut and the classic flight keep those framings. A stop in the preview is
+    // the exception to "the visitor's angle": it is seen from STOP_ELEVATION_DEG above the orbit
+    // plane, keeping the compass side (#348, ADR 0038 addendum 2026-11-30), cut or flight.
     const ship = this.flightStyle === 'ship' && !instant
+    const lift = this.flightStyle === 'ship' && this.stop !== null
     let dir = this.camera.position
       .clone()
       .sub(ship ? target : this.controls.target)
       .normalize()
     if (dir.lengthSq() === 0) dir.set(0, 0.5, 1).normalize()
+    // Before the Sun's clearance is judged, so it is judged on the line the camera will take.
+    if (lift) dir = raiseToElevation(dir, STOP_ELEVATION_DEG)
     if (facing && !ship) {
       const v = threeQuarterView(facing)
       dir.set(v.x, v.y, v.z)
@@ -2388,6 +2399,8 @@ export class OrreryRenderer {
         dir = sunlitFocusDirection(target, this.bodyPosition('Sun'), dir, clear)
       }
     }
+    // The sunlit fallback and a cut's framing pick their own side: lift that one too.
+    if (lift) dir = raiseToElevation(dir, STOP_ELEVATION_DEG)
     this.flyTo(target.clone().add(dir.multiplyScalar(distance)), target, instant, true)
   }
 

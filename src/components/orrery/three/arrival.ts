@@ -1,4 +1,29 @@
+import { Vector3 } from 'three'
+
 import type { FocusPreset } from './framing'
+
+/**
+ * The angle above the orbit plane a stop is seen from on arrival (#348, ADR 0038 addendum
+ * 2026-11-30), the same for every stop. The approved stills show a body from well above its
+ * equator and well short of straight down: 40 is the middle of 35 to 45, where the orbits of the
+ * other planets run behind the body rather than across it.
+ */
+export const STOP_ELEVATION_DEG = 40
+
+/** `dir` (from a target to the camera) turned to `deg` above the plane, keeping its compass side. */
+export function raiseToElevation(dir: Vector3, deg: number): Vector3 {
+  const rad = (deg * Math.PI) / 180
+  const flat = Math.hypot(dir.x, dir.z)
+  // Straight above or below has no side: come from +z, the home view's own.
+  const [sx, sz] = flat > 1e-9 ? [dir.x / flat, dir.z / flat] : [0, 1]
+  return new Vector3(sx * Math.cos(rad), Math.sin(rad), sz * Math.cos(rad))
+}
+
+/** A direction's angle above the orbit plane (the scene's y is the ecliptic's normal), degrees. */
+export function elevationDeg(dir: Vector3): number {
+  const len = dir.length()
+  return len > 0 ? (Math.asin(dir.y / len) * 180) / Math.PI : 0
+}
 
 /**
  * How a pick arrives in the redesign preview (#283, #285, #286): a radius on screen in px, or a
