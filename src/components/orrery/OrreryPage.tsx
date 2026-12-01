@@ -808,13 +808,16 @@ export function OrreryPage({
     })
     watch()
     arrivals.observe(box, { childList: true, subtree: true })
-    box.addEventListener('animationend', redraw)
-    box.addEventListener('transitionend', redraw)
+    // A panel's own animation ending (the hub's rise) moves its box; nothing else inside the stage
+    // may ask (a label's or a chart's animation ending bubbles here too).
+    const risen = (e: Event) => {
+      if (e.target instanceof Element && e.target.matches(PANELS)) redraw()
+    }
+    box.addEventListener('animationend', risen)
     return () => {
       resized?.disconnect()
       arrivals.disconnect()
-      box.removeEventListener('animationend', redraw)
-      box.removeEventListener('transitionend', redraw)
+      box.removeEventListener('animationend', risen)
     }
   }, [renderer])
 
