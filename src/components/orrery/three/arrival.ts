@@ -19,6 +19,33 @@ export function raiseToElevation(dir: Vector3, deg: number): Vector3 {
   return new Vector3(sx * Math.cos(rad), Math.sin(rad), sz * Math.cos(rad))
 }
 
+const SIDE_STEP_DEG = 10
+
+/**
+ * The stop's line in: `dir` lifted to `deg`, and, when `isClear` says something (the Sun's
+ * corona) would sit over the stop on it, the nearest compass side that is clear, tried alternately
+ * either way in 10 degree steps, always at `deg`. The lift happens once and the judgement is on
+ * the lifted line, so nothing that is lifted afterwards can undo what was cleared. If no side is
+ * clear it is the plain lifted line.
+ */
+export function liftedClearDirection(
+  dir: Vector3,
+  deg: number,
+  isClear: (lifted: Vector3) => boolean,
+): Vector3 {
+  const lifted = raiseToElevation(dir, deg)
+  if (isClear(lifted)) return lifted
+  const axis = new Vector3(0, 1, 0)
+  const candidate = new Vector3()
+  for (let step = SIDE_STEP_DEG; step <= 180; step += SIDE_STEP_DEG) {
+    for (const sign of [1, -1]) {
+      candidate.copy(lifted).applyAxisAngle(axis, sign * ((step * Math.PI) / 180))
+      if (isClear(candidate)) return candidate.clone()
+    }
+  }
+  return lifted
+}
+
 /** A direction's angle above the orbit plane (the scene's y is the ecliptic's normal), degrees. */
 export function elevationDeg(dir: Vector3): number {
   const len = dir.length()

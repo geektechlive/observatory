@@ -11,10 +11,11 @@ import {
   arrivalPlan,
   bodyArrivalDistance,
   elevationDeg,
+  liftedClearDirection,
   raiseToElevation,
   STOP_ELEVATION_DEG,
 } from '@/components/orrery/three/arrival'
-import { FOV } from '@/components/orrery/three/framing'
+import { FOV, sunClearOfTarget } from '@/components/orrery/three/framing'
 
 describe('the arrival elevation (#348)', () => {
   const degrees = (d: Vector3) => elevationDeg(d)
@@ -39,6 +40,31 @@ describe('the arrival elevation (#348)', () => {
     const below = new Vector3(0, -0.5, 1).normalize()
 
     expect(degrees(raiseToElevation(below, STOP_ELEVATION_DEG))).toBeCloseTo(STOP_ELEVATION_DEG, 6)
+  })
+
+  it('keeps the Sun’s corona off the planet on the lifted line, at the same angle', () => {
+    // The Sun sits straight behind the planet on the lifted line in: lifting alone would put its
+    // corona over the planet, and a fallback that is lifted afterwards would not fix that.
+    const target = new Vector3(0, 0, 0)
+    const level = new Vector3(1, 0, 0)
+    const lifted = raiseToElevation(level, STOP_ELEVATION_DEG)
+    const sun = lifted.clone().multiplyScalar(-10)
+    const clear = { distance: 3, sunClearance: 1 }
+    const isClear = (d: Vector3) => sunClearOfTarget(target, sun, d, clear)
+    expect(isClear(lifted)).toBe(false)
+
+    const chosen = liftedClearDirection(level, STOP_ELEVATION_DEG, isClear)
+
+    expect(isClear(chosen)).toBe(true)
+    expect(degrees(chosen)).toBeCloseTo(STOP_ELEVATION_DEG, 6)
+  })
+
+  it('is the plain lifted line when nothing is in the way', () => {
+    const level = new Vector3(3, 0, 4).normalize()
+
+    const chosen = liftedClearDirection(level, STOP_ELEVATION_DEG, () => true)
+
+    expect(chosen.distanceTo(raiseToElevation(level, STOP_ELEVATION_DEG))).toBeLessThan(1e-12)
   })
 
   it('looks down for a line that comes from straight overhead, with some side chosen', () => {

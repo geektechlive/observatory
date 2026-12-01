@@ -85,7 +85,7 @@ import {
   type Arrival,
   arrivalDistance,
   arrivalPlan,
-  raiseToElevation,
+  liftedClearDirection,
   STOP_ELEVATION_DEG,
 } from './arrival'
 import { bodyMinPx } from './bodyMinPx'
@@ -2379,29 +2379,41 @@ export class OrreryRenderer {
       .sub(ship ? target : this.controls.target)
       .normalize()
     if (dir.lengthSq() === 0) dir.set(0, 0.5, 1).normalize()
-    // Before the Sun's clearance is judged, so it is judged on the line the camera will take.
-    if (lift) dir = raiseToElevation(dir, STOP_ELEVATION_DEG)
-    if (facing && !ship) {
+    const sunPosition = this.bodyPosition('Sun')
+    if (lift) {
+      // A stop: lifted once, and the Sun's corona judged on the lifted line (the Sun's own stop
+      // has none to keep off). The sunlit side is not sought here: that fallback picks a side at
+      // its own height, and a lift after it could put the corona back over the planet.
+      const clear = this.sunClearance(distance)
+      dir = liftedClearDirection(
+        dir,
+        STOP_ELEVATION_DEG,
+        (d) => name === 'Sun' || sunClearOfTarget(target, sunPosition, d, clear),
+      )
+    } else if (facing && !ship) {
       const v = threeQuarterView(facing)
       dir.set(v.x, v.y, v.z)
     } else if (isBody(name) && name !== 'Sun') {
       // A planet is approached from its sunlit side (#116); the Sun keeps the view.
       // The camera stays outside the Sun's drawn corona: near Mercury, the sunward view
       // otherwise sat inside the Sun and its live image filled the stage.
-      const sun = this.bodies.get('Sun')
-      const sunClearance =
-        (sun?.scale.x ?? this.radiusOf('Sun')) *
-        (SUVI_FRAME.crop / SUVI_FRAME.discRadius) *
-        SUN_CLEARANCE_MARGIN
-      const clear = { distance, sunClearance }
+      const clear = this.sunClearance(distance)
       // The ship keeps its line in unless the Sun's corona would sit on the planet there.
-      if (!ship || !sunClearOfTarget(target, this.bodyPosition('Sun'), dir, clear)) {
-        dir = sunlitFocusDirection(target, this.bodyPosition('Sun'), dir, clear)
+      if (!ship || !sunClearOfTarget(target, sunPosition, dir, clear)) {
+        dir = sunlitFocusDirection(target, sunPosition, dir, clear)
       }
     }
-    // The sunlit fallback and a cut's framing pick their own side: lift that one too.
-    if (lift) dir = raiseToElevation(dir, STOP_ELEVATION_DEG)
     this.flyTo(target.clone().add(dir.multiplyScalar(distance)), target, instant, true)
+  }
+
+  /** What a camera `distance` from a body must keep clear: the Sun's drawn corona (#116). */
+  private sunClearance(distance: number): { distance: number; sunClearance: number } {
+    const sun = this.bodies.get('Sun')
+    const sunClearance =
+      (sun?.scale.x ?? this.radiusOf('Sun')) *
+      (SUVI_FRAME.crop / SUVI_FRAME.discRadius) *
+      SUN_CLEARANCE_MARGIN
+    return { distance, sunClearance }
   }
 
   /**
