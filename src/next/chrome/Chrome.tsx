@@ -114,7 +114,7 @@ export function Chrome({
         <div className={styles.clock ?? ''} data-label-obstacle="">
           <p className={styles.live ?? ''} role="status" data-status={status} data-live-light="">
             <span className={styles.dot ?? ''} aria-hidden="true" />
-            <span>{STATUS_WORD[status]}</span>
+            <span className={styles.liveWord ?? ''}>{STATUS_WORD[status]}</span>
           </p>
           <p className={styles.time ?? ''} data-clock="" data-real-time={realTime ? '' : undefined}>
             <span className={styles.timeLabel ?? ''}>{clock.label}</span>

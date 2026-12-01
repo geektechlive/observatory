@@ -577,6 +577,25 @@
   }
 }
 
+/* Narrow phones (to 374 px) with a sheet raised: the one row has no room for the wordmark, the
+   LIVE word (Degraded is the longest), Following and About, so LIVE keeps only its light. The
+   status is still told by the dot's shape and rule, and by the word to a screen reader (#364). */
+@media (width <= 374px) {
+  .chrome[data-sheet] .liveWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .chrome[data-sheet] .live {
+    gap: 0;
+    padding: var(--space-2);
+  }
+}
+
 /* The narrowest phones (320 to 359 px): the first row would not fit the wordmark, the Following
    button and About, so Following shows its star and count, and still says its name to a screen
    reader. */
