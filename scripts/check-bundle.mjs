@@ -49,7 +49,11 @@ export const BUDGETS = {
   // #347 and #355 (a body in front of the stop fades: the cover test, the fade and the opacity
   // write; moon orbits fade behind the moon: the head vertex) took OrreryRenderer from 45,717 to
   // 46,359 (+642, gzip -9); 46.5 kB leaves room. The entry went from 156,539 to 156,535 (-4).
-  orreryGzip: 46_500,
+  // #349, #348, #343 and #360 (the landed mark; the stop's elevation; moons and craft fade, a
+  // CoverSet and a per-mesh material swap; allocation-free walks) took OrreryRenderer from 46,359
+  // to 47,002 (+643, gzip -9); 47.5 kB leaves room. The first load is unchanged by these (the
+  // entry gzip is below, the same shape as before).
+  orreryGzip: 47_500,
   satBrowserGzip: 6_000,
   textureBytes: 1_500_000,
   // #105 measured the orrery's planet maps and ring strip at 486 kB together (Earth reuses
