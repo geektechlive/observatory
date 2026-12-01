@@ -28,7 +28,7 @@ const activeStop = (page: Page): Promise<Stop> =>
     if (!el || el === document.body) return { name: 'body', isLabel: false, area: 0 }
     const r = el.getBoundingClientRect()
     return {
-      name: `${el.tagName.toLowerCase()} ${el.getAttribute('aria-label') ?? (el.textContent ?? '').trim().slice(0, 24)}`,
+      name: `${el.tagName.toLowerCase()} ${el.getAttribute('aria-label') ?? el.textContent.trim().slice(0, 24)}`,
       isLabel: el.closest('[data-orrery-labels]') !== null,
       area: (r.width * r.height) / (window.innerWidth * window.innerHeight),
     }

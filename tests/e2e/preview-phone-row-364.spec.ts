@@ -53,9 +53,7 @@ function measureRow(page: Page): Promise<Row> {
     word.textContent = 'Degraded'
     const mark = find('p[data-label-obstacle]')
     const button = (name: RegExp) => {
-      const el = Array.from(chrome.querySelectorAll('button')).find((b) =>
-        name.test(b.textContent ?? ''),
-      )
+      const el = Array.from(chrome.querySelectorAll('button')).find((b) => name.test(b.textContent))
       if (!el) throw new Error(`missing button ${String(name)}`)
       return el
     }
@@ -66,7 +64,7 @@ function measureRow(page: Page): Promise<Row> {
       live: rect(live),
       liveWord: rect(word),
       liveWordClipped: live.scrollWidth > live.clientWidth,
-      liveText: (live.textContent ?? '').trim(),
+      liveText: live.textContent.trim(),
       follow: rect(button(/Following/)),
       about: rect(button(/^About$/)),
       motion: motion ? rect(motion) : null,
