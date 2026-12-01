@@ -37,6 +37,7 @@ import { earthSkinToScene } from '@/lib/orrery/satView'
 import { SUN_CORONA_FADE, SUN_SPRITE_LIFT, SUVI_FRAME } from '@/lib/orrery/suvi'
 import { BODY_HEX, HUD_HEX } from '@/lib/palette'
 
+import { applyOpacity } from './occlusion'
 import {
   createNightUniforms,
   installNight,
@@ -248,6 +249,19 @@ export class BodySkins {
       if (show) shown.push(planet)
     }
     return shown
+  }
+
+  /**
+   * A planet's map and rings at `opacity`, 1 drawn to 0 gone (#347: a body that covers the stop
+   * fades). Only 1 is opaque: below it the map blends and stops writing depth, so what is
+   * behind it shows.
+   */
+  setOpacity(planet: PlanetName, opacity: number): void {
+    const skin = this.skins.get(planet)
+    if (!skin) return
+    applyOpacity(skin.mesh.material, opacity)
+    // The rings are see-through already and never write depth.
+    if (skin.rings) skin.rings.material.opacity = opacity
   }
 
   /** A planet's night uniforms (shared by reference with its material, so they stay live). */

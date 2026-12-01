@@ -113,6 +113,7 @@ import { type LookupData, LookupLayer, lookupMarkerRadius } from './lookupLayer'
 import { MoonLayer } from './moonLayer'
 import { bodyNearPlane, FILL_INTENSITY, NearPass } from './nearPass'
 import { Brighten, type LineStyle, NeonKit, type NeonPath, resolveLineStyle } from './neonLines'
+import { applyOpacity, OccluderFade, targetCovered } from './occlusion'
 import { cappedPixelRatio, watchPixelRatio } from './pixelRatio'
 import {
   clampRadius,
@@ -277,6 +278,10 @@ const TRUE_RADIUS_KM = BODY_RADIUS_KM
 /** A focused body: the camera sits this many of its radii away (at least FOCUS_MIN_DISTANCE). */
 const FOCUS_RADII = 30
 const FOCUS_MIN_DISTANCE = 1.2
+/** A body covering the stop fades while the camera is within this multiple of its arrival distance. */
+const OCCLUDER_REACH = 2
+/** A fading body is not drawn at all at or below this opacity. */
+const OCCLUDER_HIDDEN = 0.01
 /** The camera counts as at its closest zoom within this factor of the limit (#261). */
 const AT_LIMIT_SLACK = 1.02
 const DAYS_PER_YEAR = 365.25
@@ -382,6 +387,16 @@ export class OrreryRenderer {
   private readonly neon: NeonKit | null
   /** A chosen line is still brightening: keep drawing until it holds (#278). */
   private lineEasing = false
+  /**
+   * The stop the camera was sent to by an arrival in px (#347), and how far it stands from it: a
+   * body that covers it fades while the camera is near it (see `styleOccluders`).
+   */
+  private stop: { name: BodyName; distance: number } | null = null
+  private readonly occluders = new OccluderFade()
+  /** A covering body is still fading in or out: keep drawing until it holds (#347). */
+  private fadeEasing = false
+  /** The opacity each planet was last given, so a frame writes materials only on a change. */
+  private readonly occluderShown = new Map<BodyName, number>()
   private readonly orbitGroup = new Group()
   private readonly bodyGroup = new Group()
   /** Spacecraft from JPL Horizons (#93); placed through the same scale as the planets. */
@@ -1238,8 +1253,65 @@ export class OrreryRenderer {
     this.lineEasing = easing
   }
 
+  /**
+   * A body between the camera and the stop does not cover it (#347, ADR 0038): Venus, drawn big
+   * on the line in, sat over the Sun as a flat disc, and the drift turns the camera so another
+   * can cross later. The camera is never moved for it; the body that covers fades and returns
+   * when it clears (occlusion.ts). Only near the stop (within `OCCLUDER_REACH` of its arrival
+   * distance): a visitor who has zoomed out to see the system sees every body. The Sun is never
+   * faded: its live image is a sprite of its own.
+   */
+  private styleOccluders(now: number): void {
+    const stop = this.stopInReach()
+    for (const [name, mesh] of this.bodies) {
+      if (name === 'Sun') continue
+      const covered =
+        stop !== null &&
+        name !== stop.name &&
+        targetCovered(stop.position, stop.drawnRadius, stop.dir, stop.distance, {
+          position: mesh.position,
+          radius: mesh.scale.x,
+        })
+      const opacity = this.occluders.step(name, covered, now, this.reducedMotion)
+      if (opacity === (this.occluderShown.get(name) ?? 1)) continue
+      this.occluderShown.set(name, opacity)
+      // Gone is gone: nothing invisible is drawn, and the skin (its child) goes with it.
+      mesh.visible = opacity > OCCLUDER_HIDDEN
+      applyOpacity(mesh.material as MeshBasicMaterial, opacity)
+      this.skins.setOpacity(name, opacity)
+    }
+    this.fadeEasing = this.occluders.easing
+  }
+
+  /** The stop and the camera's line to it, while the camera is near the stop; else null. */
+  private stopInReach(): {
+    name: BodyName
+    position: Vector3
+    drawnRadius: number
+    dir: Vector3
+    distance: number
+  } | null {
+    const stop = this.stop
+    const mesh = stop && this.focusBody === stop.name ? this.bodies.get(stop.name) : undefined
+    if (!stop || !mesh) return null
+    const dir = this.scratch.copy(this.camera.position).sub(mesh.position)
+    const distance = dir.length()
+    if (!(distance > 0) || distance > stop.distance * OCCLUDER_REACH) return null
+    // The Sun draws wider than its sphere: its corona is part of what must stay uncovered.
+    const drawnRadius =
+      stop.name === 'Sun' ? sunDrawnReach(mesh.scale.x, distance).radius : mesh.scale.x
+    return {
+      name: stop.name,
+      position: mesh.position,
+      drawnRadius,
+      dir: dir.divideScalar(distance),
+      distance,
+    }
+  }
+
   private drawScene(): void {
     this.styleNeonLines(performance.now())
+    this.styleOccluders(performance.now())
     const fly = this.fly
     const flying = fly !== null && fly.phase !== 'waiting'
     // Proportional comes in to true size (#271): its near plane follows the nearest
@@ -2212,6 +2284,8 @@ export class OrreryRenderer {
           : isBody(name)
             ? Math.max(r * FOCUS_RADII, FOCUS_MIN_DISTANCE)
             : CRAFT_FOCUS_DISTANCE[this.mode]
+    // A stop arrived at by px keeps what stands in front of it from covering it (#347).
+    this.stop = isBody(name) && arrival.kind === 'px' ? { name, distance } : null
 
     // The ship flies straight in (#279): it arrives on the line in from where the camera is,
     // not on the sunlit side or three-quarter on, which swing it round the target (owner,
@@ -2869,6 +2943,7 @@ export class OrreryRenderer {
       damping ||
       flyMoving ||
       this.lineEasing ||
+      this.fadeEasing ||
       this.layerWants
     ) {
       if (
@@ -2876,7 +2951,8 @@ export class OrreryRenderer {
         this.dirty ||
         flying ||
         flyMoving ||
-        this.lineEasing
+        this.lineEasing ||
+        this.fadeEasing
       ) {
         this.updateBodies()
         const fly = this.fly
@@ -2934,6 +3010,7 @@ export class OrreryRenderer {
       this.dirty ||
       flyMoving ||
       this.lineEasing ||
+      this.fadeEasing ||
       this.drifting ||
       this.layerWants ||
       this.opening !== null
