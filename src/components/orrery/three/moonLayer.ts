@@ -103,6 +103,8 @@ interface Entry {
   /** The date the loop was built for, and how it was made. */
   orbitJd: number
   orbitKind: MoonOrbitKind | null
+  /** The loop's vertex the moon was on when it was built (#355). */
+  headIndex: number
 }
 
 const ORIGIN = { x: 0, y: 0, z: 0 }
@@ -183,7 +185,15 @@ export class MoonLayer {
       line.name = `${body.key}:orbit`
       line.visible = false
       this.orbits.add(line)
-      this.entries.set(body.key, { body, mesh, line, neon, orbitJd: Number.NaN, orbitKind: null })
+      this.entries.set(body.key, {
+        body,
+        mesh,
+        line,
+        neon,
+        orbitJd: Number.NaN,
+        orbitKind: null,
+        headIndex: 0,
+      })
     }
     for (const [key, entry] of this.entries) {
       if (keep.has(key)) continue
@@ -205,6 +215,7 @@ export class MoonLayer {
     entry.orbitJd = jd
     entry.orbitKind = orbit?.kind ?? null
     if (!orbit) return
+    entry.headIndex = orbit.headIndex
     if (entry.neon) {
       const flat: number[] = []
       for (const rel of orbit.points) {
@@ -260,6 +271,10 @@ export class MoonLayer {
       const step = body.periodDays / MOON_ORBIT_POINTS
       if (!(Math.abs(jd - entry.orbitJd) < step)) this.buildOrbit(entry, jd)
       line.visible = entry.orbitKind !== null
+      // The A1 line is brightest at the moon: its vertex when built, carried on by the time
+      // since (under one grid step, so the moon is never far from it).
+      const head = (entry.headIndex + (jd - entry.orbitJd) / step) / MOON_ORBIT_POINTS
+      entry.neon?.setPhase(((head % 1) + 1) % 1)
       line.position.copy(parent.position)
       line.scale.setScalar(r)
     }

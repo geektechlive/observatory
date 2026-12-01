@@ -124,6 +124,26 @@ describe('moonOrbit', () => {
     }
   })
 
+  it('says which vertex the moon is on, so the A1 line can be brightest there (#355)', () => {
+    for (const [moon, jd] of [
+      [ellipseMoon(1.77, 422_000, 0.05, 0, 30), 12.3],
+      [ellipseMoon(1.77, 422_000, 0.05, 0, 30), 0.1],
+      [ellipseMoon(1.77, 422_000, 0.05, 0, 30), 29.95],
+      [ellipseMoon(79.33, 3_560_840, 0.03, 0, 30), 15],
+    ] as const) {
+      const orbit = moonOrbit(moon, jd)
+      const loop = orbit?.points ?? []
+      const head = loop[orbit?.headIndex ?? -1]
+      const now = at(moon, jd)
+      const a = moon.semiMajorAxisKm / AU_KM
+
+      expect(head).toBeDefined()
+      expect(
+        Math.hypot((head?.x ?? 0) - now.x, (head?.y ?? 0) - now.y, (head?.z ?? 0) - now.z),
+      ).toBeLessThan(a * 1e-6)
+    }
+  })
+
   it('has no orbit outside the data: never extrapolated', () => {
     const io = ellipseMoon(1.77, 422_000, 0.05, 0, 30)
     expect(moonOrbit(io, 40)).toBeNull()

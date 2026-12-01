@@ -46,7 +46,10 @@ export const BUDGETS = {
   // #296 (the night side on Earth's skin: the Lambert shader splice, the Sun direction in the skin's
   // space and the night map's load and release) took OrreryRenderer from 44,550 to 45,452 (+902,
   // gzip -9); 46 kB leaves room. The entry rose 6 bytes (index.js 51,841 to 51,847).
-  orreryGzip: 46_000,
+  // #347 and #355 (a body in front of the stop fades: the cover test, the fade and the opacity
+  // write; moon orbits fade behind the moon: the head vertex) took OrreryRenderer from 45,717 to
+  // 46,359 (+642, gzip -9); 46.5 kB leaves room. The entry went from 156,539 to 156,535 (-4).
+  orreryGzip: 46_500,
   satBrowserGzip: 6_000,
   textureBytes: 1_500_000,
   // #105 measured the orrery's planet maps and ring strip at 486 kB together (Earth reuses

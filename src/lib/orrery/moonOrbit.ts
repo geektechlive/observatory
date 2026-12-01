@@ -16,6 +16,11 @@ export interface MoonOrbit {
   kind: MoonOrbitKind
   /** A closed loop (the last point joins the first), planet-centred, au. */
   points: Vec3[]
+  /**
+   * The vertex the moon is on at the date, in the order the moon travels: the A1 line is
+   * brightest there and fades behind it (#355). An osculating loop starts at the moon.
+   */
+  headIndex: number
 }
 
 /** Points per loop. */
@@ -93,10 +98,14 @@ export function moonOrbit(body: MoonBody, jd: number): MoonOrbit | null {
       const s = moonRelative(body, from + i * step)
       if (s) points.push(s.position)
     }
-    if (points.length === MOON_ORBIT_POINTS) return { kind: 'sampled', points }
+    if (points.length === MOON_ORBIT_POINTS) {
+      // On a grid through the date: the moon is exactly on this vertex.
+      return { kind: 'sampled', points, headIndex: Math.round((jd - from) / step) }
+    }
   }
   const aAu = body.semiMajorAxisKm / AU_KM
   const mu = (4 * Math.PI * Math.PI * aAu ** 3) / (period * period)
   const points = osculatingLoop(now.position, now.velocity, mu)
-  return points ? { kind: 'osculating', points } : null
+  // The osculating loop starts at the moon's own true anomaly (osculatingLoop).
+  return points ? { kind: 'osculating', points, headIndex: 0 } : null
 }

@@ -3,7 +3,16 @@
  * builds fat lines (Line2) inside each layer, with the width, blending, brighten timing
  * and own-orbit clearance the spec asks for. Classic layers still build their 1 px lines.
  */
-import { Color, CustomBlending, Line, LineLoop, MaxEquation, OneFactor, Vector3 } from 'three'
+import {
+  Color,
+  CustomBlending,
+  type InterleavedBufferAttribute,
+  Line,
+  LineLoop,
+  MaxEquation,
+  OneFactor,
+  Vector3,
+} from 'three'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -192,6 +201,49 @@ describe('layers build the style they are given', () => {
     expect(obj?.visible).toBe(true)
     expect(a1.drawnOrbits()).toBe(1)
     expect(obj?.position.x).toBe(10)
+  })
+
+  it('moon loops: one Line2 per moon, brightest at the moon and fading behind it (#355)', () => {
+    const layer = new MoonLayer(new NeonKit())
+    layer.setMoons([moon('Io', 'Jupiter', 400_000), moon('Europa', 'Jupiter', 600_000)])
+
+    layer.place(1.3, () => PARENT, 'Jupiter')
+
+    // One orbit line object per moon, never two (a doubled stroke would be two objects).
+    expect(layer.orbits.children.filter((o) => o instanceof Line2)).toHaveLength(2)
+    expect(layer.drawnOrbits()).toBe(2)
+    const io = layer.orbitObject('naif:Io') as Line2
+    const material = io.material as unknown as { uniforms: Record<string, { value: number }> }
+    // The fade along the path is on (planet orbits use 1: brightest at the body, dimming behind).
+    expect(material.uniforms['neonFade']?.value).toBe(1)
+    // The brightest place is the moon's own: the vertex at that place is where the moon is.
+    const phase = material.uniforms['neonPhase']?.value ?? Number.NaN
+    const start = io.geometry.getAttribute('instanceStart') as InterleavedBufferAttribute
+    const array = start.data.array as Float32Array
+    const vertices = io.geometry.instanceCount
+    const i = Math.round(phase * vertices)
+    const head = new Vector3(array[i * 6], array[i * 6 + 1], array[i * 6 + 2])
+      .multiplyScalar(io.scale.x)
+      .add(io.position)
+    const moonAt = layer.position('naif:Io')
+    expect(moonAt).not.toBeNull()
+    expect(head.distanceTo(moonAt as Vector3)).toBeLessThan(io.scale.x * 1e-4)
+  })
+
+  it('moon loops keep the brightest place on the moon as the date moves between rebuilds (#355)', () => {
+    const layer = new MoonLayer(new NeonKit())
+    layer.setMoons([moon('Io', 'Jupiter', 400_000)])
+    layer.place(1.3, () => PARENT, 'Jupiter')
+    const io = layer.orbitObject('naif:Io') as Line2
+    const material = io.material as unknown as { uniforms: Record<string, { value: number }> }
+    const before = material.uniforms['neonPhase']?.value ?? Number.NaN
+
+    // A fraction of a grid step later: no rebuild, but the moon has moved along its loop.
+    layer.place(1.3 + 2 / 128 / 2, () => PARENT, 'Jupiter')
+
+    const after = material.uniforms['neonPhase']?.value ?? Number.NaN
+    expect(after).toBeGreaterThan(before)
+    expect(after - before).toBeLessThan(1 / 128)
   })
 
   it('sun-earth and asteroid-path lines: classic Line, A1 Line2', () => {

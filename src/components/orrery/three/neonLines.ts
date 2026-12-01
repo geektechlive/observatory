@@ -92,7 +92,9 @@ const KINDS: Record<NeonKind, { base: number; width: number; whiten: number; fad
   planet: { base: 2.6, width: 1, whiten: 0.5, fade: 1 },
   trail: { base: 1.6, width: 1, whiten: 0.15, fade: 2 },
   future: { base: 1.6, width: NEON.fineShare, whiten: 0.15, fade: 0 },
-  moon: { base: 1.6, width: NEON.fineShare, whiten: 0.5, fade: 0 },
+  // A closed loop seen at a tilt shows its near and far halves as two equal strokes; fading
+  // behind the moon (as a planet's orbit does) makes it one line with a bright head (#355).
+  moon: { base: 1.6, width: NEON.fineShare, whiten: 0.5, fade: 1 },
   near: { base: 1.2, width: NEON.fineShare, whiten: 0.5, fade: 0 },
 }
 
