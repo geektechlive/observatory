@@ -158,6 +158,8 @@ export const AGE_LIMIT_MS = {
 export const AHEAD_LIMIT_MS = 7 * DAY
 /** A pass that has just happened is still worth the line. */
 const APPROACH_GRACE_MS = 12 * HOUR
+/** Below the furthest upcoming pass (70 - 7 d * 4 = 42) and the quieter news kinds that are still ahead. */
+const PASSED_APPROACH_RANK = 25
 /** Kp 4 is "active" (the console voice's own cut for the aurora). */
 const AURORA_KP = 4
 /** A fresh hazard pulses for this long. */
@@ -241,13 +243,16 @@ function approachItems(list: readonly ApproachIn[], nowMs: number): Base[] {
     .map(({ a, at }): Base => {
       const flies = a.fine !== null
       const days = Math.max(0, (at - nowMs) / DAY)
-      const soon = Math.abs(at - nowMs) <= 1.5 * DAY
+      const passed = at < nowMs
+      // Only an upcoming pass is news (#306): one that has gone by keeps its row, worded "passed",
+      // below every upcoming item and without the ring.
+      const soon = !passed && at - nowMs <= 1.5 * DAY
       return {
         id: `approach-${a.id}`,
         kind: 'approach',
         tag: 'APPROACH',
         lead: { value: lunarDistance(a.closeApproach.distAu), unit: 'LD' },
-        title: `Asteroid ${approachLabel(a.name)} ${at < nowMs ? 'passed' : 'passes'}`,
+        title: `Asteroid ${approachLabel(a.name)} ${passed ? 'passed' : 'passes'}`,
         detail: `${approachUtc(a.closeApproach.date)}, ${ago(nowMs, at)}`,
         timeMs: at,
         // Without Horizons' samples the orrery has no place to fly to: the approaches list.
@@ -255,7 +260,7 @@ function approachItems(list: readonly ApproachIn[], nowMs: number): Base[] {
         tab: flies ? null : 'approaches',
         hazard: false,
         pulse: flies && soon,
-        rank: Math.round(70 - days * 4),
+        rank: passed ? PASSED_APPROACH_RANK : Math.round(70 - days * 4),
       }
     })
 }

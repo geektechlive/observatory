@@ -125,6 +125,26 @@ describe('what each source contributes', () => {
     expect(future?.title).toBe('Asteroid F passes')
   })
 
+  it('approaches: a pass that has happened does not pulse, and ranks below every upcoming one (#306)', () => {
+    const passed = approach('P', 0.0001, -2 / 24)
+    const items = feed({
+      approaches: [passed, approach('Far', 0.02, 6.5)],
+      quakes: [quake('q', 4.1, 2)],
+    })
+    const rows = items.filter((i) => i.kind === 'approach')
+    // Still listed while inside the feed's window, worded "passed"...
+    expect(rows.map((r) => r.id)).toContain('approach-sb:P')
+    expect(rows.find((r) => r.id === 'approach-sb:P')?.title).toBe('Asteroid P passed')
+    // ...but last: below the furthest upcoming pass and below an upcoming-news item (the quake).
+    expect(ids(items).indexOf('approach-sb:P')).toBeGreaterThan(
+      ids(items).indexOf('approach-sb:Far'),
+    )
+    expect(ids(items).indexOf('approach-sb:P')).toBeGreaterThan(ids(items).indexOf('quake-q'))
+    // Not news any more: no ring on the orrery, and no key in the pulse set.
+    expect(rows.find((r) => r.id === 'approach-sb:P')?.pulse).toBe(false)
+    expect(pulseKeys(items)).not.toContain('sb:P')
+  })
+
   it('approaches: one the orrery has no position for goes to the approaches list, not to a missing object', () => {
     const [item] = feed({ approaches: [approach('Z', 0.01, 2, null)] })
     expect(item).toMatchObject({ key: 'L1', tab: 'approaches', pulse: false })
