@@ -287,3 +287,12 @@ This supersedes the 2026-11-28 addendum above where it says the shell version is
 - **Under reduced motion the control is not drawn** (there is no motion to pause, and the spec says nothing loops then). It is also not drawn until the renderer exists.
 - **A paused pulse is hidden, not frozen.** Its rings go the way they go under reduced motion; the news is still in the Today list.
 - **Not changed:** the LIVE clock's text updates every second. That is auto-updating information, a separate 2.2.2 question, left for the review (#291).
+
+## Addendum 2026-12-01: Expand refits the stop to the stage that is left (#301)
+
+This closes the "#301 is not fixed here" bullet in the Today hub addendum above (its original text stays).
+
+- **Decision: the renderer refits a stop when the view inset changes.** `stopFitPx` caps a px arrival at 90 percent of half the free width or height; `refitStop` moves the camera along its own line (a cut under reduced motion, else the 0.9 s blend). Collapse brings the arrival size back, because the cap is recomputed from the stored arrival radius, not from the last one.
+- **Why a distance change and not a pan.** The inset already shifts the projection window to centre the body in the free stage; the body was cut because it is wider than that stage. Only a smaller disc fixes it.
+- **A refit is not a landing.** It does not call `beginLanding`, so `data-orrery-landed`, the panel and #336 fly-home are as they were. It is ship-style only, skipped during a flight or fly-in and after the visitor moved the camera.
+- **A phone has no stage to fit.** Expand takes the whole screen there, so with under 120 px of stage left the arrival size stands and nothing moves; what a phone keeps is the body whole above the lifted sheet.

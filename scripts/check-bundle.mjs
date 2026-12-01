@@ -53,7 +53,11 @@ export const BUDGETS = {
   // CoverSet and a per-mesh material swap; allocation-free walks) took OrreryRenderer from 46,359
   // to 47,002 (+643, gzip -9); 47.5 kB leaves room. The first load is unchanged by these (the
   // entry gzip is below, the same shape as before).
-  orreryGzip: 47_500,
+  // #294 and #301 (the visitor's motion pause: a DriftState flag and the scene layer's gate; the
+  // stop's fit to the free stage after Expand: stopFitPx and refitStop) took OrreryRenderer from
+  // 47.2 kB to 47,532 bytes (gzip -9, as printed by this check before and after); 48 kB leaves
+  // room. The entry gzip is 156.6 kB before and after (+0.0 as printed).
+  orreryGzip: 48_000,
   satBrowserGzip: 6_000,
   textureBytes: 1_500_000,
   // #105 measured the orrery's planet maps and ring strip at 486 kB together (Earth reuses

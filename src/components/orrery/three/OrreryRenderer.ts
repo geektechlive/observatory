@@ -87,6 +87,7 @@ import {
   arrivalPlan,
   liftedClearDirection,
   STOP_ELEVATION_DEG,
+  stopFitPx,
 } from './arrival'
 import { bodyMinPx } from './bodyMinPx'
 import { BodySkins } from './bodySkins'
@@ -288,6 +289,8 @@ const FOCUS_MIN_DISTANCE = 1.2
 const KEEP_LANDING = Symbol('keep-landing')
 /** A body covering the stop fades while the camera is within this multiple of its arrival distance. */
 const OCCLUDER_REACH = 2
+/** A stop refits to a panel change only when its distance should move by more than this share. */
+const STOP_REFIT_TOLERANCE = 0.01
 /** A fading body is not drawn at all at or below this opacity. */
 const OCCLUDER_HIDDEN = 0.01
 /** The camera counts as at its closest zoom within this factor of the limit (#261). */
@@ -401,7 +404,14 @@ export class OrreryRenderer {
    * The stop the camera was sent to by an arrival in px (#347), and how far it stands from it: a
    * body that covers it fades while the camera is near it (see `styleOccluders`).
    */
-  private stop: { name: BodyName; distance: number } | null = null
+  private stop: {
+    name: BodyName
+    distance: number
+    /** The arrival's radius on screen, px, before it is fitted to the free stage (#301). */
+    px: number
+    /** The camera is still where the arrival put it: a refit may move it. A drag or zoom ends it. */
+    fits: boolean
+  } | null = null
   private readonly occluders = new OccluderFade()
   /** A covering body is still fading in or out: keep drawing until it holds (#347). */
   private fadeEasing = false
@@ -2061,6 +2071,7 @@ export class OrreryRenderer {
     this.applyInset()
     // The picture moved by the sheet: a preset is fitted for where it now sits.
     if (changed) this.refitPreset()
+    if (changed) this.refitStop()
     // The inspector opens after a looked-up object, a close approach, L1 or an L1/L2 craft
     // is focused: refit it to the room left (#133), keeping its side unless that fails. Not while it is hidden (past its samples): bodyPosition would
     // answer the Sun's origin and the camera would swing there; it holds instead, as
@@ -2385,14 +2396,17 @@ export class OrreryRenderer {
     const arrival = arrivalPlan(this.arrivals.get(name))
     const distance =
       isBody(name) && arrival.kind === 'px'
-        ? arrivalDistance(this.arrivalRadius(name), arrival.px, this.height, FOV)
+        ? this.stopDistance(name, arrival.px)
         : name === 'Earth'
           ? this.earthView().position.distanceTo(target)
           : isBody(name)
             ? Math.max(r * FOCUS_RADII, FOCUS_MIN_DISTANCE)
             : CRAFT_FOCUS_DISTANCE[this.mode]
     // A stop arrived at by px keeps what stands in front of it from covering it (#347).
-    this.stop = isBody(name) && arrival.kind === 'px' ? { name, distance } : null
+    this.stop =
+      isBody(name) && arrival.kind === 'px'
+        ? { name, distance, px: arrival.px, fits: this.flightStyle === 'ship' }
+        : null
 
     // The ship flies straight in (#279): it arrives on the line in from where the camera is,
     // not on the sunlit side or three-quarter on, which swing it round the target (owner,
@@ -2434,6 +2448,49 @@ export class OrreryRenderer {
       }
     }
     this.flyTo(target.clone().add(dir.multiplyScalar(distance)), target, instant, true)
+  }
+
+  /**
+   * The camera distance at which a stop looks `px` big, fitted to the stage the panels leave in
+   * the ship style (#301, `stopFitPx`): the preview's Expand widens the panel over most of the
+   * stage. The classic page never arrives by px, so it is unchanged.
+   */
+  private stopDistance(name: BodyName, px: number): number {
+    const fitted =
+      this.flightStyle === 'ship'
+        ? stopFitPx(
+            px,
+            { width: this.width, height: this.height },
+            this.inset,
+            this.reserveBottomPx,
+          )
+        : px
+    return arrivalDistance(this.arrivalRadius(name), fitted, this.height, FOV)
+  }
+
+  /**
+   * The panel's width changed (Expand or Collapse) under a stop the camera has landed at: bring the
+   * camera in or out along its own line so the body is whole in the stage that is left (#301). A
+   * cut under reduced motion, otherwise one eased blend (the refit path every inspector opening
+   * uses). It never starts a landing: the mark and the panel stay as they are (#349). Not while a
+   * flight or the fly-in runs (the arrival used the inset in force), nor after the visitor has
+   * moved the camera themselves.
+   */
+  private refitStop(): void {
+    const stop = this.stop
+    if (!stop?.fits || this.focusBody !== stop.name || !this.following) return
+    if (this.flight || this.fly) return
+    const target = this.controls.target
+    const offset = this.camera.position.clone().sub(target)
+    const now = offset.length()
+    const want = this.stopDistance(stop.name, stop.px)
+    if (!(now > 0) || Math.abs(want - now) / now < STOP_REFIT_TOLERANCE) return
+    stop.distance = want
+    this.flyTo(
+      target.clone().add(offset.multiplyScalar(want / now)),
+      target.clone(),
+      this.reducedMotion,
+    )
   }
 
   /** What a camera `distance` from a body must keep clear: the Sun's drawn corona (#116). */
@@ -2634,6 +2691,8 @@ export class OrreryRenderer {
     this.drift.hold(performance.now())
     this.presetPristine = false
     this.focusFramed = false
+    // Their own view: Expand no longer refits it (#301).
+    if (this.stop) this.stop.fits = false
     this.pan.begin(this.controls.target)
   }
 

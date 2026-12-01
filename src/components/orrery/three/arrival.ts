@@ -85,6 +85,32 @@ export function arrivalPlan(arrival: Arrival | undefined): ArrivalPlan {
   return { kind: 'none' }
 }
 
+/** A stop's disc may fill this share of the stage the panels leave (the rest is its margin). */
+export const STOP_FIT_SHARE = 0.9
+/** Below this much free stage across or down there is nothing to fit to (a phone's Expand). */
+export const STOP_MIN_STAGE_PX = 120
+
+/**
+ * The radius, px, a stop may arrive at in the stage the panels leave (#301): the arrival size,
+ * unless the disc would not fit the free width or height, then the one that does with a margin.
+ * Expand widens the panel to most of the stage (about 390 px left at 1440, against a 200 px
+ * radius). It never grows a body. With no stage left (a phone's Expand takes the whole screen)
+ * there is nothing to fit to, so the arrival size stands and the camera is left as it was.
+ * `inset` is the view inset (the panel's right and bottom, the guide bar's or corner's top);
+ * `reserveBottomPx` is the time bar's strip.
+ */
+export function stopFitPx(
+  px: number,
+  stage: { readonly width: number; readonly height: number },
+  inset: { readonly right: number; readonly bottom: number; readonly top: number },
+  reserveBottomPx: number,
+): number {
+  const freeWidth = stage.width - inset.right
+  const freeHeight = stage.height - Math.max(inset.bottom, reserveBottomPx) - inset.top
+  if (freeWidth < STOP_MIN_STAGE_PX || freeHeight < STOP_MIN_STAGE_PX) return px
+  return Math.min(px, STOP_FIT_SHARE * 0.5 * Math.min(freeWidth, freeHeight))
+}
+
 /**
  * A sphere of radius r looks `px` big (radius) from r times this far off: k is the distance, in
  * radii, at which the view's half height holds `px`, and the camera sits sqrt(1 + k squared) out.
