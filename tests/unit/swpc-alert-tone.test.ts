@@ -42,12 +42,19 @@ describe('swpcAlertStatus, the rest of the scheme', () => {
     expect(swpcAlertStatus('K05A', 'CANCEL WARNING: Geomagnetic K-index of 5')).toBeNull()
   })
 
-  it('falls back on the id suffix when the headline is not a recognised one', () => {
-    const noHeadline = 'Space Weather Message Code: WARK05'
-    expect(swpcAlertStatus('K05W', noHeadline)).toBe('hazard')
-    expect(swpcAlertStatus('A20F', noHeadline)).toBe('watch')
-    expect(swpcAlertStatus('K05A', noHeadline)).toBe('watch')
-    expect(swpcAlertStatus('', noHeadline)).toBeNull()
-    expect(swpcAlertStatus('ZZZZ', noHeadline)).toBeNull()
+  it('stays neutral on a "Message Code" line: it names no kind, so the id must not guess one', () => {
+    // The server falls back to this first line when it finds no headline word (a cancellation
+    // used to, #367); the id's last letter would call a cancelled warning a hazard.
+    for (const id of ['K05W', 'A20F', 'K05A', '']) {
+      expect(swpcAlertStatus(id, 'Space Weather Message Code: WARK05')).toBeNull()
+    }
+  })
+
+  it('falls back on the id suffix when the summary says nothing about its kind', () => {
+    expect(swpcAlertStatus('K05W', 'Space weather alert')).toBe('hazard')
+    expect(swpcAlertStatus('A20F', '')).toBe('watch')
+    expect(swpcAlertStatus('K05A', 'Space weather alert')).toBe('watch')
+    expect(swpcAlertStatus('', 'Space weather alert')).toBeNull()
+    expect(swpcAlertStatus('ZZZZ', 'Space weather alert')).toBeNull()
   })
 })

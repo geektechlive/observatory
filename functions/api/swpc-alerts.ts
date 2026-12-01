@@ -19,13 +19,17 @@ const RawSchema = z.array(
 // Pull the human-readable headline line out of the teletype message.
 function summarize(message: string): string {
   const lines = message.split('\n').map((l) => l.trim())
-  const headline = lines.find((l) => /^(ALERT|WATCH|WARNING|SUMMARY|EXTENDED|CONTINUED)/i.test(l))
+  // CANCEL also catches "CANCELLATION". A message with none of these falls back to its first line,
+  // "Space Weather Message Code: ...", which says nothing about its kind (#367).
+  const headline = lines.find((l) =>
+    /^(ALERT|WATCH|WARNING|SUMMARY|EXTENDED|CONTINUED|CANCEL)/i.test(l),
+  )
   if (headline) return headline.replace(/\s+/g, ' ').slice(0, 120)
   return lines.find((l) => l.length > 0)?.slice(0, 120) ?? 'Space weather alert'
 }
 
 export const onRequest: PagesFunction = (ctx) =>
-  cachedJson(ctx, 'noaa:swpc-alerts:v1', CACHE_TTL_SECONDS, async () => {
+  cachedJson(ctx, 'noaa:swpc-alerts:v2', CACHE_TTL_SECONDS, async () => {
     const upstream = await fetchUpstream(SOURCE)
     if (!upstream.ok) return upstreamError(upstream.status, 'SWPC alerts upstream error')
 
