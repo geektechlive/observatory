@@ -284,6 +284,8 @@ const TRUE_RADIUS_KM = BODY_RADIUS_KM
 /** A focused body: the camera sits this many of its radii away (at least FOCUS_MIN_DISTANCE). */
 const FOCUS_RADII = 30
 const FOCUS_MIN_DISTANCE = 1.2
+/** `applyPreset`'s "this is a refit, leave the landed mark as it is" (#349). */
+const KEEP_LANDING = Symbol('keep-landing')
 /** A body covering the stop fades while the camera is within this multiple of its arrival distance. */
 const OCCLUDER_REACH = 2
 /** A fading body is not drawn at all at or below this opacity. */
@@ -519,7 +521,10 @@ export class OrreryRenderer {
 
   /** The camera is where the pick sends it (a flight ended or was cut, a drag took over). */
   private land(): void {
-    if (this.landing !== null) this.canvas.dataset['orreryLanded'] = this.landing
+    // Written only on a change: an observer of the mark sees no write for the same value.
+    if (this.landing !== null && this.canvas.dataset['orreryLanded'] !== this.landing) {
+      this.canvas.dataset['orreryLanded'] = this.landing
+    }
   }
 
   /** A camera fly in progress: from/to positions and targets, wall-clock start. */
@@ -2018,7 +2023,7 @@ export class OrreryRenderer {
     this.camera.aspect = width / height
     this.applyInset()
     // A preset is framed for an aspect; refit it while the user hasn't moved the camera.
-    if (this.preset && this.presetPristine) this.applyPreset(this.preset, true)
+    if (this.preset && this.presetPristine) this.applyPreset(this.preset, true, KEEP_LANDING)
     this.markDirty()
   }
 
@@ -2085,7 +2090,7 @@ export class OrreryRenderer {
     this.craft.rebuildTrajectory()
     this.updateBodies(true)
     // The Earth presets also set focusBody (Earth), so the preset wins; focusOn clears it (#187).
-    if (this.preset) this.applyPreset(this.preset, true)
+    if (this.preset) this.applyPreset(this.preset, true, KEEP_LANDING)
     else if (this.focusBody) this.focusOn(this.focusBody, true)
     else this.applyPreset(DEFAULT_PRESET, true)
   }
@@ -2108,10 +2113,12 @@ export class OrreryRenderer {
   applyPreset(
     preset: FocusPreset,
     instant = this.reducedMotion,
-    landing: SceneKey | null = null,
+    landing: SceneKey | null | typeof KEEP_LANDING = null,
   ): void {
     // A preset that is not a pick (home, a lesson) is not a landing: the mark goes (#349).
-    this.beginLanding(landing)
+    // A refit (a resize, a scale change) is not a new pick: it leaves the mark alone, so
+    // observers of it see no remove and add.
+    if (landing !== KEEP_LANDING) this.beginLanding(landing)
     // Back at the visitor's own view first, so the preset's flight starts there: from the
     // fly-in's spot a few metres off the craft it swung up to 160 degrees (owner, 2026-11-20).
     this.endFly(true)
@@ -2283,7 +2290,7 @@ export class OrreryRenderer {
     this.refitting = true
     try {
       // A refit is not a new pick: it keeps the landing it is part of (#349).
-      this.applyPreset(this.preset, true, this.landing)
+      this.applyPreset(this.preset, true, KEEP_LANDING)
     } finally {
       this.refitting = false
     }
