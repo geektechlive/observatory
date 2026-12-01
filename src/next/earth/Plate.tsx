@@ -14,8 +14,22 @@ import styles from './earth.module.css'
  * does not. It is opt-in so a stop outside the stops that were checked keeps what it drew;
  * `tests/unit/stop-panel-colours.test.tsx` pins every plate of the stops that were.
  */
-export function Plate({ children, calm = false }: { children: ReactNode; calm?: boolean }) {
+export function Plate({
+  children,
+  calm = false,
+  label,
+}: {
+  children: ReactNode
+  calm?: boolean
+  /** Names the plate to a screen reader (a group); nothing changes on the page. */
+  label?: string
+}) {
   return (
-    <div className={`${styles.plate ?? ''} ${calm ? (styles.calm ?? '') : ''}`}>{children}</div>
+    <div
+      className={`${styles.plate ?? ''} ${calm ? (styles.calm ?? '') : ''}`}
+      {...(label === undefined ? {} : { role: 'group', 'aria-label': label })}
+    >
+      {children}
+    </div>
   )
 }

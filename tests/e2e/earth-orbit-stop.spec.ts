@@ -151,7 +151,10 @@ async function expectCardUnderPlate(page: Page) {
   const card = body(page).locator('[data-minor-card]')
   const lead = card.locator('[data-lead]')
   await expect(lead).toContainText('Orbit data', { timeout: 60_000 })
-  await expect(body(page)).toContainText('Height')
+  // The plate shows the live height and speed, and says what the first number is to a screen reader.
+  const plate = body(page).getByRole('group', { name: 'ISS height and speed' })
+  await expect(plate).toBeVisible()
+  await expect(plate).toContainText(/\d[\d,.]*\s*km\b.*\d[\d,.]*\s*km\/s/)
   await expect(lead).not.toContainText('Height')
   const edges = await body(page).evaluate((el) => {
     const tab = el.firstElementChild?.getBoundingClientRect()

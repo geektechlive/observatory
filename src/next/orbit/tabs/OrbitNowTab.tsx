@@ -15,7 +15,7 @@ function IssNow() {
   const { position, intervalMs } = useIss(true)
   return (
     <ErrorBoundary label="ISS">
-      <Plate>
+      <Plate label="ISS height and speed">
         <IssPlate
           lat={position?.lat}
           lon={position?.lon}
