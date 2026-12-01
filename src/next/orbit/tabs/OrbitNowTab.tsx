@@ -3,6 +3,7 @@ import { PeopleInSpacePanel } from '@/components/panels/PeopleInSpacePanel'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { useIss } from '@/hooks/useIss'
 
+import { MinorNowLazy } from '../../destination/minor/lazyMinorNow'
 import type { TabContentProps } from '../../destination/registry'
 import styles from '../../earth/earth.module.css'
 import { Plate } from '../../earth/Plate'
@@ -29,8 +30,8 @@ function IssNow() {
 
 /**
  * Now (#284). For the ISS: its plate and who is aboard (the console's panel, then how many are
- * from each agency), then the Inspector's card of the orrery's own numbers. For any other
- * satellite: that card, which is all there is to say about it live; the Satellites tab lists the
+ * from each agency), then the minor-object card (#359) with the Inspector's card behind its
+ * disclosure. For any other satellite: that card, which is all there is to say about it live; the Satellites tab lists the
  * rest and the Altitude tab charts Hubble and Tiangong too.
  */
 export function OrbitNowTab({ children, objectKey }: TabContentProps) {
@@ -48,7 +49,8 @@ export function OrbitNowTab({ children, objectKey }: TabContentProps) {
           <CrewAgencies />
         </>
       )}
-      {children}
+      {/* The Inspector's card, in look A with the whole card behind "Details and sources" (#359). */}
+      <MinorNowLazy objectKey={objectKey}>{children}</MinorNowLazy>
       {isIss && (
         <p className={styles.source ?? ''}>
           Sources: CelesTrak (the ISS&apos;s elements) and the community crew roster

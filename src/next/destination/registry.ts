@@ -4,13 +4,13 @@ import type { SourceName } from '@/lib/health'
 
 import { beyondStop } from '../beyond/beyondStop'
 import { earthStop } from '../earth/earthStop'
-import { lazyTab } from '../lazyTab'
 import { marsStop } from '../mars/marsStop'
 import { moonStop } from '../moon/moonStop'
 import { nearEarthStop } from '../near/nearStop'
 import { earthOrbitStop } from '../orbit/orbitStop'
 import { sunStop } from '../sun/sunStop'
 import { todayHubStop } from '../today/hubTabs'
+import { MinorNowLazy } from './minor/lazyMinorNow'
 
 /**
  * The destination panel's stops (#281, ADR 0040): a stop is a place the orrery can fly to, and
@@ -72,7 +72,7 @@ export interface StopDef {
 const NOW: TabDef = {
   id: 'now',
   label: 'Now',
-  Content: lazyTab(() => import('./minor/MinorNowTab').then((m) => ({ default: m.MinorNowTab }))),
+  Content: MinorNowLazy,
   mounts: {
     sources: [
       'orrery-bodies',
