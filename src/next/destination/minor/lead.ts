@@ -1,3 +1,4 @@
+import { ISS_PLACE } from '../../orbit/orbitPlace'
 import type { Fact, Facts } from './facts'
 
 export interface LeadNumber {
@@ -90,7 +91,10 @@ function speedOf(fact: Fact): LeadNumber {
   return { label: toward ? 'Toward Earth' : 'Away from Earth', value: fact.primary }
 }
 
-function numbersOf(kind: Kind, facts: Facts): LeadNumber[] {
+/** The ISS's Now tab draws its plate above this card, and the plate already shows the height (#363). */
+const hasPlate = (key: string) => key === ISS_PLACE
+
+function numbersOf(key: string, kind: Kind, facts: Facts): LeadNumber[] {
   const out: LeadNumber[] = []
   const fromPlanet = Array.from(facts.rows).find(
     ([label]) => kind === 'moon' && label.startsWith('From '),
@@ -100,6 +104,7 @@ function numbersOf(kind: Kind, facts: Facts): LeadNumber[] {
   for (const label of labels) {
     const fact = facts.rows.get(label)
     if (!fact) continue
+    if (label === 'Height' && hasPlate(key)) continue
     // "From Earth" and "From Earth now" are one number: the first the card has.
     if (label === 'From Earth' && facts.rows.has('From Earth now')) continue
     out.push(label === 'Seen from Earth' ? speedOf(fact) : { label, value: fact.primary })
@@ -127,7 +132,7 @@ function sentenceOf(key: string, kind: Kind, facts: Facts): string {
     return `A near-Earth asteroid that passes within ${closest.primary} of Earth${date ? ` on ${date}` : ''}.`
   }
   if (kind === 'satellite') {
-    const height = primary(facts, 'Height')
+    const height = hasPlate(key) ? undefined : primary(facts, 'Height')
     return height
       ? `A satellite about ${height} up, tracked from CelesTrak’s orbit data.`
       : 'A satellite, tracked from CelesTrak’s orbit data.'
@@ -160,7 +165,7 @@ const httpsOnly = (href: string | undefined) => (href?.startsWith('https:') ? hr
  */
 export function buildLead(key: string, facts: Facts): MinorLead {
   const kind = kindOf(key, facts)
-  const numbers = numbersOf(kind, facts)
+  const numbers = numbersOf(key, kind, facts)
   if (numbers.length === 0) return { numbers: [], sentence: '', table: [], credits: [] }
   const table = TABLE_ROWS[kind].flatMap((label) => {
     const fact = facts.rows.get(label)

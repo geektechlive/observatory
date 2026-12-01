@@ -169,17 +169,17 @@ describe('the lead built from the real facts components (#345)', () => {
 
   it('a satellite: its height, from the real satellite facts', () => {
     const info: SatInfo = {
-      key: 'sat:25544',
-      noradId: '25544',
-      name: 'ISS (ZARYA)',
+      key: 'sat:20580',
+      noradId: '20580',
+      name: 'HST',
       group: 'stations',
       epochMs: msOf(JD0),
       teme: [6_800, 0, 0],
     }
     const { container } = render(
-      <Inspector body="sat:25544" simMs={msOf(JD0)} satellite={info} onClose={() => undefined} />,
+      <Inspector body="sat:20580" simMs={msOf(JD0)} satellite={info} onClose={() => undefined} />,
     )
 
-    expect(labels(buildLead('sat:25544', readFacts(container)).numbers)).toContain('Height')
+    expect(labels(buildLead('sat:20580', readFacts(container)).numbers)).toContain('Height')
   })
 })

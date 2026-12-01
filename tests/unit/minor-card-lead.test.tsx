@@ -169,8 +169,10 @@ describe('the minor-object card lead (#345)', () => {
       teme: [6_800, 0, 0],
     }
 
+    const hubble: SatInfo = { ...info, key: 'sat:20580', noradId: '20580', name: 'HST' }
+
     it('leads with its height and how fresh its orbit data is', () => {
-      const lead = buildLead('sat:25544', inspected('sat:25544', { satellite: info }))
+      const lead = buildLead('sat:20580', inspected('sat:20580', { satellite: hubble }))
 
       expect(lead.numbers).toEqual([
         { label: 'Height', value: '429 km' },
@@ -178,8 +180,15 @@ describe('the minor-object card lead (#345)', () => {
       ])
     })
 
-    it('says what it is and keeps CelesTrak as its source', () => {
+    it('leaves out the ISS’s height, which its plate above the card already shows (#363)', () => {
       const lead = buildLead('sat:25544', inspected('sat:25544', { satellite: info }))
+
+      expect(lead.numbers).toEqual([{ label: 'Orbit data', value: '6 h before this date' }])
+      expect(lead.sentence).not.toMatch(/429/)
+    })
+
+    it('says what it is and keeps CelesTrak as its source', () => {
+      const lead = buildLead('sat:20580', inspected('sat:20580', { satellite: hubble }))
 
       expect(lead.sentence).toBe(
         'A satellite about 429 km up, tracked from CelesTrak’s orbit data.',
@@ -201,7 +210,7 @@ describe('the minor-object card lead (#345)', () => {
           <dt>Catalogue</dt><dd>Space-Track.org (USSPACECOM) SATCAT</dd>
         </dl>`)
 
-      const lead = buildLead('sat:25544', facts)
+      const lead = buildLead('sat:20580', facts)
 
       expect(lead.credits.map((c) => c.text)).toContain('Space-Track.org (USSPACECOM) SATCAT')
       expect(lead.table).toEqual([

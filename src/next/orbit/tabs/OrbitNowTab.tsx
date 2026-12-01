@@ -31,8 +31,9 @@ function IssNow() {
 /**
  * Now (#284). For the ISS: its plate and who is aboard (the console's panel, then how many are
  * from each agency), then the minor-object card (#359) with the Inspector's card behind its
- * disclosure. For any other satellite: that card, which is all there is to say about it live; the Satellites tab lists the
- * rest and the Altitude tab charts Hubble and Tiangong too.
+ * disclosure; the card leaves out the height the plate shows (#363). For any other satellite:
+ * that card, which is all there is to say about it live. The Satellites tab lists the rest and
+ * the Altitude tab charts Hubble and Tiangong too.
  */
 export function OrbitNowTab({ children, objectKey }: TabContentProps) {
   const isIss = objectKey === ISS_PLACE

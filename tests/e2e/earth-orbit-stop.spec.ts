@@ -59,6 +59,13 @@ test.describe('the Earth orbit stop (1440 px)', () => {
     await expect(agencies.locator('div', { hasText: 'NASA' }).first()).toContainText('2')
   })
 
+  test('the card under the ISS plate repeats nothing and adds no padding (#363)', async ({
+    page,
+  }) => {
+    await openOrbit(page)
+    await expectCardUnderPlate(page)
+  })
+
   test('Satellites has the Box Score, the re-entries, the tracked pair and the browser, crediting Space-Track.org', async ({
     page,
   }) => {
@@ -139,8 +146,30 @@ test.describe('the Earth orbit stop (1440 px)', () => {
   })
 })
 
+/** #363: the plate shows height, so the card under it does not lead with it; no doubled padding. */
+async function expectCardUnderPlate(page: Page) {
+  const card = body(page).locator('[data-minor-card]')
+  const lead = card.locator('[data-lead]')
+  await expect(lead).toContainText('Orbit data', { timeout: 60_000 })
+  await expect(body(page)).toContainText('Height')
+  await expect(lead).not.toContainText('Height')
+  const edges = await body(page).evaluate((el) => {
+    const tab = el.firstElementChild?.getBoundingClientRect()
+    const inner = el.querySelector('[data-minor-card]')?.getBoundingClientRect()
+    return tab && inner ? { left: inner.left - tab.left, right: tab.right - inner.right } : null
+  })
+  expect(edges).toEqual({ left: 0, right: 0 })
+}
+
 test.describe('the Earth orbit stop on a phone (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the card under the ISS plate repeats nothing and adds no padding (#363)', async ({
+    page,
+  }) => {
+    await openOrbit(page)
+    await expectCardUnderPlate(page)
+  })
 
   test('the chart fits, its text is not under 11 px, and the page does not scroll sideways', async ({
     page,
