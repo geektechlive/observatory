@@ -61,7 +61,11 @@ export function SwpcAlertsPanel({ all = false }: { all?: boolean }) {
                 <span className={styles.time ?? ''}>{formatRelativeTime(utcIso(a.issued))}</span>
               )}
             </div>
-            <span className={styles.summary ?? ''}>{a.summary}</span>
+            {all && a.text ? (
+              <span className={`${styles.summary ?? ''} ${styles.full ?? ''}`}>{a.text}</span>
+            ) : (
+              <span className={styles.summary ?? ''}>{a.summary}</span>
+            )}
           </li>
         ))}
       </ol>

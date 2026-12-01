@@ -39,4 +39,43 @@ describe('SwpcAlertsPanel tone', () => {
       expect(el.style.color).not.toContain('signal')
     }
   })
+
+  it('Expand shows the whole message as text; the console keeps the headline (#300)', () => {
+    const text =
+      'WARNING: Geomagnetic K-index of 5 expected\nValid From: 2026 Dec 01 0500 UTC\n<b>x</b>'
+    hooks.useSwpcAlerts.mockReturnValue({
+      data: {
+        updatedAt: feed.updatedAt,
+        alerts: [
+          {
+            productId: 'K05W',
+            issued,
+            summary: 'WARNING: Geomagnetic K-index of 5 expected',
+            text,
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+      dataUpdatedAt: 1,
+    })
+    const { container, rerender } = render(<SwpcAlertsPanel />)
+    expect(screen.queryByText(/Valid From/)).toBeNull()
+    rerender(<SwpcAlertsPanel all />)
+    expect(container.textContent).toContain('Valid From: 2026 Dec 01 0500 UTC')
+    // Untrusted feed text renders as text, never as markup.
+    expect(container.querySelector('b')).toBeNull()
+    expect(container.textContent).toContain('<b>x</b>')
+  })
+
+  it('Expand falls back to the headline when a cached body has no text', () => {
+    hooks.useSwpcAlerts.mockReturnValue({
+      data: feed,
+      isLoading: false,
+      error: null,
+      dataUpdatedAt: 1,
+    })
+    render(<SwpcAlertsPanel all />)
+    expect(screen.getByText('WARNING: Geomagnetic K-index of 5 expected')).toBeTruthy()
+  })
 })

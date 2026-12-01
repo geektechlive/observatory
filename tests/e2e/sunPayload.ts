@@ -70,6 +70,7 @@ function sunAnswers(): Record<string, unknown> {
         productId: `ALTK0${String(i)}`,
         issued: new Date(now.getTime() - i * hour).toISOString(),
         summary: `Test alert number ${String(i + 1)}`,
+        text: `Test alert number ${String(i + 1)}\nValid From: 2026 Dec 01 0500 UTC\nValid To: 2026 Dec 01 1200 UTC\n\nNOAA Scale: G1 (Minor), a long second paragraph that runs well past the old cut of one hundred and twenty characters.`,
       })),
       updatedAt: iso,
     },

@@ -68,12 +68,65 @@ describe('/api/swpc-alerts', () => {
     for (const a of cancelled) expect(swpcAlertStatus(a.productId, a.summary)).toBeNull()
   })
 
-  it('caches under the v2 key, so no v1 body with the fallback summary is served', async () => {
+  it('caches under the v3 key, so no v2 body without the full text is served (#300)', async () => {
     const tc = makeCtx('https://observatory.test/api/swpc-alerts')
     await call(tc)
     await tc.settle()
     const keys = [...store.keys()].map(decodeURIComponent)
-    expect(keys.some((k) => k.includes('noaa:swpc-alerts:v2'))).toBe(true)
-    expect(keys.some((k) => k.includes('noaa:swpc-alerts:v1'))).toBe(false)
+    expect(keys.some((k) => k.includes('noaa:swpc-alerts:v3'))).toBe(true)
+    expect(keys.some((k) => k.includes('noaa:swpc-alerts:v2'))).toBe(false)
+  })
+
+  it('sends the whole message from its headline on, beside the short headline (#300)', async () => {
+    const long = `WARNING: Geomagnetic K-index of 5 expected\r\nValid From: 2026 Dec 01 0500 UTC\r\n\r\nNOAA Scale: G1 (Minor) ${'x'.repeat(200)}`
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([
+              {
+                product_id: 'K05W',
+                issue_datetime: '2026-12-01 03:00:00.000',
+                message: msg('WARK05', long),
+              },
+            ]),
+            { status: 200 },
+          ),
+      ),
+    )
+    const tc = makeCtx('https://observatory.test/api/swpc-alerts')
+    const res = await call(tc)
+    await tc.settle()
+    const body = await res.json<{ alerts: { summary: string; text: string }[] }>()
+    const [alert] = body.alerts
+    expect(alert?.summary).toBe('WARNING: Geomagnetic K-index of 5 expected')
+    expect(alert?.text.startsWith('WARNING: Geomagnetic K-index of 5 expected\n')).toBe(true)
+    expect(alert?.text).toContain('NOAA Scale: G1 (Minor)')
+    expect(alert?.text).not.toContain('Serial Number')
+    expect(alert?.text).not.toContain('\r')
+    // The summary is still the 120-character cut for the console.
+    expect(alert?.summary.length).toBeLessThanOrEqual(120)
+  })
+
+  it('bounds the text to a safe size for the Worker CPU budget (#300)', async () => {
+    const huge = `ALERT: Something\r\n${'y'.repeat(20_000)}`
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([
+              { product_id: 'X1', issue_datetime: '2026-12-01 03:00:00.000', message: huge },
+            ]),
+            { status: 200 },
+          ),
+      ),
+    )
+    const tc = makeCtx('https://observatory.test/api/swpc-alerts')
+    const res = await call(tc)
+    await tc.settle()
+    const body = await res.json<{ alerts: { text: string }[] }>()
+    expect(body.alerts[0]?.text.length).toBeLessThanOrEqual(1500)
   })
 })

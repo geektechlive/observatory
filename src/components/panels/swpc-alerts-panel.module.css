@@ -43,3 +43,9 @@
   color: var(--bone-dim);
   line-height: 1.3;
 }
+
+/* Expand: the whole message, its line breaks kept; long unbroken words wrap (#300). */
+.full {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
