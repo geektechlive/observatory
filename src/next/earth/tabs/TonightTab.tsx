@@ -52,18 +52,18 @@ export function TonightTab() {
       <div className={styles.tab ?? ''}>
         <ErrorBoundary label="Sky view">
           <Suspense fallback={null}>
-            <Plate>
+            <Plate calm>
               <SkyViewPanel />
             </Plate>
           </Suspense>
         </ErrorBoundary>
         <ErrorBoundary label="Planets Tonight">
-          <Plate>
+          <Plate calm>
             <PlanetsPanel />
           </Plate>
         </ErrorBoundary>
         <ErrorBoundary label="Sun & Moon">
-          <Plate>
+          <Plate calm>
             <SunMoonPanel />
           </Plate>
           <SunTimesExtra />
@@ -71,7 +71,7 @@ export function TonightTab() {
         <ErrorBoundary label="Tonight">
           <WeekCount />
           <Suspense fallback={loading}>
-            <Plate>
+            <Plate calm>
               <TonightPanel />
             </Plate>
           </Suspense>

@@ -7,10 +7,12 @@
   min-width: 0;
 }
 
-/* The console draws the pressed view in cyan, which is for spacecraft and telemetry. A choice of
-   image is neither, so here it is the ink scale with a hairline fill, as the Earth tabs' switches
-   are (earth.module.css `.switch`). */
-.imagery button[aria-pressed='true'] {
+/* The console draws the pressed view in cyan (Imagery) and in amber (the Sun stage's selected
+   wavelength and the Regions switch, #351), which are for spacecraft and telemetry, and for "watch".
+   A choice of image is neither, so here it is the ink scale with a hairline fill, as the Earth
+   tabs' switches are (earth.module.css `.switch`). */
+.imagery button[aria-pressed='true'],
+.stage button[aria-pressed='true'] {
   border-color: var(--next-ink);
   background: var(--next-rule-faint);
   color: var(--next-ink);

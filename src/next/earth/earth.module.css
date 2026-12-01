@@ -4,8 +4,9 @@
    file restyles them from outside: it points the classic tokens the panels read (bone, copper,
    the plate edge, the stencil face) at look A for everything inside `.tab`, and takes the
    GlassPanel plate (rivets, label bar, breathing seam, blur) down to a square hairline block.
-   Colours that carry meaning are not re-pointed: cyan (--signal) stays telemetry and red
-   (--mcrn) stays hazard. Live numbers and table columns are Archivo with tabular figures;
+   Red (--mcrn) stays hazard. Cyan is not re-pointed here, so spacecraft and telemetry keep it; a
+   reused panel that is neither is wrapped in `Plate`, which re-points cyan and green (`.calm`,
+   #351). Live numbers and table columns are Archivo with tabular figures;
    Big Shoulders is for names only. */
 
 .tab {
@@ -46,6 +47,20 @@
   font-family: var(--next-font-body);
   font-size: var(--next-text-body);
   font-variant-numeric: tabular-nums;
+}
+
+/* Cyan is spacecraft and telemetry only, and the console's panels use it (and green, and amber)
+   for choices and "all is well": a miss distance, the next Moon phase, a B flare, an elongation, a
+   low aftershock chance (#351). Inside a calm block the classic cyan and green are the ink scale,
+   so a figure reads as a figure. Red (`--mcrn`) is not touched: it is the hazard colour. Amber is
+   not touched either: the asteroid table's "watch" names and the status steps are carried by it.
+   `--next-spacecraft` is already resolved at the page root, so craft and telemetry keep their cyan. */
+.calm {
+  --signal: var(--next-ink-2);
+  --signal-2: var(--next-ink-3);
+  --cyan: var(--next-ink-2);
+  --terminal: var(--next-ink-2);
+  --green: var(--next-ink-2);
 }
 
 .plate > div {

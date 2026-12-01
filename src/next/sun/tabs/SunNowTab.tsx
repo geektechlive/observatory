@@ -25,14 +25,14 @@ export function SunNowTab({ children }: TabContentProps) {
     <div className={styles.tab ?? ''}>
       <SunLead />
       {expanded && (
-        <div className={own.stage ?? ''}>
+        <div className={`${own.stage ?? ''} ${styles.calm ?? ''}`}>
           <ErrorBoundary label="Sun">
             <SunStage size={STAGE_EXPANDED_PX} expanded />
           </ErrorBoundary>
         </div>
       )}
       <ErrorBoundary label="Solar Activity">
-        <Plate>
+        <Plate calm>
           <SolarActivityPanel />
         </Plate>
       </ErrorBoundary>

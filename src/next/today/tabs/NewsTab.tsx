@@ -22,7 +22,7 @@ export function NewsTab() {
     <div className={styles.tab ?? ''}>
       <ErrorBoundary label="News">
         <Suspense fallback={<p className={styles.loading ?? ''}>Loading news…</p>}>
-          <Plate>
+          <Plate calm>
             <SpaceNewsPanel all={expanded} />
           </Plate>
         </Suspense>

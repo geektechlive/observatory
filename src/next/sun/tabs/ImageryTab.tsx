@@ -18,7 +18,7 @@ export function ImageryTab() {
       <ErrorBoundary label="Solar Imagery">
         <Suspense fallback={<p className={styles.loading ?? ''}>Loading…</p>}>
           <div className={own.imagery ?? ''}>
-            <Plate>
+            <Plate calm>
               <SunImageryPanel />
             </Plate>
           </div>

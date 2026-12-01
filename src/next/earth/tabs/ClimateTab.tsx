@@ -32,14 +32,14 @@ export function ClimateTab() {
     <div className={styles.tab ?? ''}>
       <ErrorBoundary label="Atmospheric CO₂">
         <Suspense fallback={loading}>
-          <Plate>
+          <Plate calm>
             <Co2Panel />
           </Plate>
         </Suspense>
       </ErrorBoundary>
       <ErrorBoundary label="EPIC">
         <Suspense fallback={loading}>
-          <Plate>
+          <Plate calm>
             <EpicPanel />
           </Plate>
         </Suspense>

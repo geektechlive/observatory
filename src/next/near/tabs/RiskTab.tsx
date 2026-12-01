@@ -18,7 +18,7 @@ export function RiskTab() {
         {expanded ? (
           <SentryAll />
         ) : (
-          <Plate>
+          <Plate calm>
             <SentryPanel />
           </Plate>
         )}

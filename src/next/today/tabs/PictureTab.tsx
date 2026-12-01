@@ -20,7 +20,7 @@ export function PictureTab() {
     <div className={styles.tab ?? ''}>
       <ErrorBoundary label="Picture of the day">
         <Suspense fallback={<p className={styles.loading ?? ''}>Loading…</p>}>
-          <Plate>
+          <Plate calm>
             <ApodCard />
           </Plate>
         </Suspense>

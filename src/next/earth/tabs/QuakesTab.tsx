@@ -17,7 +17,7 @@ const CLOCK_TICK_MS = 60_000
 
 /**
  * Quakes (#283, #350): the USGS 24-hour feed. The lead's numbers, one sentence, the hourly chart
- * (quakes per hour, red for an M5 hour), then every quake with its depth, tsunami flag and USGS
+ * (quakes per hour, red for an M6 hour), then every quake with its depth, tsunami flag and USGS
  * page, and the aftershock odds for the next day as well as the week. Each fact is said once: the
  * console's SeismicPanel (the four strongest, USGS's aftershock odds) is the table and odds again,
  * so it is drawn only in Expand, where the lists are complete and the map is beside them. Expand
@@ -50,7 +50,7 @@ export function QuakesTab() {
       {data && <QuakeHours quakes={data.quakes} now={now} />}
       {expanded && (
         <ErrorBoundary label="Seismic">
-          <Plate>
+          <Plate calm>
             <SeismicPanel />
           </Plate>
         </ErrorBoundary>

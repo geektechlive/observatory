@@ -25,28 +25,28 @@ export function ForecastTab() {
     <div className={styles.tab ?? ''}>
       <ErrorBoundary label="Active Regions">
         <Suspense fallback={loading}>
-          <Plate>
+          <Plate calm>
             <SolarRegionsPanel extended />
           </Plate>
         </Suspense>
       </ErrorBoundary>
       <ErrorBoundary label="SWPC Alerts">
         <Suspense fallback={loading}>
-          <Plate>
+          <Plate calm>
             <SwpcAlertsPanel all={expanded} />
           </Plate>
         </Suspense>
       </ErrorBoundary>
       <ErrorBoundary label="Solar Cycle 25">
         <Suspense fallback={loading}>
-          <Plate>
+          <Plate calm>
             <SolarCyclePanel />
           </Plate>
         </Suspense>
       </ErrorBoundary>
       <ErrorBoundary label="Space Weather">
         <Suspense fallback={loading}>
-          <Plate>
+          <Plate calm>
             <SpaceWeatherStrip all={expanded} />
           </Plate>
         </Suspense>

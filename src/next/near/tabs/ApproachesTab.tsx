@@ -18,8 +18,8 @@ export function ApproachesTab() {
   return (
     <div className={earth.tab ?? ''}>
       <ErrorBoundary label="Close Approaches">
-        <div className={near.approaches ?? ''}>
-          <Plate>
+        <div className={near.approaches ?? ''} data-all={expanded ? '' : undefined}>
+          <Plate calm>
             <AsteroidTable all={expanded} />
           </Plate>
         </div>

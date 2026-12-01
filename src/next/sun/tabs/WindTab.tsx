@@ -20,18 +20,18 @@ export function WindTab() {
   return (
     <div className={styles.tab ?? ''}>
       <ErrorBoundary label="Solar Wind">
-        <Plate>
+        <Plate calm>
           <SolarWindPanel />
         </Plate>
       </ErrorBoundary>
       <ErrorBoundary label="Geomagnetic">
-        <Plate>
+        <Plate calm>
           <GeomagPanel />
         </Plate>
       </ErrorBoundary>
       <ErrorBoundary label="CME Watch">
         <Suspense fallback={<p className={styles.loading ?? ''}>Loading…</p>}>
-          <Plate>
+          <Plate calm>
             <CmePanel />
           </Plate>
         </Suspense>

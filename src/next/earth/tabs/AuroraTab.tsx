@@ -20,7 +20,7 @@ export function AuroraTab() {
         it reaches.
       </p>
       <ErrorBoundary label="Geomagnetic">
-        <Plate>
+        <Plate calm>
           <GeomagKpPanel />
         </Plate>
       </ErrorBoundary>

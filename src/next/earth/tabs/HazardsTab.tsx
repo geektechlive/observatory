@@ -23,7 +23,7 @@ export function HazardsTab() {
         air quality, buoys, aircraft and rain.
       </p>
       <ErrorBoundary label="Weather alerts">
-        <Plate>
+        <Plate calm>
           <NwsAlertsPanel />
         </Plate>
       </ErrorBoundary>

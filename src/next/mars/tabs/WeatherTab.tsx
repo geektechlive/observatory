@@ -65,7 +65,7 @@ export function WeatherTab() {
         </p>
       )}
       <ErrorBoundary label="Mars Weather">
-        <Plate>
+        <Plate calm>
           <MarsWeatherPanel />
         </Plate>
       </ErrorBoundary>

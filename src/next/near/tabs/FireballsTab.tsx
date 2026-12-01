@@ -15,7 +15,7 @@ export function FireballsTab() {
   return (
     <div className={earth.tab ?? ''}>
       <ErrorBoundary label="Fireballs">
-        <Plate>
+        <Plate calm>
           <FireballList all={expanded} />
         </Plate>
       </ErrorBoundary>
