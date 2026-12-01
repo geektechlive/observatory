@@ -106,6 +106,9 @@ import { useSmallBodies } from './useSmallBodies'
 /** Clear space kept under a phone's guide bar for the labels of what the lesson shows. */
 const GUIDE_BAR_GAP_PX = 28
 
+/** What labels keep off: marked furniture, and the preview's panels, found by their own marks. */
+const LABEL_OBSTACLES = '[data-label-obstacle], [data-today-hub], aside[data-destination]'
+
 /** The guide drawer (#159) loads on first open, never with the page. */
 const OrreryGuide = lazy(() =>
   import('./guide/OrreryGuide').then((m) => ({ default: m.OrreryGuide })),
@@ -807,9 +810,10 @@ export function OrreryPage({
         return { l: r.left - ox, r: r.right - ox, t: r.top - oy, b: r.bottom - oy }
       }
       const panel = selectedRef.current && inspectorRef.current ? local(inspectorRef.current) : null
-      const furniture = [
-        ...(stage.current?.querySelectorAll<HTMLElement>('[data-label-obstacle]') ?? []),
-      ]
+      // The redesign's panels (the Today hub, a destination's panel) are black at 78 percent over
+      // the scene: a label under one competes with its text, so they are furniture too (#343).
+      // The classic page has neither, so its labels lay out exactly as before.
+      const furniture = [...(stage.current?.querySelectorAll<HTMLElement>(LABEL_OBSTACLES) ?? [])]
         .map(local)
         // A hidden button (Controls on a wide screen) has an empty box.
         .filter((b) => b.r > b.l && b.b > b.t)

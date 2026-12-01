@@ -1,0 +1,80 @@
+/**
+ * Scene labels do not show through the panels (#343): the panel stays at the spec's 78 percent
+ * black, and a label whose box would sit under it is hidden instead (owner, 2026-11-30). Checked on
+ * the Today hub at home and on a destination panel, at 1440.
+ */
+import { expect, type Locator, type Page, test } from '@playwright/test'
+
+import { serveEarthFeeds } from './earthPayload'
+import { gotoPreview, orreryCanvas } from './openingPayload'
+import { offlineSun } from './swpc'
+
+test.setTimeout(120_000)
+
+test.use({ viewport: { width: 1440, height: 900 } })
+
+const LABELS = '[data-orrery-labels] > :is(button, span):not([hidden])'
+
+interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+const intersects = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+/** The names of the drawn labels, with text, whose box meets the panel's. */
+async function labelsUnder(page: Page, panel: Locator): Promise<string[]> {
+  const box = await panel.boundingBox()
+  if (!box) throw new Error('no panel box')
+  const under: string[] = []
+  for (const label of await page.locator(LABELS).all()) {
+    const text = ((await label.textContent()) ?? '').trim()
+    const at = await label.boundingBox()
+    // The DSN rings are empty and aria-hidden: not labels.
+    if (!text || !at || at.width === 0) continue
+    if (intersects(at, box)) under.push(text)
+  }
+  return under
+}
+
+test('no scene label sits under the Today hub at home', async ({ page }) => {
+  await offlineSun(page)
+  await serveEarthFeeds(page)
+  await gotoPreview(page)
+  const hub = page.locator('[data-today-hub]')
+  await expect(hub).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator(LABELS).first()).toBeVisible({ timeout: 60_000 })
+
+  // The labels are laid out each drawn frame; read after a few have gone by.
+  await page.waitForTimeout(1500)
+
+  expect(await labelsUnder(page, hub)).toEqual([])
+})
+
+test('the classic /orrery/ has neither panel, so its labels lay out as before', async ({
+  page,
+}) => {
+  await offlineSun(page)
+  await serveEarthFeeds(page)
+  await page.goto('/orrery/')
+
+  await expect(page.locator(LABELS).first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('[data-today-hub], aside[data-destination]')).toHaveCount(0)
+})
+
+test('no scene label sits under a destination panel', async ({ page }) => {
+  await offlineSun(page)
+  await serveEarthFeeds(page)
+  await gotoPreview(page, { url: '/?next=1#place=earth' })
+  const panel = page.locator('aside[data-destination]')
+  await expect(panel).toBeVisible({ timeout: 60_000 })
+  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-landed', 'Earth', {
+    timeout: 60_000,
+  })
+  await page.waitForTimeout(1500)
+
+  expect(await labelsUnder(page, panel)).toEqual([])
+})
