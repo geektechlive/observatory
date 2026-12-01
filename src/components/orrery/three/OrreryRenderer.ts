@@ -2051,7 +2051,9 @@ export class OrreryRenderer {
     this.camera.aspect = width / height
     this.applyInset()
     // A preset is framed for an aspect; refit it while the user hasn't moved the camera.
-    if (this.preset && this.presetPristine) this.applyPreset(this.preset, true, KEEP_LANDING)
+    if (this.preset && this.presetPristine) {
+      this.applyPreset(this.preset, !this.shipFlightRuns(), KEEP_LANDING)
+    }
     // A stop is fitted to the stage that is left: a window that shrank or turned changes it (#301).
     this.refitStop()
     this.markDirty()
@@ -2321,10 +2323,20 @@ export class OrreryRenderer {
     this.refitting = true
     try {
       // A refit is not a new pick: it keeps the landing it is part of (#349).
-      this.applyPreset(this.preset, true, KEEP_LANDING)
+      this.applyPreset(this.preset, !this.shipFlightRuns(), KEEP_LANDING)
     } finally {
       this.refitting = false
     }
+  }
+
+  /**
+   * A ship's flight is under way (the preview's, #336). A refit that comes then re-aims it from
+   * where the camera is, to the framing for the stage as it now is, instead of cutting to the end
+   * (flyTo keeps the plan going). At rest, and in the classic site's 0.9 s blends, a refit is a cut
+   * as ever.
+   */
+  private shipFlightRuns(): boolean {
+    return !this.reducedMotion && this.flight?.plan != null
   }
 
   /**
