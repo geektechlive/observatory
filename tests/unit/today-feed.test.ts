@@ -117,6 +117,14 @@ describe('what each source contributes', () => {
     expect(b?.tab).toBeNull()
   })
 
+  it('approaches: the title follows the tense of the pass, "passed" once it has happened (#306)', () => {
+    const [past] = feed({ approaches: [approach('P', 0.01, -2 / 24)] })
+    const [future] = feed({ approaches: [approach('F', 0.01, 2)] })
+    expect(past?.title).toBe('Asteroid P passed')
+    expect(past?.detail).toContain('ago')
+    expect(future?.title).toBe('Asteroid F passes')
+  })
+
   it('approaches: one the orrery has no position for goes to the approaches list, not to a missing object', () => {
     const [item] = feed({ approaches: [approach('Z', 0.01, 2, null)] })
     expect(item).toMatchObject({ key: 'L1', tab: 'approaches', pulse: false })

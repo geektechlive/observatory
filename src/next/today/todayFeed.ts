@@ -247,7 +247,7 @@ function approachItems(list: readonly ApproachIn[], nowMs: number): Base[] {
         kind: 'approach',
         tag: 'APPROACH',
         lead: { value: lunarDistance(a.closeApproach.distAu), unit: 'LD' },
-        title: `Asteroid ${approachLabel(a.name)} passes`,
+        title: `Asteroid ${approachLabel(a.name)} ${at < nowMs ? 'passed' : 'passes'}`,
         detail: `${approachUtc(a.closeApproach.date)}, ${ago(nowMs, at)}`,
         timeMs: at,
         // Without Horizons' samples the orrery has no place to fly to: the approaches list.
