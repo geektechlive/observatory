@@ -82,7 +82,9 @@ export const orreryCanvas = (page: Page) => page.locator('canvas[data-orrery-web
 
 /**
  * Open the preview and cut the opening (its visible Skip button), so a spec about something else
- * starts on the settled home. Resolves once the sweep reads `skipped`. A spec that mocks
+ * starts on the settled home. Resolves once the sweep has ended, `skipped` or `done`: on a busy
+ * machine the sweep can finish on its own between the read and the click, and the button goes
+ * (#361). A spec about the opening itself asserts `skipped` on its own. A spec that mocks
  * /api/orrery-bodies itself passes `craft: false`; one under reduced motion finds it skipped
  * already.
  */
@@ -92,11 +94,23 @@ export async function gotoPreview(
 ): Promise<void> {
   if (craft) await serveOpeningCraft(page)
   await page.goto(url)
-  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-sweep', /^(running|skipped)$/, {
-    timeout: 60_000,
-  })
+  await expect(orreryCanvas(page)).toHaveAttribute(
+    'data-orrery-sweep',
+    /^(running|skipped|done)$/,
+    { timeout: 60_000 },
+  )
   if ((await orreryCanvas(page).getAttribute('data-orrery-sweep')) === 'running') {
-    await page.getByRole('button', { name: 'Skip opening' }).click()
+    // The sweep may end before the click lands; then the button is gone and there is nothing to
+    // cut. Any other failure (a Skip that is there but cannot be clicked) still fails the spec.
+    await page
+      .getByRole('button', { name: 'Skip opening' })
+      .click({ timeout: 5_000 })
+      .catch(async (error: unknown) => {
+        const sweep = await orreryCanvas(page).getAttribute('data-orrery-sweep')
+        if (sweep !== 'done' && sweep !== 'skipped') throw error
+      })
   }
-  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-sweep', 'skipped')
+  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-sweep', /^(skipped|done)$/, {
+    timeout: 30_000,
+  })
 }
