@@ -40,8 +40,10 @@ for (const viewport of [
       await expect(panel(page)).toContainText('ISS-1')
       await expect(panel(page)).toContainText('Humans in Orbit')
       const lead = card(page).locator('[data-lead]')
-      await expect(lead).toContainText('Height')
-      await expect(lead.locator('p').nth(1)).toContainText(/^A satellite about .+ km up/)
+      // The plate above shows the height and speed, so the card does not repeat them (#363).
+      await expect(lead).toContainText('Orbit data')
+      await expect(lead).not.toContainText('Height')
+      await expect(lead.locator('p').nth(1)).toContainText(/^A satellite, tracked from CelesTrak/)
       await expect(card(page).locator('[data-credit]')).toContainText('Space-Track.org')
       await expect(card(page).getByRole('button', { name: 'Details and sources' })).toHaveAttribute(
         'aria-expanded',
