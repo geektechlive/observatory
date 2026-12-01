@@ -467,9 +467,41 @@
 
   /* A raised sheet (a place's, or Today's) steps the corner block aside to its first row, the
      wordmark with Following and About: the clock and the Find row took about 165 px of the 844
-     and squeezed Earth into the rest (#291). They come back when the sheet goes. */
-  .chrome[data-sheet] :is(.clock, .find, .actions) {
+     and squeezed Earth into the rest (#291). They come back when the sheet goes. The LIVE light
+     stays, between the wordmark and Following: it judges the open stop's feeds, which are on
+     screen exactly now (ADR 0018 addendum, #357). Its box keeps the clock's backing; the date and
+     time go. */
+  .chrome[data-sheet] :is(.find, .actions, .time) {
     display: none;
+  }
+
+  .chrome[data-sheet] {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .chrome[data-sheet] .clock {
+    grid-area: 1 / 2;
+    padding: 0;
+    border: 0;
+  }
+
+  .chrome[data-sheet] .followWrap {
+    grid-area: 1 / 3;
+  }
+
+  /* The row has no room for the wordmark, LIVE, "Following" and About together: Following shows
+     its star and count, and still says its name to a screen reader (as on the narrowest phones). */
+  .chrome[data-sheet] .followWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .chrome[data-sheet] .about {
+    grid-area: 1 / 4;
   }
 
   /* An expanded sheet takes the whole screen (destination.module.css): the corners wait. */

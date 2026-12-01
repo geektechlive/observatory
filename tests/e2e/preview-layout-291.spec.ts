@@ -8,6 +8,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { serveEarthFeeds } from './earthPayload'
+import { serveNearFeeds } from './nearPayload'
 import { gotoPreview, orreryCanvas } from './openingPayload'
 import { serveSunFeeds } from './sunPayload'
 import { offlineSun } from './swpc'
@@ -214,6 +215,75 @@ test.describe('a phone (390 px)', () => {
     await expect
       .poll(async () => (await chrome(page).boundingBox())?.height ?? 999)
       .toBeLessThan(80)
-    await expect(chrome(page).locator('[data-live-light]')).toBeHidden()
+    // The clock and Find wait for the sheet to lower; the LIVE light does not (#357).
+    await expect(chrome(page).locator('[data-clock]')).toBeHidden()
+    await expect(chrome(page).locator('[data-chrome-find]')).toBeHidden()
+  })
+
+  /** LIVE sits inside the collapsed row and says the word its own status attribute names. */
+  async function expectLiveInRow(page: Page, word?: string): Promise<void> {
+    const live = chrome(page).locator('[data-live-light]')
+    await expect(live).toBeVisible()
+    const row = await chrome(page).boundingBox()
+    const box = await live.boundingBox()
+    expect(row && box).toBeTruthy()
+    if (!row || !box) return
+    expect(row.height).toBeLessThan(80)
+    expect(box.y).toBeGreaterThanOrEqual(row.y - 0.5)
+    expect(box.y + box.height).toBeLessThanOrEqual(row.y + row.height + 0.5)
+    expect(box.x + box.width).toBeLessThanOrEqual(390.5)
+    // The row has room for all of it: the wordmark is whole, clear of LIVE, and LIVE clear of Following.
+    const mark = await chrome(page).getByText('Observatory', { exact: true }).boundingBox()
+    const follow = await chrome(page)
+      .getByRole('button', { name: /Following/ })
+      .boundingBox()
+    expect(mark && follow).toBeTruthy()
+    if (!mark || !follow) return
+    expect(mark.x + mark.width).toBeLessThanOrEqual(box.x + 0.5)
+    expect(box.x + box.width).toBeLessThanOrEqual(follow.x + 0.5)
+    const status = await live.getAttribute('data-status')
+    const words = { live: 'Live', degraded: 'Degraded', syncing: 'Syncing' } as const
+    expect(words[status as keyof typeof words]).toBeTruthy()
+    await expect(live).toHaveText(words[status as keyof typeof words])
+    if (word) await expect(live).toHaveText(word)
+  }
+
+  test('the LIVE light stays in the collapsed row while a destination sheet is up (#357)', async ({
+    page,
+  }) => {
+    await openEarth(page)
+    await expect
+      .poll(async () => (await chrome(page).boundingBox())?.height ?? 999)
+      .toBeLessThan(80)
+    await expectLiveInRow(page)
+  })
+
+  test('the LIVE light reads the open stop, Mars, in the collapsed row (#357)', async ({
+    page,
+  }) => {
+    await offlineSun(page)
+    await serveNearFeeds(page)
+    await gotoPreview(page, { craft: false, url: '/?next=1#place=mars' })
+    await expect(panel(page)).toBeVisible({ timeout: 60_000 })
+    await expect(chrome(page)).toHaveAttribute('data-stop', 'mars')
+    await expect
+      .poll(async () => (await chrome(page).boundingBox())?.height ?? 999)
+      .toBeLessThan(80)
+    await expectLiveInRow(page)
+  })
+
+  test('the LIVE light stays in the collapsed row while the Today sheet is up (#357)', async ({
+    page,
+  }) => {
+    await offlineSun(page)
+    await serveTodayFeeds(page)
+    await gotoPreview(page, { craft: false })
+    await page.getByRole('button', { name: /^Today/ }).click()
+    await expect(page.locator('[data-today-hub]')).toBeVisible()
+    await expect
+      .poll(async () => (await chrome(page).boundingBox())?.height ?? 999)
+      .toBeLessThan(80)
+    await expectLiveInRow(page)
+    await expect(chrome(page).locator('[data-clock]')).toBeHidden()
   })
 })
