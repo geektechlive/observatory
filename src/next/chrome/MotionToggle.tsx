@@ -10,7 +10,9 @@ import { useMotion } from './motionStore'
  * Pause motion (#294, WCAG 2.2.2 Pause, Stop, Hide): a visible, keyboard-reachable switch for the
  * two things on the home that move by themselves for more than five seconds, the camera drift and
  * the Today hub's news pulse. The name stays "Pause motion" and `aria-pressed` carries the state
- * (a name that flipped with it would be announced "Resume, pressed"). The pause holds until the
+ * (a name that flipped with it would be announced "Resume, pressed"). The glyph stays the pause
+ * mark too: a play mark beside the words "Pause motion" would read as the opposite of the state.
+ * The pressed state is the button filled in ink (`chrome.module.css`). The pause holds until the
  * visitor resumes, and is kept in this browser (`motionStore.ts`).
  *
  * The renderer is shared and rebuilt on a look change or a lost context, so the stored state is
@@ -37,7 +39,7 @@ export function MotionToggle({ renderer }: { renderer: OrreryRenderer | null }) 
       onClick={toggle}
     >
       <span aria-hidden="true" className={styles.motionIcon ?? ''}>
-        {paused ? '▶' : '❚❚'}
+        ❚❚
       </span>
       <span className={styles.motionWord ?? ''}>Pause motion</span>
     </button>

@@ -34,6 +34,7 @@ function frameOf(
     radiusPx: () => 0,
     live: true,
     animate: true,
+    still: false,
     report: (name, value) => {
       reports[name] = value
     },
@@ -100,6 +101,24 @@ describe('the news pulse', () => {
     expect(layer.frame(f)).toBe(false)
     expect(ringsOf(layer).every((r) => !r.visible)).toBe(true)
     expect(f.reports['news']).toBe('')
+    layer.dispose()
+  })
+
+  it('freezes the ring when the visitor paused motion: one still ring per place, no frame asked (#294)', () => {
+    const layer = new TodayLayer()
+    layer.setPulse(['Earth', 'Sun'])
+    const at = { Earth: new Vector3(1, 0, 0), Sun: new Vector3(0, 0, 0) }
+    const a = frameOf({ animate: false, still: true, now: 1000, at })
+    expect(layer.frame(a)).toBe(false)
+    expect(ringsOf(layer).filter((r) => r.visible)).toHaveLength(2)
+    expect(a.reports['news']).toBe('Earth,Sun')
+    // Frozen: the same ring whatever the time, mid-phase (not at full strength, not gone).
+    const scale = ringsOf(layer)[0]?.scale.x
+    layer.frame(frameOf({ animate: false, still: true, now: 2345, at }))
+    expect(ringsOf(layer)[0]?.scale.x).toBe(scale)
+    const material = ringsOf(layer)[0] as unknown as { material: { opacity: number } }
+    expect(material.material.opacity).toBeGreaterThan(0.05)
+    expect(material.material.opacity).toBeLessThan(0.5)
     layer.dispose()
   })
 

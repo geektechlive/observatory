@@ -24,6 +24,11 @@ export interface SceneLayerFrame {
   live: boolean
   /** Motion is allowed: reduced motion is off and the tab is visible. */
   animate: boolean
+  /**
+   * The visitor paused motion (#294) and nothing else forbids it: a layer draws what it would
+   * show, frozen, instead of looping. Never true with `animate`.
+   */
+  still: boolean
   /** Writes `data-orrery-<name>` on the canvas (only when it changed), for the e2e checks. */
   report: (name: string, value: string) => void
 }

@@ -49,12 +49,15 @@ for (const size of [
       await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-drifting', 'false', {
         timeout: 10_000,
       })
-      await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-news', '', { timeout: 10_000 })
+      // The news ring is frozen, not removed: the place still reports its news, and no frame is
+      // kept going for it.
+      await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-news', /Earth/)
       // The camera holds still, and the loop stops (the 1x clock's once-a-second wake aside).
       const held = await camera(page)
       await page.waitForTimeout(1500)
       expect(await camera(page)).toBe(held)
       await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-animating', 'false')
+      await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-news', /Earth/)
 
       // Resuming runs both again, though the press on the button also held the drift as input.
       await toggle(page).click()
@@ -66,6 +69,38 @@ for (const size of [
         timeout: 10_000,
       })
       await expect.poll(() => camera(page)).not.toBe(held)
+    })
+
+    test('a pause survives picking a place: the arrival does not drift, and the control stays pressed', async ({
+      page,
+    }) => {
+      await open(page)
+      await toggle(page).click()
+      await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-motion-paused', 'true')
+      await page.evaluate(() => {
+        window.location.hash = '#place=earth'
+      })
+      await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-focus', 'Earth', {
+        timeout: 60_000,
+      })
+      await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-landed', 'Earth', {
+        timeout: 60_000,
+      })
+      // An arrival frees an input hold; it must not free the visitor's pause.
+      await page.waitForTimeout(1000)
+      // The camera's offset from its target (the target follows the body as the clock runs).
+      const offset = async () => (await camera(page))?.split(',').slice(0, 3).join(',')
+      const landed = await offset()
+      await page.waitForTimeout(1500)
+      expect(await offset()).toBe(landed)
+      await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-drifting', 'false')
+      await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-motion-paused', 'true')
+      await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+      // Resuming at the stop starts the arrival drift.
+      await toggle(page).click()
+      await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-drifting', 'true', {
+        timeout: 10_000,
+      })
     })
 
     test('works from the keyboard, and holds across a reload', async ({ page }) => {

@@ -285,7 +285,7 @@ This supersedes the 2026-11-28 addendum above where it says the shell version is
 - **A visitor's pause is its own flag (`DriftState.paused`), not the input hold.** The input hold is freed by every arrival and set by the three-minute idle stop; the pause is changed only by the control. Resuming also frees an input hold, because the press on the control holds the drift as input before its click runs.
 - **It persists** in `localStorage` (`observatory.next.motion-paused.v1`, guarded like Follow): a visitor who stopped the motion should not have to on every visit. A blocked store means the pause lasts for the visit.
 - **Under reduced motion the control is not drawn** (there is no motion to pause, and the spec says nothing loops then). It is also not drawn until the renderer exists.
-- **A paused pulse is hidden, not frozen.** Its rings go the way they go under reduced motion; the news is still in the Today list.
+- **(Superseded below, 2026-12-01 later addendum: a paused pulse is frozen, not hidden.)** A paused pulse is hidden, not frozen. Its rings go the way they go under reduced motion; the news is still in the Today list.
 - **Not changed:** the LIVE clock's text updates every second. That is auto-updating information, a separate 2.2.2 question, left for the review (#291).
 
 ## Addendum 2026-12-01: Expand refits the stop to the stage that is left (#301)
@@ -296,3 +296,11 @@ This closes the "#301 is not fixed here" bullet in the Today hub addendum above 
 - **Why a distance change and not a pan.** The inset already shifts the projection window to centre the body in the free stage; the body was cut because it is wider than that stage. Only a smaller disc fixes it.
 - **A refit is not a landing.** It does not call `beginLanding`, so `data-orrery-landed`, the panel and #336 fly-home are as they were. It is ship-style only, skipped during a flight or fly-in and after the visitor moved the camera.
 - **A phone has no stage to fit.** Expand takes the whole screen there, so with under 120 px of stage left the arrival size stands and nothing moves; what a phone keeps is the body whole above the lifted sheet.
+
+## Addendum 2026-12-01 (later): review fixes to #294 and #301
+
+- **Pause freezes the news ring, it does not remove it** (supersedes the "hidden, not frozen" bullet above): when the visitor paused and nothing else forbids motion, `TodayLayer` draws each ring once at mid-phase and asks for no frame, so the "this place has news" cue stays. Reduced motion and a hidden tab still hide it.
+- **The control sits beside the wordmark on a wide screen**, not under the clock (supersedes "under the clock" above): under the clock it grew the block 36 px and pushed the Today hub down.
+- **Pressed is shown by the button filled in ink; the glyph and the words stay "Pause motion".** A play mark beside those words read as the opposite of the state.
+- **`data-orrery-motion-paused` exists only in the preview** (drift on).
+- **A refit asked for during a flight is applied when it lands**, and a window resize refits a stop (#301).

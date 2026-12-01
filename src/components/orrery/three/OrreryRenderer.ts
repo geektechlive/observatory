@@ -591,7 +591,7 @@ export class OrreryRenderer {
     this.canvas.dataset['orreryFlightStyle'] = this.flightStyle
     this.reportDriftOption()
     this.canvas.dataset['orreryDrifting'] = 'false'
-    this.canvas.dataset['orreryMotionPaused'] = 'false'
+    if (this.drift.enabled) this.canvas.dataset['orreryMotionPaused'] = 'false'
     this.canvas.setAttribute('aria-hidden', 'true')
     this.width = options.width
     this.height = options.height
@@ -2005,7 +2005,8 @@ export class OrreryRenderer {
     if (on === this.motionPaused) return
     this.motionPaused = on
     this.drift.setPaused(on, performance.now())
-    this.canvas.dataset['orreryMotionPaused'] = String(on)
+    // Only the preview (drift on) has the control: the classic canvas carries no new attribute.
+    if (this.drift.enabled) this.canvas.dataset['orreryMotionPaused'] = String(on)
     this.markDirty()
   }
 
@@ -2051,6 +2052,8 @@ export class OrreryRenderer {
     this.applyInset()
     // A preset is framed for an aspect; refit it while the user hasn't moved the camera.
     if (this.preset && this.presetPristine) this.applyPreset(this.preset, true, KEEP_LANDING)
+    // A stop is fitted to the stage that is left: a window that shrank or turned changes it (#301).
+    this.refitStop()
     this.markDirty()
   }
 
@@ -2473,8 +2476,10 @@ export class OrreryRenderer {
    * camera in or out along its own line so the body is whole in the stage that is left (#301). A
    * cut under reduced motion, otherwise one eased blend (the refit path every inspector opening
    * uses). It never starts a landing: the mark and the panel stay as they are (#349). Not while a
-   * flight or the fly-in runs (the arrival used the inset in force), nor after the visitor has
-   * moved the camera themselves.
+   * flight or the fly-in runs, nor after the visitor has moved the camera themselves. A change
+   * that comes while a flight runs (a Collapse inside the Expand's blend, an Expand during an
+   * arrival) is not lost: the stop remembers the distance it last asked for (`stop.distance`),
+   * and the frame loop calls this again when the flight lands. A window resize calls it too.
    */
   private refitStop(): void {
     const stop = this.stop
@@ -2484,7 +2489,7 @@ export class OrreryRenderer {
     const offset = this.camera.position.clone().sub(target)
     const now = offset.length()
     const want = this.stopDistance(stop.name, stop.px)
-    if (!(now > 0) || Math.abs(want - now) / now < STOP_REFIT_TOLERANCE) return
+    if (!(now > 0) || Math.abs(want - stop.distance) / stop.distance < STOP_REFIT_TOLERANCE) return
     stop.distance = want
     this.flyTo(
       target.clone().add(offset.multiplyScalar(want / now)),
@@ -3085,6 +3090,8 @@ export class OrreryRenderer {
           this.land()
           // Arrived: the drift may run again, from here (input since the last arrival held it).
           this.drift.arrive(now)
+          // A panel change that came while it flew was held back (#301): catch up.
+          this.refitStop()
         }
       } else {
         const t = Math.min(1, (now - f.start) / f.ms)
@@ -3096,6 +3103,7 @@ export class OrreryRenderer {
           this.land()
           // Any arrival frees the drift (a classic blend too); a refit blend keeps the angle.
           this.drift.arrive(now, true)
+          this.refitStop()
         }
       }
     }
@@ -3392,6 +3400,8 @@ export class OrreryRenderer {
       live:
         this.opening === null && isRealTime(this.clock.motion(), this.clock.simTime(), Date.now()),
       animate: !this.reducedMotion && !this.motionPaused && document.visibilityState !== 'hidden',
+      // Paused by the visitor (#294): a layer freezes what it shows instead of looping.
+      still: this.motionPaused && !this.reducedMotion && document.visibilityState !== 'hidden',
       report: (name, value) => {
         // `news` is `data-orrery-news`; the dataset name is camel case.
         const key = `orrery${name.charAt(0).toUpperCase()}${name.slice(1)}`

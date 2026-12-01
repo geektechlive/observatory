@@ -278,15 +278,21 @@
   color: var(--next-ink);
 }
 
-/* PAUSE MOTION (#294): under the clock. Pressed (motion paused) is a lighter rule and ink, as an
-   open panel is, and its icon changes shape: never colour alone. */
+/* PAUSE MOTION (#294): beside the wordmark. Pressed (motion paused) is the button filled in ink,
+   black on white: a different shape of button, never colour alone, and the words and the pause
+   mark do not change. */
 .motion {
   width: fit-content;
 }
 
 .motion[aria-pressed='true'] {
   border-color: var(--next-ink);
-  color: var(--next-ink);
+  background: var(--next-ink);
+  color: var(--next-field);
+}
+
+.motion[aria-pressed='true']:hover {
+  color: var(--next-field);
 }
 
 .motionIcon {

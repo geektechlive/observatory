@@ -50,6 +50,8 @@ test('the default /orrery/ keeps the classic flight and never drifts', async ({ 
     timeout: 60_000,
   })
   await expect(canvas(page)).toHaveAttribute('data-orrery-drift', 'off')
+  // The pause-motion report is the preview's alone (#294): the classic canvas has no such attribute.
+  await expect(canvas(page)).not.toHaveAttribute('data-orrery-motion-paused', /.*/)
   await expect(canvas(page)).toHaveAttribute('data-orrery-animating', 'false', { timeout: 30_000 })
   await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'false')
 })

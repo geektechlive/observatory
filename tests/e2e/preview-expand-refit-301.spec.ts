@@ -61,7 +61,11 @@ async function settled(page: Page): Promise<Disc> {
     .poll(
       async () => {
         const now = await disc(page)
+        // A blend eases in: its first 150 ms barely move, so equal reads are not enough. The loop
+        // must also be idle (nothing flying, the drift held).
+        const idle = (await canvas(page).getAttribute('data-orrery-animating')) === 'false'
         const stable =
+          idle &&
           now.r > 10 &&
           Math.abs(now.r - last.r) < 0.5 &&
           Math.abs(now.x - last.x) < 1 &&
@@ -79,8 +83,11 @@ async function openStop(page: Page, place: string, key: string): Promise<void> {
   await offlineSun(page)
   await serveEarthFeeds(page)
   await gotoPreview(page)
-  // Hold the drift so the disc is steady to measure.
-  await page.keyboard.press('Shift')
+  // Pause motion, so the disc is steady to measure and the loop idles: a key press would hold the
+  // drift only until the stop's arrival, which frees it.
+  // (Under reduced motion there is no control and no motion.)
+  const pause = page.getByRole('button', { name: 'Pause motion' })
+  if ((await pause.count()) > 0) await pause.click()
   await page.evaluate((p) => {
     window.location.hash = `#place=${p}`
   }, place)
@@ -134,6 +141,62 @@ test.describe('1440 px', () => {
       expect(await insideStage(page, 1440, 900)).toBe(true)
     })
   }
+})
+
+test.describe('1440 px, changes that come while a refit or a flight is running', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('Expand then Collapse at once ends at the arrival size, not the expanded one', async ({
+    page,
+  }) => {
+    await openStop(page, 'earth', 'Earth')
+    const before = await settled(page)
+    await expand(page).click()
+    // Inside the Expand's 0.9 s blend.
+    await collapse(page).click()
+    await expect(panel(page)).not.toHaveAttribute('data-expanded', '')
+    const after = await settled(page)
+    expect(Math.abs(after.r - before.r)).toBeLessThan(1)
+    expect(await insideStage(page, 1440, 900)).toBe(true)
+  })
+
+  test('Collapse then Expand at once ends whole', async ({ page }) => {
+    await openStop(page, 'earth', 'Earth')
+    await settled(page)
+    await expand(page).click()
+    await collapse(page).click()
+    await expand(page).click()
+    await expect(panel(page)).toHaveAttribute('data-expanded', '')
+    await expect.poll(async () => (await inset(page)).right).toBeGreaterThan(900)
+    await settled(page)
+    expect(await insideStage(page, 1440, 900)).toBe(true)
+  })
+
+  test('picking another stop with the panel expanded arrives whole', async ({ page }) => {
+    await openStop(page, 'earth', 'Earth')
+    await settled(page)
+    await expand(page).click()
+    await expect(panel(page)).toHaveAttribute('data-expanded', '')
+    await page.evaluate(() => {
+      window.location.hash = '#place=sun'
+    })
+    await expect(canvas(page)).toHaveAttribute('data-orrery-landed', 'Sun', { timeout: 60_000 })
+    await waitForPanel(page)
+    await settled(page)
+    expect(await insideStage(page, 1440, 900)).toBe(true)
+  })
+
+  test('a window that shrinks while expanded keeps the body whole', async ({ page }) => {
+    await openStop(page, 'earth', 'Earth')
+    await settled(page)
+    await expand(page).click()
+    await expect(panel(page)).toHaveAttribute('data-expanded', '')
+    await settled(page)
+    await page.setViewportSize({ width: 1100, height: 900 })
+    await expect.poll(async () => (await inset(page)).right).toBeGreaterThan(700)
+    await settled(page)
+    expect(await insideStage(page, 1100, 900)).toBe(true)
+  })
 })
 
 test.describe('1440 px, reduced motion', () => {

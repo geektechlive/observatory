@@ -38,6 +38,8 @@ const RING_MIN_PX = 12
 const RING_TRAVEL_PX = 18
 /** "Gentle": never brighter than this, fading to nothing as it spreads. */
 const RING_PEAK_OPACITY = 0.5
+/** Where the ring is frozen when the visitor pauses motion: part way out, still readable. */
+const STILL_PHASE = 0.35
 /** A thin ring: inner radius as a fraction of the outer. */
 const RING_INNER = 0.88
 
@@ -123,8 +125,9 @@ export class TodayLayer implements SceneLayer {
     const shown: string[] = []
     // News is about now: not over the opening sweep's clear stage, and not on a date the visitor
     // scrubbed to (the same rule as the home drift, which needs LIVE).
-    if (f.animate && f.live) {
-      const { grow, opacity } = pulseRing(f.now / PULSE_PERIOD_MS)
+    // Paused by the visitor (#294): the same ring, frozen mid-phase, so the cue stays.
+    if ((f.animate || f.still) && f.live) {
+      const { grow, opacity } = pulseRing(f.animate ? f.now / PULSE_PERIOD_MS : STILL_PHASE)
       this.ringMaterial.opacity = opacity
       for (const key of this.pulseKeys) {
         const at = f.position(key)
@@ -144,7 +147,8 @@ export class TodayLayer implements SceneLayer {
       if (ring) ring.visible = false
     }
     f.report('news', shown.join(','))
-    return shown.length > 0
+    // A frozen ring needs no more frames: only a moving one keeps the loop going.
+    return f.animate && shown.length > 0
   }
 
   private drawLinks(f: SceneLayerFrame): void {
