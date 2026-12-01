@@ -52,7 +52,7 @@ test.describe('home at 1440 px (a browser in Auckland)', () => {
     // The sources it reads, as rows: a hazard quake, a close pass, the week's re-entries, a flare.
     await expect(row(page, /Strongest quake/)).toBeVisible({ timeout: 30_000 })
     await expect(row(page, /Strongest quake/)).toHaveAttribute('data-hazard', '')
-    await expect(row(page, /Asteroid 2026 TA1 passes/)).toBeVisible()
+    await expect(row(page, /Asteroid 2026 TA1 (passes|passed)/)).toBeVisible()
     await expect(row(page, /Re-entries due this week/)).toBeVisible()
     await expect(row(page, /Solar flare/)).toContainText('M2.3')
     // A re-entry's time is UTC, the same in this browser's zone.
@@ -108,7 +108,7 @@ test.describe('home at 1440 px (a browser in Auckland)', () => {
     await expect(panel(page)).toHaveCount(0)
     await expect(hub(page)).toBeVisible()
     await expect.poll(() => hash(page)).toBe('')
-    await row(page, /Asteroid 2026 TA1 passes/).click()
+    await row(page, /Asteroid 2026 TA1 (passes|passed)/).click()
     await expect(panel(page)).toHaveAttribute('data-stop', 'near-earth', { timeout: 60_000 })
     await page.goBack()
     await expect(panel(page)).toHaveCount(0)
@@ -212,7 +212,7 @@ test.describe('the news pulse (1440 px)', () => {
     await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-news', /Earth/, {
       timeout: 60_000,
     })
-    await row(page, /Asteroid 2026 TA1 passes/).click()
+    await row(page, /Asteroid 2026 TA1 (passes|passed)/).click()
     await expect(panel(page)).toBeVisible({ timeout: 60_000 })
     await expect(orreryCanvas(page)).not.toHaveAttribute('data-orrery-news', /.+/)
   })
