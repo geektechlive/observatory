@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { IssPlate } from '@/components/lens/IssPlate'
 import { SubsolarPlate, type SubsolarPlateHandle } from '@/components/lens/SubsolarPlate'
 import { LiveIndicator } from '@/components/status-bar/LiveIndicator'
+import { NO_VALUE } from '@/lib/noValue'
 import { toFeed } from '@/lib/voice'
 
 afterEach(() => {
@@ -41,7 +42,7 @@ describe('IssPlate', () => {
     )
     expect(screen.getByText(/acquiring/)).toBeTruthy()
     expect(screen.getByText(/reduced motion/)).toBeTruthy()
-    expect(screen.getAllByText('—')).toHaveLength(2)
+    expect(screen.getAllByText(NO_VALUE)).toHaveLength(2)
   })
 
   it('northern and eastern positions read N and E', () => {

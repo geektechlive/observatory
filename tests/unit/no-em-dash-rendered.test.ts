@@ -16,7 +16,7 @@ const EM_DASH_FORMS = /—|\\u0*2014|\\u\{0*2014\}|&mdash;|&#0*8212;|&#x0*2014;/
 const ROOTS = ['src', 'functions']
 
 /** Files another change owns for now (the ISS card, #363). Remove an entry once it is clean. */
-const PENDING = new Set(['src/components/lens/IssPlate.tsx'])
+const PENDING = new Set<string>([])
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
