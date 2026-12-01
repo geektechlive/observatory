@@ -168,7 +168,7 @@ test('the inspector closing during an arrival orbit flies the camera home (#304)
   const turned = Math.abs(wrap(before - start))
   expect(turned).toBeGreaterThan(3)
   const here = await position(page)
-  await page.getByRole('button', { name: 'Close', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Back out to the solar system', exact: true }).click()
   // The preview's Close takes the camera back out to the home frame (ADR 0040), from where the
   // orbit left it. It used to leave the camera where it was; the classic /orrery/ still does.
   await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'heliosphere', {

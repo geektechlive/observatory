@@ -260,7 +260,7 @@ const CORNER_CONTROLS_INTRO: Block = {
 }
 
 /**
- * On the redesign's home a stop's Close, Back, Esc and a click on empty space also fly the camera
+ * On the redesign's home a stop's Back out, Back, Esc and a click on empty space also fly the camera
  * back out to the whole system (#304), so the classic list item that says the camera stays with a
  * deselected object is swapped for this one; the other items are the classic ones.
  */
@@ -268,7 +268,7 @@ const CLASSIC_DESELECT_ITEM = 'Click or tap a body, craft or label to open its i
 const CORNER_PLACES_ITEM =
   'Places and tabs: select a place and its panel opens with tabs. Expand widens a tab to its full tables and the map. The star follows a place. On a phone the Today hub is a sheet with a handle.'
 const CORNER_DESELECT_ITEM =
-  'Click or tap a body, craft or label to open its panel and fly the camera there. The camera then follows it as the clock runs, until you slide the view; choose it again to follow it again. Close, Back, Esc, or a click or tap on empty space closes it and flies the camera back out to the whole solar system; if you have chosen a view yourself since, the camera stays where you put it. Esc closes this guide first, or the close-up of a model when one is open.'
+  'Click or tap a body, craft or label to open its panel and fly the camera there. The camera then follows it as the clock runs, until you slide the view; choose it again to follow it again. Back out to the solar system (the panel’s button), Back, Esc, or a click or tap on empty space closes it and flies the camera back out to the whole solar system; if you have chosen a view yourself since, the camera stays where you put it. Esc closes this guide first, or the close-up of a model when one is open.'
 
 function cornerGettingAround(section: Section): Section {
   return {

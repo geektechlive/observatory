@@ -188,7 +188,7 @@ test.describe('at 1440 px', () => {
     const following = chrome(page).getByRole('button', { name: /Following/ })
     await expect(following).toContainText('1')
     // Home, then pick it from the list.
-    await panel(page).getByRole('button', { name: 'Close' }).click()
+    await panel(page).getByRole('button', { name: 'Back out to the solar system' }).click()
     await expect(panel(page)).toHaveCount(0)
     await following.click()
     const list = page.getByRole('region', { name: 'Following' })
@@ -272,7 +272,7 @@ test.describe('at 1440 px', () => {
     await open(page, '/?next=1#place=earth')
     await expect(panel(page)).toBeVisible({ timeout: 60_000 })
     await expect(chrome(page)).toHaveAttribute('data-stop', 'earth')
-    await panel(page).getByRole('button', { name: 'Close' }).click()
+    await panel(page).getByRole('button', { name: 'Back out to the solar system' }).click()
     await expect(chrome(page)).toHaveAttribute('data-stop', 'home')
   })
 })

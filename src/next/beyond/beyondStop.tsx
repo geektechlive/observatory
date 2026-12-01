@@ -18,6 +18,7 @@ export function beyondStop(now: TabDef): StopDef {
     id: 'beyond',
     label: 'Beyond',
     matches: (key) => BEYOND_KEYS.includes(key),
+    headingIsStop: true,
     tabs: [
       now,
       {

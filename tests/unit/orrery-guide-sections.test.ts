@@ -137,12 +137,12 @@ describe('the guide on the redesign’s home (#288)', () => {
     expect(corner?.blocks.slice(1)).toEqual(classic?.blocks.slice(1))
   })
 
-  it('says Close, Back, Esc and a click on empty space fly the camera back out to the system (#304)', () => {
+  it('says Back out, Back, Esc and a click on empty space fly the camera back out to the system (#304)', () => {
     const corner = CORNER_SECTIONS.find((s) => s.id === 'getting-around')
     const classic = SECTIONS.find((s) => s.id === 'getting-around')
     const text = corner ? sectionText(corner) : ''
     expect(text).toContain('back out to the whole solar system')
-    expect(text).toContain('Close')
+    expect(text).toContain('Back out to the solar system')
     expect(text).toContain('Back')
     expect(text).toContain('stays where you put it')
     expect(text).not.toContain('stays with it')

@@ -16,7 +16,8 @@ test.setTimeout(120_000)
 
 const HOME = 'heliosphere'
 const panel = (page: Page) => page.locator('aside[data-destination]')
-const close = (page: Page) => panel(page).getByRole('button', { name: 'Close', exact: true })
+const close = (page: Page) =>
+  panel(page).getByRole('button', { name: 'Back out to the solar system', exact: true })
 const hash = (page: Page) => page.evaluate(() => window.location.hash)
 
 /** Home, settled: the opening skipped, the camera on the home frame, no panel. */

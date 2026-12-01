@@ -186,7 +186,7 @@ test.describe('wide (1440 px)', () => {
     await pickSaturn(page)
     expect(await hash(page)).toBe('#place=saturn&tab=now')
     // Closing is a step too: Back reopens.
-    await panel(page).getByRole('button', { name: 'Close' }).click()
+    await panel(page).getByRole('button', { name: 'Back out to the solar system' }).click()
     await expect(panel(page)).toHaveCount(0)
     expect(await hash(page)).toBe('')
     await page.goBack()

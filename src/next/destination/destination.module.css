@@ -29,9 +29,23 @@ aside.frame {
   gap: var(--space-2);
 }
 
-/* The name takes the line and the buttons sit under it; expanded there is room for both. */
-.title {
+/* The name and its line of context take the line and the buttons sit under them; expanded there is
+   room for both. */
+.name {
   flex: 1 1 100%;
+  min-width: 0;
+}
+
+.context {
+  margin: var(--space-1) 0 0;
+  color: var(--next-ink-2);
+  font-family: var(--next-font-body);
+  font-size: var(--next-text-label);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.title {
   min-width: 0;
   margin: 0;
   color: var(--next-ink);
@@ -224,7 +238,7 @@ aside.frame {
 }
 
 /* Look closer folded the sheet to its header row (#205): the tabs go with the body. */
-aside.frame[data-expanded] .title {
+aside.frame[data-expanded] .name {
   flex-basis: 8ch;
 }
 

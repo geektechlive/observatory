@@ -19,6 +19,12 @@ function subscribePhone(onChange: () => void): () => void {
   }
 }
 
+/** The button's accessible name on every width (#346); a phone shortens only what it shows. */
+const BACK_OUT = 'Back out to the solar system'
+
+const joinContext = (name: string, context: string | undefined): string =>
+  context ? `${name}: ${context}` : name
+
 const isPhone = () => window.matchMedia(PHONE_QUERY).matches
 
 const isTextField = (t: EventTarget | null) =>
@@ -43,11 +49,17 @@ export function DestinationFrame({
   factsButton,
   factsState,
   objectKey,
+  context,
   classes: orrery,
   onClose,
   children,
 }: InspectorFrameProps) {
   const stop = stopForKey(objectKey)
+  // A stop that serves many objects names itself; the object goes in the line under the name.
+  const headingText = stop.headingIsStop ? stop.label : title
+  const contextLine =
+    stop.headingIsStop && title !== headingText ? joinContext(title, context) : context
+  const contextId = `${headingId}-context`
   const at = useDestination((s) => s.at)
   const storedTab = useDestination((s) => s.tab)
   const storedExpanded = useDestination((s) => s.expanded)
@@ -105,6 +117,7 @@ export function DestinationFrame({
       ref={ref}
       className={`${orrery.inspector} ${styles.frame ?? ''}`}
       aria-labelledby={headingId}
+      aria-describedby={contextLine ? contextId : undefined}
       data-facts={factsState}
       data-destination=""
       data-stop={stop.id}
@@ -113,14 +126,21 @@ export function DestinationFrame({
       data-side={expanded && !phone ? 'right' : undefined}
     >
       <div className={`${orrery.head} ${styles.head ?? ''}`}>
-        <h2
-          ref={heading}
-          id={headingId}
-          tabIndex={-1}
-          className={`${orrery.title} ${styles.title ?? ''}`}
-        >
-          {title}
-        </h2>
+        <div className={styles.name ?? ''}>
+          <h2
+            ref={heading}
+            id={headingId}
+            tabIndex={-1}
+            className={`${orrery.title} ${styles.title ?? ''}`}
+          >
+            {headingText}
+          </h2>
+          {contextLine && (
+            <p id={contextId} data-testid="destination-context" className={styles.context ?? ''}>
+              {contextLine}
+            </p>
+          )}
+        </div>
         <button
           type="button"
           className={styles.star ?? ''}
@@ -147,13 +167,14 @@ export function DestinationFrame({
         <button
           type="button"
           className={`${orrery.button} ${styles.control ?? ''}`}
+          aria-label={BACK_OUT}
           onClick={onClose}
         >
-          Close
+          {phone ? 'Back out' : BACK_OUT}
         </button>
       </div>
       <Tabs
-        label={title}
+        label={headingText}
         idBase={headingId}
         panelId={bodyId}
         panelClassName={orrery.body}

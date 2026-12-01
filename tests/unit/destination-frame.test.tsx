@@ -8,6 +8,8 @@ import { FOLLOW_KEY, useFollow } from '@/next/destination/followStore'
 
 afterEach(cleanup)
 
+const BACK_OUT = 'Back out to the solar system'
+
 beforeEach(() => {
   window.localStorage.clear()
   useFollow.setState({ keys: [] })
@@ -43,7 +45,7 @@ describe('the destination panel (#281)', () => {
       screen.getByRole('button', { name: 'Follow Jupiter' }).getAttribute('aria-pressed'),
     ).toBe('false')
     expect(screen.getByRole('button', { name: 'Expand' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: BACK_OUT })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Now' }).getAttribute('aria-selected')).toBe('true')
     // The card of live numbers is the same component the classic drawer shows.
     expect(screen.getByRole('tabpanel', { name: 'Now' }).textContent).toContain('From the Sun')
@@ -103,11 +105,69 @@ describe('the destination panel (#281)', () => {
     expect(screen.getByRole('button', { name: 'Expand' }).hasAttribute('aria-controls')).toBe(false)
   })
 
-  it('Close calls onClose', () => {
+  it('Back out to the solar system calls onClose', () => {
     const onClose = vi.fn()
     mount(onClose)
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: BACK_OUT }))
     expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('shows one line of context under the name, from the data the card has', () => {
+    mount()
+    const line = screen.getByTestId('destination-context')
+    expect(line.textContent).toMatch(/^Gas giant, \d+\.\d au from the Sun$/)
+    expect(screen.getByRole('complementary').getAttribute('aria-describedby')).toBe(line.id)
+  })
+
+  it('titles the Near Earth stop with its own name and keeps the object in the context line', () => {
+    render(
+      <Inspector
+        body="L1"
+        simMs={Date.UTC(2026, 10, 28)}
+        onClose={vi.fn()}
+        frame={DestinationFrame}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Near Earth' })).toBeTruthy()
+    expect(screen.getByTestId('destination-context').textContent).toBe(
+      'L1: Sun-Earth Lagrange point, 1.5 million km sunward of Earth',
+    )
+  })
+
+  it('titles the Beyond stop with its own name and keeps the craft in the context line', () => {
+    render(
+      <DestinationFrame
+        title="Voyager 1"
+        headingId="h"
+        bodyId="b"
+        factsButton={null}
+        factsState={undefined}
+        objectKey="naif:-31"
+        classes={{ inspector: '', head: '', title: '', body: '', button: '' }}
+        context="Spacecraft, 170 au from the Sun"
+        onClose={vi.fn()}
+      >
+        <p>card</p>
+      </DestinationFrame>,
+    )
+    expect(screen.getByRole('heading', { name: 'Beyond' })).toBeTruthy()
+    expect(screen.getByTestId('destination-context').textContent).toBe(
+      'Voyager 1: Spacecraft, 170 au from the Sun',
+    )
+    // Follow still names the object, not the stop.
+    expect(screen.getByRole('button', { name: 'Follow Voyager 1' })).toBeTruthy()
+  })
+
+  it('on a phone the button reads Back out but keeps its full accessible name', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    mount()
+    const button = screen.getByRole('button', { name: BACK_OUT })
+    expect(button.textContent).toBe('Back out')
   })
 
   it('an object with no stop of its own gets the fallback stop and its one tab, whatever the address says', () => {

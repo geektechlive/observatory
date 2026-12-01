@@ -6,7 +6,8 @@ import type { DsnLink } from '@/lib/dsn'
 import { formatLightTime, jdFromDate, PLANETS } from '@/lib/orrery'
 import { shortName } from '@/lib/orrery/asteroids'
 import { type BodyName, describePlanet, ORRERY_BODIES } from '@/lib/orrery/bodies'
-import type { OrreryEntry } from '@/lib/orrery/dwarfView'
+import { describeCraft } from '@/lib/orrery/craftState'
+import { entryState, type OrreryEntry } from '@/lib/orrery/dwarfView'
 import { isLookupKey } from '@/lib/orrery/lookupTrack'
 import type { ModelDescriptor } from '@/lib/orrery/modelDescriptor'
 import type { MoonBody } from '@/lib/orrery/moonState'
@@ -17,6 +18,14 @@ import type { OrreryNeo } from '@/schemas/orreryNeo'
 import type { Discos, Reentry } from '@/schemas/spaceTrack'
 
 import { L1_KEY } from './catalog'
+import {
+  approachContext,
+  craftContext,
+  L1_CONTEXT,
+  moonContext,
+  planetContext,
+  smallBodyContext,
+} from './contextLine'
 import { CraftFacts } from './CraftFacts'
 import { Distance } from './Distance'
 import { DwarfFacts } from './DwarfFacts'
@@ -177,6 +186,8 @@ export interface InspectorFrameProps {
   /** The Facts toggle, or null when the detail view is not open. */
   factsButton: ReactNode
   factsState: 'open' | 'collapsed' | undefined
+  /** One line of context under the name: what the object is, and where it is. The redesign's frame draws it. */
+  context?: string | undefined
   /** The scene key of the chosen object. */
   objectKey: string
   /**
@@ -259,10 +270,13 @@ export function Inspector({
 }: InspectorProps) {
   const headingId = useId()
   const bodyId = useId()
-  const framed = (title: string, children: ReactNode) => (
+  const jd = jdFromDate(new Date(simMs))
+  const earthTrack = tracks?.find((t) => t.naifId === '399') ?? null
+  const framed = (title: string, children: ReactNode, context?: string) => (
     <Frame
       ref={ref}
       title={title}
+      context={context}
       headingId={headingId}
       bodyId={bodyId}
       factsButton={<FactsButton facts={facts} controls={bodyId} />}
@@ -284,6 +298,9 @@ export function Inspector({
       ) : (
         <SmallBodyFacts entry={smallBody} simMs={simMs} />
       ),
+      smallBody.group === 'dwarfs' && smallBody.kind === 'moon'
+        ? moonContext(smallBody.parent.label)
+        : smallBodyContext(smallBody.group, sunDistance(entryState(smallBody, jd))),
     )
   }
   if (isLookupKey(body)) {
@@ -300,6 +317,7 @@ export function Inspector({
         loading={lookup?.loading ?? false}
         onRemove={onRemoveLookup ?? onClose}
       />,
+      'Looked up at JPL Horizons',
     )
   }
   if (isSatKey(body)) {
@@ -322,10 +340,9 @@ export function Inspector({
           </p>
         )}
       </>,
+      satellite ? `Satellite, NORAD ${satellite.noradId}` : 'Satellite',
     )
   }
-  const jd = jdFromDate(new Date(simMs))
-  const earthTrack = tracks?.find((t) => t.naifId === '399') ?? null
   const approach = neo?.approaches.find((a) => a.id === body)
   const scout = body.startsWith('scout:')
     ? neo?.scout?.objects.find((o) => `scout:${o.objectName}` === body)
@@ -340,7 +357,13 @@ export function Inspector({
     ) : null
   const nearTitle =
     body === L1_KEY ? 'L1' : approach ? shortName(approach.name) : scout ? scout.objectName : null
-  if (near) return framed(nearTitle ?? body, near)
+  const nearContext =
+    body === L1_KEY
+      ? L1_CONTEXT
+      : approach
+        ? approachContext(approach.closeApproach.distAu)
+        : 'New object on JPL Scout’s watch list'
+  if (near) return framed(nearTitle ?? body, near, nearContext)
   if (!isBodyName(body)) {
     const moon = moons?.find((m) => m.key === body)
     const track = tracks?.find((t) => t.id === body)
@@ -363,6 +386,11 @@ export function Inspector({
           <p className={styles.inspectorText ?? ''}>Not in the current data.</p>
         )}
       </>,
+      moon
+        ? moonContext(moon.parent)
+        : track
+          ? craftContext(track, sunDistance(describeCraft(track, earthTrack, jd)))
+          : undefined,
     )
   }
   const object = ORRERY_BODIES.find((b) => b.name === body)?.object
@@ -385,7 +413,17 @@ export function Inspector({
       {/* Only the redesign's frame draws the night side (#296), so only it credits the map. */}
       <ImageryFacts body={body} sun={sun} nightSide={Frame !== ClassicFrame} />
     </>,
+    planetContext(body, body === 'Sun' ? null : describePlanet(body, jd).sunDistanceAu),
   )
+}
+
+/** How far a state is from the Sun, au, or null with no state. */
+function sunDistance(
+  state: { position: { x: number; y: number; z: number } } | { sunDistanceAu: number } | null,
+): number | null {
+  if (state === null) return null
+  if ('sunDistanceAu' in state) return state.sunDistanceAu
+  return Math.hypot(state.position.x, state.position.y, state.position.z)
 }
 
 function PlanetFacts({

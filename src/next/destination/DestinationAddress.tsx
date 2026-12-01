@@ -73,7 +73,7 @@ export function DestinationAddress({
     latest.current = { selected, tab, select, clear, home }
   })
 
-  // Leaving a stop for home (Close, Back, Esc, a click on empty space) flies the camera back out
+  // Leaving a stop for home (Back out, Back, Esc, a click on empty space) flies the camera back out
   // to the home view, as ADR 0040 says; under reduced motion it cuts (#304). Not while an address
   // still waits to be applied: that is a pick on its way, not a return home.
   const shown = useRef(selected)

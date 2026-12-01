@@ -104,7 +104,7 @@ test.describe('home at 1440 px (a browser in Auckland)', () => {
     await open(page)
     await row(page, /Strongest quake/).click()
     await expect(panel(page)).toBeVisible({ timeout: 60_000 })
-    await panel(page).getByRole('button', { name: 'Close' }).click()
+    await panel(page).getByRole('button', { name: 'Back out to the solar system' }).click()
     await expect(panel(page)).toHaveCount(0)
     await expect(hub(page)).toBeVisible()
     await expect.poll(() => hash(page)).toBe('')

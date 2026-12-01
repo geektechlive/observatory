@@ -22,6 +22,7 @@ export function nearEarthStop(now: TabDef): StopDef {
     id: 'near-earth',
     label: 'Near Earth',
     matches: isNearEarthKey,
+    headingIsStop: true,
     tabs: [
       now,
       {

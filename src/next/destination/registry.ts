@@ -52,6 +52,11 @@ export interface StopDef {
   label: string
   /** Whether this stop is the place for a scene key (`Earth`, `naif:-31`). */
   matches: (key: string) => boolean
+  /**
+   * The panel's heading is the stop's own name, not the chosen object's (#346): Near Earth and
+   * Beyond serve several objects (L1, a craft, an asteroid), so the object moves to the context line.
+   */
+  headingIsStop?: boolean
   tabs: readonly TabDef[]
 }
 
