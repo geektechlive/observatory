@@ -28,7 +28,8 @@ export function earthStop(now: TabDef): StopDef {
         label: 'Quakes',
         Content: Quakes,
         mounts: {
-          // SeismicPanel (quakes, aftershocks); WorldMap in Expand.
+          // The hourly chart and QuakeTable/AftershockTable draw the quakes and odds in the short
+          // tab; SeismicPanel (quakes, aftershocks) and WorldMap are in Expand (#350).
           sources: ['quakes', 'aftershocks'],
           panels: ['SeismicPanel', 'WorldMap'],
         },

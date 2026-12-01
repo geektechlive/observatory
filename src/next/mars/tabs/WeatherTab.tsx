@@ -24,8 +24,6 @@ function readingLine(sol: number, date: string, age: number | null): string {
   return `Sol ${sol.toLocaleString('en-US')}, ${date === '' ? 'no date given' : readingDate(date)}${when}.`
 }
 
-const deg = (v: number | null) => (v === null ? null : `${String(Math.round(v))}°C`)
-
 /**
  * Weather (#286): Curiosity's REMS station at Gale Crater, with the reading's own date and age up
  * front. The feed answers, but its newest sol can be months old (#267: it once answered with a
@@ -39,18 +37,16 @@ export function WeatherTab() {
   const now = useNow(HOUR_MS).getTime()
   const age = data ? readingAge(data.terrestrialDate, now) : null
   const stale = age !== null && age > STALE_DAYS
-  const numbers: LeadNumber[] = []
-  if (data) {
-    const high = deg(data.maxTemp)
-    const low = deg(data.minTemp)
-    if (high) numbers.push({ value: high, label: 'high' })
-    if (low) numbers.push({ value: low, label: 'low' })
-  }
   // An unreadable date cannot be aged, so it is never taken for a fresh reading.
   const warning = age === null ? UNREADABLE : stale ? OLD : ''
   const sentence = data ? `${readingLine(data.sol, data.terrestrialDate, age)}${warning}` : ''
   const sunrise = data ? solarTime(data.sunrise) : null
   const sunset = data ? solarTime(data.sunset) : null
+  // The big numbers are the ones the Mars Weather panel below does not draw: it has the high, low
+  // and pressure, so saying them here too was the same figures twice (#350).
+  const numbers: LeadNumber[] = []
+  if (sunrise) numbers.push({ value: sunrise, label: 'sunrise, Mars time' })
+  if (sunset) numbers.push({ value: sunset, label: 'sunset, Mars time' })
 
   return (
     <div className={earth.tab ?? ''}>
@@ -62,22 +58,6 @@ export function WeatherTab() {
             ? 'Loading the last reading…'
             : 'Curiosity’s weather feed is not answering, so there is no reading to show. Nothing is estimated.'}
         </p>
-      )}
-      {(sunrise || sunset) && (
-        <dl className={earth.facts ?? ''} aria-label="Sunrise and sunset at Gale Crater">
-          {sunrise && (
-            <div>
-              <dt>Sunrise</dt>
-              <dd>{sunrise}</dd>
-            </div>
-          )}
-          {sunset && (
-            <div>
-              <dt>Sunset</dt>
-              <dd>{sunset}</dd>
-            </div>
-          )}
-        </dl>
       )}
       {(sunrise || sunset) && (
         <p className={earth.source ?? ''}>

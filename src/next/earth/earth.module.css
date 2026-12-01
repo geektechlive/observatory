@@ -372,3 +372,35 @@
 .tab svg[aria-label^='Planet positions'] text {
   font-size: var(--next-text-source);
 }
+
+/* The Quakes tab's hourly chart (#350): one bar per hour, the oldest at the left. Ink for an
+   ordinary hour; the hazard colour only for an hour with an M6 or bigger (`quakeStatus`). Nothing moves. */
+.hours {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.bars {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 56px;
+  border-bottom: 1px solid var(--next-rule);
+}
+
+.bar {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--next-ink-3);
+}
+
+.barEmpty {
+  height: 1px;
+  background: var(--next-rule-strong);
+}
+
+.barHazard {
+  background: var(--next-hazard);
+}

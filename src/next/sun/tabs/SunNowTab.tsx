@@ -9,26 +9,28 @@ import { Plate } from '../../earth/Plate'
 import own from '../sun.module.css'
 import { SunLead } from '../SunLead'
 
-/** The stage's width: its disc is the same share of it either way (`SunStage`'s DISC_SHARE). */
-const STAGE_PX = 460
+/** The stage's width in Expand: its disc is the same share of it at any size (`SunStage`'s DISC_SHARE). */
 const STAGE_EXPANDED_PX = 640
 
 /**
- * Now (#285): the flare class and flux in numbers, the Sun's own disc from SDO in five
- * wavelengths with SWPC's numbered regions on it and the GOES class beside it, the NOAA scales
- * (observed now, then the forecast chances), and last the Inspector's card for the Sun, so
- * nothing it showed is lost. Expand makes the disc larger.
+ * Now (#285, #350): the flare class and flux in numbers, the NOAA scales (observed now, then the
+ * forecast chances), and last the Inspector's card for the Sun, so nothing it showed is lost. The
+ * Sun's own disc from SDO in five wavelengths with SWPC's numbered regions on it and the GOES class
+ * beside it is in Expand only: the orrery already draws the Sun behind the short panel, and a
+ * second disc under it said the same thing twice.
  */
 export function SunNowTab({ children }: TabContentProps) {
   const expanded = useExpanded('Sun')
   return (
     <div className={styles.tab ?? ''}>
       <SunLead />
-      <div className={own.stage ?? ''}>
-        <ErrorBoundary label="Sun">
-          <SunStage size={expanded ? STAGE_EXPANDED_PX : STAGE_PX} expanded={expanded} />
-        </ErrorBoundary>
-      </div>
+      {expanded && (
+        <div className={own.stage ?? ''}>
+          <ErrorBoundary label="Sun">
+            <SunStage size={STAGE_EXPANDED_PX} expanded />
+          </ErrorBoundary>
+        </div>
+      )}
       <ErrorBoundary label="Solar Activity">
         <Plate>
           <SolarActivityPanel />

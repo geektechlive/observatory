@@ -94,9 +94,11 @@ test.describe('the four stops (1440 px, a browser in Auckland)', () => {
     await expect(body(page)).toContainText('not today’s weather')
     await expect(body(page)).toContainText('-5°C')
     // Sunrise and sunset are Mars solar time, labelled so, and not shifted by this browser's zone.
-    const sun = body(page).getByLabel('Sunrise and sunset at Gale Crater')
+    const sun = body(page).locator('[data-lead]')
     await expect(sun).toContainText('06:46')
     await expect(sun).toContainText('18:51')
+    // The high and low are the panel's, once: the lead does not say them again (#350).
+    await expect(sun).not.toContainText('°C')
     await expect(body(page)).toContainText('Mars local solar time')
     await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Mars')
     await expect.poll(() => hash(page)).toBe('#place=mars')

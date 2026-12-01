@@ -73,16 +73,27 @@ describe.each(['America/Chicago', 'Pacific/Auckland'])('Mars Weather tab in %s',
     render(<WeatherTab />)
     expect(screen.getByText(/Sol 4,995, 25 Aug 2026 \(96 days ago\)/)).toBeTruthy()
     expect(screen.getByText(/not today.s weather/)).toBeTruthy()
-    expect(screen.getByText('-5°C')).toBeTruthy()
-    expect(screen.getByText('-71°C')).toBeTruthy()
+  })
+
+  it('does not repeat the high and low the Mars Weather panel below already shows (#350)', () => {
+    answerMars(mars())
+    render(<WeatherTab />)
+    // The panel is mocked here, so any temperature on the page came from the tab's own lead.
+    expect(screen.queryByText(/°C/)).toBeNull()
+    expect(screen.queryByText('high')).toBeNull()
+    expect(screen.queryByText('low')).toBeNull()
   })
 
   it('shows sunrise and sunset as Mars local solar time, as the feed wrote them', () => {
     answerMars(mars())
     render(<WeatherTab />)
-    const facts = screen.getByLabelText('Sunrise and sunset at Gale Crater')
-    expect(within(facts).getByText('06:46')).toBeTruthy()
-    expect(within(facts).getByText('18:51')).toBeTruthy()
+    const lead = document.querySelector<HTMLElement>('[data-lead]')
+    expect(lead).not.toBeNull()
+    if (!lead) return
+    expect(within(lead).getByText('06:46')).toBeTruthy()
+    expect(within(lead).getByText('18:51')).toBeTruthy()
+    expect(within(lead).getByText(/sunrise/i)).toBeTruthy()
+    expect(within(lead).getByText(/sunset/i)).toBeTruthy()
     expect(
       screen.getByText(/Mars local solar time at Gale Crater, not a clock on Earth/),
     ).toBeTruthy()
@@ -113,7 +124,7 @@ describe('Mars Weather tab, with no reading', () => {
     answerMars(undefined)
     render(<WeatherTab />)
     expect(screen.getByRole('status').textContent).toMatch(/not answering, so there is no reading/)
-    expect(screen.queryByLabelText('Sunrise and sunset at Gale Crater')).toBeNull()
+    expect(screen.queryByText(/sunrise/i)).toBeNull()
     expect(screen.queryByText(/°C/)).toBeNull()
   })
 

@@ -28,8 +28,9 @@ export function sunStop(now: TabDef): StopDef {
         label: now.label,
         Content: Now,
         mounts: {
-          // SunStage (the disc, SDO's times, SWPC's region marks) and SolarActivityPanel (GOES
-          // X-ray and the NOAA scales); SunLead shows the current flux from the same feed.
+          // SunStage (the disc, SDO's times, SWPC's region marks) is in Expand only (#350: the
+          // orrery already draws the Sun behind the short panel); SolarActivityPanel (GOES X-ray
+          // and the NOAA scales) is always there; SunLead shows the current flux from the same feed.
           sources: ['solar-activity', ...now.mounts.sources],
           panels: ['SunStage', 'SolarActivityPanel'],
         },

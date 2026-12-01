@@ -9,16 +9,19 @@ import styles from '../earth.module.css'
 import { EarthMap } from '../EarthMap'
 import { Lead } from '../Lead'
 import { Plate } from '../Plate'
+import { QuakeHours } from '../QuakeHours'
 import { quakeLead } from '../quakeLead'
 import { QuakeTable } from '../QuakeTable'
 
 const CLOCK_TICK_MS = 60_000
 
 /**
- * Quakes (#283): the USGS 24-hour feed. The console's panel (the four strongest and USGS's
- * aftershock odds) sits under the lead; below it, every quake with its depth, tsunami flag and
- * USGS page, and the aftershock odds for the next day as well as the week. Expand lists every
- * row and every forecast, and shows the flat map with the quakes on it.
+ * Quakes (#283, #350): the USGS 24-hour feed. The lead's numbers, one sentence, the hourly chart
+ * (quakes per hour, red for an M5 hour), then every quake with its depth, tsunami flag and USGS
+ * page, and the aftershock odds for the next day as well as the week. Each fact is said once: the
+ * console's SeismicPanel (the four strongest, USGS's aftershock odds) is the table and odds again,
+ * so it is drawn only in Expand, where the lists are complete and the map is beside them. Expand
+ * lists every row and every forecast, and shows the flat map with the quakes on it.
  */
 export function QuakesTab() {
   const expanded = useExpanded('Earth')
@@ -40,15 +43,18 @@ export function QuakesTab() {
           ]}
         >
           {strongest
-            ? `The strongest was near ${strongest.place}. Spikes on Earth mark each quake; taller is stronger.`
+            ? 'Spikes on Earth mark each quake; taller is stronger. The table names them.'
             : 'No quakes in the last 24 hours.'}
         </Lead>
       )}
-      <ErrorBoundary label="Seismic">
-        <Plate>
-          <SeismicPanel />
-        </Plate>
-      </ErrorBoundary>
+      {data && <QuakeHours quakes={data.quakes} now={now} />}
+      {expanded && (
+        <ErrorBoundary label="Seismic">
+          <Plate>
+            <SeismicPanel />
+          </Plate>
+        </ErrorBoundary>
+      )}
       <ErrorBoundary label="Quakes">
         <QuakeTable all={expanded} />
       </ErrorBoundary>

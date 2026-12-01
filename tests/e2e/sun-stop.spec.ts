@@ -67,7 +67,7 @@ test.describe('the Sun stop (1440 px)', () => {
     await expect.poll(() => hash(page)).toBe('#place=sun&tab=forecast')
   })
 
-  test('Now has the flare class and flux, the disc with its wavelengths and region marks, the scales and the Sun card', async ({
+  test('Now has the flare class and flux, the scales and the Sun card, and Expand adds the disc with its wavelengths and region marks', async ({
     page,
   }) => {
     await openSun(page)
@@ -79,13 +79,16 @@ test.describe('the Sun stop (1440 px)', () => {
     // innerText applies the CSS: the unit stays W/m², it is not upper-cased to W/M² (mega).
     expect(await flux.evaluate((el) => (el as HTMLElement).innerText)).toContain('W/m²')
     await expect(body(page)).toContainText('GOES X-ray flux')
+    await expect(body(page).getByRole('table', { name: 'NOAA space weather scales' })).toBeVisible()
+    // The Inspector's card for the Sun comes last, so nothing it said is lost.
+    await expect(body(page)).toContainText('origin of this view')
+    // The orrery already draws the Sun behind the panel: no second disc in the short tab (#350).
+    await expect(body(page).getByRole('img', { name: 'Sun at 0171' })).toHaveCount(0)
+    await expand(page).click()
     await expect(body(page).getByRole('img', { name: 'Sun at 0171' })).toBeAttached()
     const waves = body(page).getByRole('group', { name: 'Wavelength' })
     await expect(waves.getByRole('button')).toHaveCount(5)
     await expect(body(page).getByRole('button', { name: 'Regions' })).toBeVisible()
-    await expect(body(page).getByRole('table', { name: 'NOAA space weather scales' })).toBeVisible()
-    // The Inspector's card for the Sun comes last, so nothing it said is lost.
-    await expect(body(page)).toContainText('origin of this view')
     await waves.getByRole('button', { name: '304Å' }).click()
     await expect(body(page).getByRole('img', { name: 'Sun at 0304' })).toBeAttached()
   })
