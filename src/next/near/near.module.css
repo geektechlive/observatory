@@ -47,3 +47,11 @@
 .exoplanets {
   --signal: var(--next-ink);
 }
+
+/* The console's table has six columns and runs past a 440 px panel, cutting DIAMETER off (#352).
+   The short tab drops the velocity column (4); Expand (`data-all`) keeps all six. The hazard flag
+   (the last column) stays: a watch name is also marked by its glyph, never by colour alone. The
+   cells' classes are hashed, so they are found by position. */
+.approaches:not([data-all]) :is(th, td):nth-child(4) {
+  display: none;
+}
