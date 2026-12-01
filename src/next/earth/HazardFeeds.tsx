@@ -9,6 +9,7 @@ import { panelView } from '@/lib/panelView'
 import { gdacsStatus } from '@/lib/severity'
 
 import styles from './earth.module.css'
+import { gdacsCountries } from './gdacsCountries'
 
 const SHORT = 5
 const EVERY_ROW = Number.POSITIVE_INFINITY
@@ -91,6 +92,7 @@ function GdacsAlerts({ all }: FeedProps) {
             <ul className={styles.list ?? ''}>
               {view.data.events.slice(0, all ? EVERY_ROW : SHORT).map((d) => {
                 const hazard = gdacsStatus(d.alert) === 'hazard'
+                const countries = gdacsCountries(d.country)
                 return (
                   <li key={d.id} className={styles.row ?? ''}>
                     <span
@@ -101,7 +103,7 @@ function GdacsAlerts({ all }: FeedProps) {
                     </span>
                     <span className={styles.rowText ?? ''}>
                       {GDACS_TYPE[d.type] ?? d.type}: {d.name}
-                      {d.country ? `, ${d.country}` : ''}
+                      {countries ? `, ${countries}` : ''}
                     </span>
                     <span className={styles.rowMeta ?? ''}>{d.alert}</span>
                   </li>
