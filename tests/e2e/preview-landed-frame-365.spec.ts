@@ -35,15 +35,23 @@ test('a resize mid-flight to the Moon lands it as the Moon, once the camera is a
   await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-landed', 'Mars', {
     timeout: 60_000,
   })
-  const atMars = (await settled(page)).position
+  const atMars = (await cameraNow(page)).position
 
   await place(page, 'moon')
   await expect.poll(() => awayFrom(page, atMars), { timeout: 30_000 }).toBeGreaterThan(0.2)
+  // Flying: Mars's mark went at the pick and the Moon's is not there yet.
   expect(await landed(page)).toBeNull()
 
-  // Mid-flight: the window changes size, which refits the Moon's frame.
+  // Mid-flight: the window changes size, which refits the Moon's frame. Once the renderer has
+  // drawn on at the new size, the pick has still not landed: a cut would have landed it.
   await page.setViewportSize({ width: 1280, height: 800 })
-  expect(await landed(page)).not.toBe('Mars')
+  await expect
+    .poll(() => orreryCanvas(page).evaluate((c) => c.clientHeight), { intervals: [20] })
+    .toBeLessThanOrEqual(800)
+  const draws = async () => Number(await orreryCanvas(page).getAttribute('data-orrery-draws'))
+  const drawn = await draws()
+  await expect.poll(draws, { timeout: 10_000 }).toBeGreaterThan(drawn + 1)
+  expect(await landed(page)).toBeNull()
 
   // The mark names the Moon, and when it does the camera is at the Moon's frame: it has not moved
   // on from where it was when the mark appeared (a drift is a few px, a flight is the whole way).
