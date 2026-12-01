@@ -32,11 +32,11 @@
    sheet. It rises once, 200 ms, and reduced motion cuts it. Nothing here loops. */
 .hub[data-placement='sheet'] {
   flex: 1 1 auto;
+  padding-block-start: 0;
   padding-inline: var(--space-3);
   border-top: 0;
   background: var(--next-field);
   overflow-y: auto;
-  animation: today-rise 200ms ease-out;
 }
 
 @keyframes today-rise {
@@ -48,12 +48,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hub[data-placement='sheet'] {
-    animation: none;
   }
 }
 
@@ -187,12 +181,20 @@
   white-space: nowrap;
 }
 
+/* Raised, Expand is drawn in the handle's own row, at its right end (#354): the hub's heading left
+   the picture, so a row of its own held only this control, a ~110 px band. The handle's count goes
+   while the sheet is up (the Today tab says it: "08 things to look at"). */
 .sheet[data-raised] .handleCount {
-  margin-inline-start: auto;
+  display: none;
 }
 
 .hub[data-placement='sheet'] .head {
-  justify-content: flex-end;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: stretch;
 }
 
 /* Wide, expanded: wider, from the left, as the destination panel's Expand is from the right. It
@@ -227,6 +229,18 @@
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+}
+
+/* The sheet's rise is on the content, not the hub: a transform on the hub would make it the
+   containing block of the Expand control, which is placed against the sheet (#354). */
+.hub[data-placement='sheet'] .tabs {
+  animation: today-rise 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub[data-placement='sheet'] .tabs {
+    animation: none;
+  }
 }
 
 /* One row of four tabs. A little tighter than a stop's so "Picture of the day" fits at 380 px; on a
