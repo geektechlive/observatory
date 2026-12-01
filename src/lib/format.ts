@@ -30,6 +30,25 @@ export function formatKt(kt: string | null | undefined): string {
   return `${n.toFixed(1)} kt`
 }
 
+const HAS_ZONE = /(?:Z|[+-]\d{2}:?\d{2})$/i
+
+/**
+ * Milliseconds since the epoch for an upstream time that names no zone but is UTC (CNEOS
+ * "2026-10-04 03:14:45"; SWPC "2026-12-01 05:01:48.073", which matches the "Issue Time: ... UTC"
+ * line in its own message), #302. A time that names its zone keeps it; NaN for text that is not a
+ * time. Lives here, in the first load, so two lazy panels share it without a chunk of its own.
+ */
+export function utcMs(date: string): number {
+  const iso = date.trim().replace(' ', 'T')
+  return Date.parse(HAS_ZONE.test(iso) ? iso : `${iso}Z`)
+}
+
+/** The same time as an ISO string that names UTC, for `formatDateUtc` and `formatRelativeTime`. */
+export function utcIso(date: string): string {
+  const t = utcMs(date)
+  return Number.isFinite(t) ? new Date(t).toISOString() : date
+}
+
 export function formatDateUtc(iso: string): string {
   try {
     return new Date(iso).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'

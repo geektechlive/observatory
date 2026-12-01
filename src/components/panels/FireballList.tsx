@@ -5,7 +5,7 @@ import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { useFireball } from '@/hooks/useFireball'
 import { fireballDateUtc, fireballRelative } from '@/lib/fireballTime'
-import { formatDateUtc, formatKt, formatRelativeTime } from '@/lib/format'
+import { formatDateUtc, formatKt, formatRelativeTime, utcIso } from '@/lib/format'
 import { panelView } from '@/lib/panelView'
 
 import styles from './fireball-list.module.css'
@@ -15,7 +15,7 @@ const CONSOLE_ROWS = 8
 
 /**
  * `all`: every fireball the feed carries (30), not the 8 the console shows, with each time read as
- * the UTC it is (#286); the console reads the zone-less CNEOS time as local.
+ * the UTC it is (#286); the console's own list reads it as UTC too, through `utcIso` (#302).
  */
 export function FireballList({ all = false }: { all?: boolean } = {}) {
   const query = useFireball()
@@ -72,7 +72,7 @@ export function FireballList({ all = false }: { all?: boolean } = {}) {
               <li key={`${fb.date}-${idx}`} className={styles.item ?? ''}>
                 <div className={styles.itemTop ?? ''}>
                   <span className={styles.relTime ?? ''}>
-                    {all ? fireballRelative(fb.date) : formatRelativeTime(fb.date)}
+                    {all ? fireballRelative(fb.date) : formatRelativeTime(utcIso(fb.date))}
                   </span>
                   <Readout value={formatKt(fb.impactE)} className={styles.energy ?? ''} />
                 </div>
@@ -81,7 +81,7 @@ export function FireballList({ all = false }: { all?: boolean } = {}) {
                     <div className={styles.energyFill ?? ''} style={{ width: `${energyPct}%` }} />
                   </div>
                 )}
-                <Label>{all ? fireballDateUtc(fb.date) : formatDateUtc(fb.date)}</Label>
+                <Label>{all ? fireballDateUtc(fb.date) : formatDateUtc(utcIso(fb.date))}</Label>
                 <div className={styles.itemBottom ?? ''}>
                   {vel && (
                     <>

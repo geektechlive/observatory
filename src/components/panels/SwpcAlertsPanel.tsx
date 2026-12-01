@@ -2,7 +2,7 @@ import { DataAge } from '@/components/ui/DataAge'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { PanelState } from '@/components/ui/PanelState'
 import { useSwpcAlerts } from '@/hooks/useSwpcAlerts'
-import { formatRelativeTime } from '@/lib/format'
+import { formatRelativeTime, utcIso } from '@/lib/format'
 import { panelView } from '@/lib/panelView'
 import { statusVar } from '@/lib/severity'
 
@@ -60,7 +60,7 @@ export function SwpcAlertsPanel({ all = false }: { all?: boolean }) {
                 {a.productId || 'SWPC'}
               </span>
               {a.issued && (
-                <span className={styles.time ?? ''}>{formatRelativeTime(a.issued)}</span>
+                <span className={styles.time ?? ''}>{formatRelativeTime(utcIso(a.issued))}</span>
               )}
             </div>
             <span className={styles.summary ?? ''}>{a.summary}</span>

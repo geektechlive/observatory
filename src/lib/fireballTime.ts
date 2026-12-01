@@ -1,17 +1,16 @@
 /**
  * CNEOS writes a fireball's time as "2026-10-04 03:14:45": UTC, with no zone named. `new Date()` on
  * that string reads it as the browser's local time, so the same fireball showed hours off for anyone
- * west or east of Greenwich. These read it as UTC. In `format.ts` the console's list still does not
- * (it is unchanged on purpose, #286).
+ * west or east of Greenwich. These read it as UTC. The console's list reads it through `utcIso` in format.ts (#302).
  */
-const HAS_ZONE = /(?:Z|[+-]\d{2}:?\d{2})$/i
+import { utcMs } from '@/lib/format'
+
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
 /** Milliseconds since the epoch for a CNEOS time, read as UTC; NaN for text that is not a time. */
 export function fireballMs(date: string): number {
-  const iso = date.trim().replace(' ', 'T')
-  return Date.parse(HAS_ZONE.test(iso) ? iso : `${iso}Z`)
+  return utcMs(date)
 }
 
 /** "2026-10-04 03:14 UTC", the same minute whatever zone the browser is in. */
