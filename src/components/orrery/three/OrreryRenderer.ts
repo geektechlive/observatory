@@ -497,6 +497,25 @@ export class OrreryRenderer {
   private presetPristine = true
   /** Px of the stage covered by the inspector, so the focus sits in what is left (#91). */
   private inset = { right: 0, bottom: 0, top: 0 }
+  /**
+   * The key of the pick the camera is on its way to, or has reached (#349): `data-orrery-landed`
+   * carries it once the flight is in, so the destination panel can open when it settles. Set at a
+   * pick (`focusOn`), cleared when another pick starts or the focus is let go. A refit never
+   * clears it (the panel opening is itself a refit).
+   */
+  private landing: SceneKey | null = null
+
+  /** A pick begins (or, with null, none is in force): the landed mark goes until it arrives. */
+  private beginLanding(key: SceneKey | null): void {
+    this.landing = key
+    delete this.canvas.dataset['orreryLanded']
+  }
+
+  /** The camera is where the pick sends it (a flight ended or was cut, a drag took over). */
+  private land(): void {
+    if (this.landing !== null) this.canvas.dataset['orreryLanded'] = this.landing
+  }
+
   /** A camera fly in progress: from/to positions and targets, wall-clock start. */
   private flight: {
     fromPos: Vector3
@@ -1753,6 +1772,7 @@ export class OrreryRenderer {
     // a removed key (#186). The camera stays where it is.
     if (followed && this.focusBody !== null && !this.lookup.has(this.focusBody)) {
       this.focusBody = null
+      this.beginLanding(null)
       this.models.show(null, null)
       delete this.canvas.dataset['orreryFocus']
     }
@@ -1785,6 +1805,7 @@ export class OrreryRenderer {
     const focus = this.focusBody
     if (followed && focus !== null && !this.small.groupOn(focus)) {
       this.focusBody = null
+      this.beginLanding(null)
       delete this.canvas.dataset['orreryFocus']
     }
     this.updateBodies(true)
@@ -1922,6 +1943,7 @@ export class OrreryRenderer {
       this.camera.position.copy(f.toPos)
       this.controls.target.copy(f.toTarget)
       this.flight = null
+      this.land()
       this.drift.arrive(performance.now())
     }
     this.markDirty()
@@ -2038,7 +2060,13 @@ export class OrreryRenderer {
    * Heliosphere also holds every deep-space craft drawn, in 3D and above the time bar
    * (#93: Voyager 2, 90 au south of the ecliptic, fell below a ring-only frame).
    */
-  applyPreset(preset: FocusPreset, instant = this.reducedMotion): void {
+  applyPreset(
+    preset: FocusPreset,
+    instant = this.reducedMotion,
+    landing: SceneKey | null = null,
+  ): void {
+    // A preset that is not a pick (home, a lesson) is not a landing: the mark goes (#349).
+    this.beginLanding(landing)
     // Back at the visitor's own view first, so the preset's flight starts there: from the
     // fly-in's spot a few metres off the craft it swung up to 160 degrees (owner, 2026-11-20).
     this.endFly(true)
@@ -2088,6 +2116,7 @@ export class OrreryRenderer {
     this.endFly(true)
     this.flight = null
     this.focusBody = null
+    this.beginLanding(null)
     this.preset = null
     this.canvas.dataset['orreryFocus'] = ''
     this.models.show(null, null)
@@ -2208,7 +2237,8 @@ export class OrreryRenderer {
     // craft move, would snap the picture back mid-drift (#279).
     this.refitting = true
     try {
-      this.applyPreset(this.preset, true)
+      // A refit is not a new pick: it keeps the landing it is part of (#349).
+      this.applyPreset(this.preset, true, this.landing)
     } finally {
       this.refitting = false
     }
@@ -2223,8 +2253,11 @@ export class OrreryRenderer {
     }
     // A satellite (#98): the camera stays where the points are pickable (a tap chose it
     // there); otherwise (search) the Earth orbit view. Its marker shows which one.
+    this.beginLanding(name)
     if (isSatKey(name)) {
       if (!this.sats.pickable()) this.applyEarthPreset('orbit', instant)
+      // Where the points are pickable the camera stays: nowhere to fly, so it has landed.
+      else this.land()
       return
     }
     this.updateBodies(true)
@@ -2235,7 +2268,7 @@ export class OrreryRenderer {
     // the page's selection.
     const frame = arrivalPlan(this.arrivals.get(name))
     if (frame.kind === 'frame') {
-      this.applyPreset(frame.preset, instant)
+      this.applyPreset(frame.preset, instant, name)
       return
     }
     // Near Earth, aim where the object sits once the flight is in, with the frame open.
@@ -2249,6 +2282,8 @@ export class OrreryRenderer {
       !this.lookupPosition(name) &&
       !this.small.position(name)
     ) {
+      // Nowhere to fly to: the pick has landed where the camera is.
+      this.land()
       return
     }
     this.focusBody = name
@@ -2419,6 +2454,7 @@ export class OrreryRenderer {
       else this.drift.resetAngle()
       this.syncMinDistance()
       this.controls.update()
+      this.land()
       this.markDirty()
       return
     }
@@ -2497,6 +2533,8 @@ export class OrreryRenderer {
   private readonly onUserCamera = () => {
     // A drag or zoom in the fly-in's flight stops it where it is; in the way back, finishes it.
     if (this.fly && this.fly.interrupt() === 'done') this.endFly(true)
+    // A drag or zoom that cancels a pick's flight lands it where the camera is (#349).
+    if (this.flight) this.land()
     this.flight = null
     // Any input holds the drift until the next arrival (shipDrift.ts, #279).
     this.drift.hold(performance.now())
@@ -2891,6 +2929,7 @@ export class OrreryRenderer {
         this.controls.target.copy(this.shipPose.target)
         if (done) {
           this.flight = null
+          this.land()
           // Arrived: the drift may run again, from here (input since the last arrival held it).
           this.drift.arrive(now)
         }
@@ -2901,6 +2940,7 @@ export class OrreryRenderer {
         this.controls.target.lerpVectors(f.fromTarget, f.toTarget, k)
         if (t >= 1) {
           this.flight = null
+          this.land()
           // Any arrival frees the drift (a classic blend too); a refit blend keeps the angle.
           this.drift.arrive(now, true)
         }

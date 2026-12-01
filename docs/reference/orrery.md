@@ -745,6 +745,12 @@ running this frame).
   turn) after a resize, `setFrameReserve` or the heliosphere refit; the inspector opening or closing
   on a looked-up object does the same through `refitPose`, and on a close approach (whose view keeps
   the camera's side) the angle is simply not reset. The picture does not snap back mid-drift.
+- **Landed (#349).** The canvas says when a pick's flight is in: `data-orrery-landed` is the pick's key
+  (`focusOn`'s name, so the Moon and the heliosphere stops, which are frames and have no `focusBody`,
+  report too) and is absent while it flies. It is written where the flight ends (both animators), on a
+  cut (reduced motion, an instant move), when a drag or zoom cancels the flight, and at once when there
+  is nowhere to fly. `focusOn` and any non-pick preset clear it (`beginLanding`); a refit never does,
+  because the destination panel opening is itself a refit and would close and reopen the panel.
 - **Bundle.** The new modules live in the `OrreryRenderer` chunk; its budget is raised (see the commit
   message and `scripts/check-bundle.mjs`). The first load does not change.
 - **Tests:** `orrery-ship-flight.test.ts`, `orrery-ship-drift.test.ts`, `tests/e2e/orrery-ship-camera.spec.ts`.
