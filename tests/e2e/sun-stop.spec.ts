@@ -83,14 +83,17 @@ test.describe('the Sun stop (1440 px)', () => {
     // The Inspector's card for the Sun comes last, so nothing it said is lost.
     await expect(body(page)).toContainText('origin of this view')
     // The orrery already draws the Sun behind the panel: no second disc in the short tab (#350).
-    await expect(body(page).getByRole('img', { name: 'Sun at 0171' })).toHaveCount(0)
+    const disc171 = body(page).getByRole('img', { name: /^The Sun in extreme ultraviolet, 171 Å/ })
+    await expect(disc171).toHaveCount(0)
     await expand(page).click()
-    await expect(body(page).getByRole('img', { name: 'Sun at 0171' })).toBeAttached()
+    await expect(disc171).toBeAttached()
     const waves = body(page).getByRole('group', { name: 'Wavelength' })
     await expect(waves.getByRole('button')).toHaveCount(5)
     await expect(body(page).getByRole('button', { name: 'Regions' })).toBeVisible()
     await waves.getByRole('button', { name: '304Å' }).click()
-    await expect(body(page).getByRole('img', { name: 'Sun at 0304' })).toBeAttached()
+    await expect(
+      body(page).getByRole('img', { name: /^The Sun in extreme ultraviolet, 304 Å/ }),
+    ).toBeAttached()
   })
 
   test('Wind and storms has the wind, Kp, Dst and the CME model; Expand adds the recent Kp', async ({
