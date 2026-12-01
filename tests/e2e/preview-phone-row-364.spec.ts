@@ -79,7 +79,7 @@ const right = (b: Box) => b.x + b.width
 /** Up to this width the collapsed row shows LIVE's light alone (chrome.module.css). */
 const NO_WORD_BELOW = 374
 
-for (const width of [320, 360, 390]) {
+for (const width of [320, 360, 375, 390]) {
   test.describe(`the collapsed row at ${String(width)} px (#364)`, () => {
     test.use({ viewport: { width, height: 568 }, hasTouch: true, isMobile: true })
 
