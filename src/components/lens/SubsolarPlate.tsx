@@ -1,5 +1,6 @@
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react'
 
+import { NO_VALUE } from '@/lib/noValue'
 import { subsolarPoint } from '@/lib/solar'
 
 import styles from './lens.module.css'
@@ -49,7 +50,7 @@ export function SubsolarPlate({ ref }: { ref?: Ref<SubsolarPlateHandle> }) {
       <span className={styles.engrave ?? ''}>Sub-solar</span>
       <span className={styles.readout ?? ''}>{fmt(sub.lat, sub.lon)}</span>
       <span className={styles.faint ?? ''}>
-        facing <span ref={facing}>—</span>
+        facing <span ref={facing}>{NO_VALUE}</span>
       </span>
     </div>
   )

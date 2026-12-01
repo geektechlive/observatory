@@ -5,6 +5,7 @@ import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { Sparkline } from '@/components/ui/Sparkline'
 import { useSolarWind } from '@/hooks/useSolarWind'
+import { NO_VALUE } from '@/lib/noValue'
 import { panelView } from '@/lib/panelView'
 import { bzStatus, kpStatus, statusVar } from '@/lib/severity'
 
@@ -58,7 +59,7 @@ export function SolarWindPanel() {
       <div className={styles.solarWindPanel ?? ''}>
         <div className={styles.kpRow ?? ''}>
           <Readout
-            value={kp !== null ? kp.toFixed(1) : '—'}
+            value={kp !== null ? kp.toFixed(1) : NO_VALUE}
             tone={kp !== null ? kpStatus(kp) : 'default'}
             className={styles.kpValue ?? ''}
           />
@@ -75,7 +76,7 @@ export function SolarWindPanel() {
         <div className={styles.metricsRow ?? ''}>
           <div className={styles.metric ?? ''}>
             <Readout
-              value={data.windSpeed !== null ? String(Math.round(data.windSpeed)) : '—'}
+              value={data.windSpeed !== null ? String(Math.round(data.windSpeed)) : NO_VALUE}
               unit="km/s"
               className={styles.metricValue ?? ''}
             />
@@ -94,7 +95,9 @@ export function SolarWindPanel() {
           <div className={styles.metric ?? ''}>
             <Readout
               value={
-                data.imfBz !== null ? (data.imfBz >= 0 ? '+' : '') + data.imfBz.toFixed(1) : '—'
+                data.imfBz !== null
+                  ? (data.imfBz >= 0 ? '+' : '') + data.imfBz.toFixed(1)
+                  : NO_VALUE
               }
               unit="nT"
               tone={data.imfBz !== null ? bzStatus(data.imfBz) : 'default'}
@@ -115,7 +118,7 @@ export function SolarWindPanel() {
           </div>
           <div className={styles.metric ?? ''}>
             <Readout
-              value={data.windDensity !== null ? data.windDensity.toFixed(1) : '—'}
+              value={data.windDensity !== null ? data.windDensity.toFixed(1) : NO_VALUE}
               unit="p/cc"
               className={styles.metricValue ?? ''}
             />

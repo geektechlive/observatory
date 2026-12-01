@@ -40,7 +40,7 @@ export const QuakeMarkers = memo(function QuakeMarkers({ quakes, rotation, R }: 
         return (
           <g key={`q${index}`} pointerEvents="none">
             <title>
-              M{q.mag?.toFixed(1) ?? '?'} — {q.place}
+              M{q.mag?.toFixed(1) ?? '?'}, {q.place}
             </title>
             <circle cx={x} cy={y} r={r} fill="none" stroke={c} strokeWidth="1.1" opacity="0.85" />
             <circle cx={x} cy={y} r={0.8} fill={c} opacity="0.9" />

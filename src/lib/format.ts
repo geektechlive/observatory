@@ -1,3 +1,5 @@
+import { NO_VALUE } from '@/lib/noValue'
+
 export function formatKm(km: number): string {
   if (km >= 1_000_000) return `${(km / 1_000_000).toFixed(2)}M km`
   if (km >= 1_000) return `${(km / 1_000).toFixed(1)}K km`
@@ -23,9 +25,9 @@ export function formatDiameter(minKm: number, maxKm: number): string {
 }
 
 export function formatKt(kt: string | null | undefined): string {
-  if (kt == null || kt === '') return '—'
+  if (kt == null || kt === '') return NO_VALUE
   const n = parseFloat(kt)
-  if (isNaN(n)) return '—'
+  if (isNaN(n)) return NO_VALUE
   if (n >= 1000) return `${(n / 1000).toFixed(1)} Mt`
   return `${n.toFixed(1)} kt`
 }
@@ -77,16 +79,16 @@ export function formatRelativeTime(iso: string): string {
 }
 
 export function formatPalermo(ps: string | undefined): string {
-  if (!ps) return '—'
+  if (!ps) return NO_VALUE
   const n = parseFloat(ps)
-  if (isNaN(n)) return '—'
+  if (isNaN(n)) return NO_VALUE
   return n.toFixed(2)
 }
 
 export function formatImpactProbability(ip: string | undefined): string {
-  if (!ip) return '—'
+  if (!ip) return NO_VALUE
   const n = parseFloat(ip)
-  if (isNaN(n)) return '—'
+  if (isNaN(n)) return NO_VALUE
   if (n < 0.0001) return `${(n * 100).toExponential(1)}%`
   return `${(n * 100).toFixed(4)}%`
 }

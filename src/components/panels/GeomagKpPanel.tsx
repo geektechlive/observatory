@@ -7,6 +7,7 @@ import { Readout } from '@/components/ui/Readout'
 import { useAurora } from '@/hooks/useAurora'
 import { useSolarWind } from '@/hooks/useSolarWind'
 import { HORIZON_REACH_DEG, reachExtreme, type ReachPoint } from '@/lib/auroraReach'
+import { NO_VALUE } from '@/lib/noValue'
 import { panelView } from '@/lib/panelView'
 import { kpStatus, type Status, statusVar } from '@/lib/severity'
 
@@ -98,7 +99,7 @@ export function GeomagKpPanel() {
         <div className={styles.head ?? ''}>
           <span data-testid="kp-now">
             <Readout
-              value={kp !== null ? String(kp) : '—'}
+              value={kp !== null ? String(kp) : NO_VALUE}
               tone={kp !== null ? kpStatus(kp) : 'default'}
               className={styles.value ?? ''}
             />

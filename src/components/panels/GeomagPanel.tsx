@@ -5,6 +5,7 @@ import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { Sparkline } from '@/components/ui/Sparkline'
 import { useGeomag } from '@/hooks/useGeomag'
+import { NO_VALUE } from '@/lib/noValue'
 import { panelView } from '@/lib/panelView'
 import { bzStatus, dstStatus, statusVar } from '@/lib/severity'
 
@@ -47,7 +48,7 @@ export function GeomagPanel() {
         <div className={styles.metric ?? ''}>
           <div className={styles.head ?? ''}>
             <Readout
-              value={dst !== null ? String(dst) : '—'}
+              value={dst !== null ? String(dst) : NO_VALUE}
               unit="nT"
               tone={dst !== null ? dstStatus(dst) : 'default'}
               className={styles.value ?? ''}
@@ -76,7 +77,7 @@ export function GeomagPanel() {
         <div className={styles.metric ?? ''}>
           <div className={styles.head ?? ''}>
             <Readout
-              value={bz !== null ? (bz >= 0 ? '+' : '') + bz.toFixed(1) : '—'}
+              value={bz !== null ? (bz >= 0 ? '+' : '') + bz.toFixed(1) : NO_VALUE}
               unit="nT"
               tone={bz !== null ? bzStatus(bz) : 'default'}
               className={styles.value ?? ''}

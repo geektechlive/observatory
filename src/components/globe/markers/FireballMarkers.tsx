@@ -45,7 +45,7 @@ export const FireballMarkers = memo(function FireballMarkers({
         return (
           <g key={`fb${index}`} pointerEvents="none">
             <title>
-              Fireball — {fb.energy.toFixed(1)} kt · {fb.lat.toFixed(1)}° {fb.lon.toFixed(1)}°
+              Fireball, {fb.energy.toFixed(1)} kt · {fb.lat.toFixed(1)}° {fb.lon.toFixed(1)}°
             </title>
             <path
               d={sparklePath(x, y, r)}

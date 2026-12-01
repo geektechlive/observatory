@@ -180,7 +180,7 @@ describe('GeomagKpPanel', () => {
   it('renders the Kp bars and tolerates a missing current value', () => {
     wind.data = windWith(null)
     render(<GeomagKpPanel />)
-    expect(screen.getByTestId('kp-now').textContent).toBe('—')
+    expect(screen.getByTestId('kp-now').textContent).toBe('–')
     expect(screen.queryByText(/^Kp (quiet|watch|hazard)/)).toBeNull()
     expect(screen.getByLabelText(/Kp index sparkline/)).toBeTruthy()
   })

@@ -7,6 +7,7 @@ import { Readout } from '@/components/ui/Readout'
 import { RocketLaunchCredit } from '@/components/ui/RocketLaunchCredit'
 import { useLaunches } from '@/hooks/useLaunches'
 import { useNow } from '@/hooks/useNow'
+import { NO_VALUE } from '@/lib/noValue'
 import { panelView } from '@/lib/panelView'
 import { type Status, statusVar } from '@/lib/severity'
 import type { RLLLaunch } from '@/schemas/launches'
@@ -55,7 +56,7 @@ function countdownProgress(net: string | null, now: Date): number | null {
 
 function formatDate(launch: RLLLaunch): string {
   const net = launchTime(launch)
-  if (!net) return launch.date_str ?? '—'
+  if (!net) return launch.date_str ?? NO_VALUE
   const d = new Date(net)
   const months = [
     'JAN',

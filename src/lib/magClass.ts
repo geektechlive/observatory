@@ -1,3 +1,5 @@
+import { NO_VALUE } from '@/lib/noValue'
+
 const MAG_WORDS: Readonly<Record<string, string>> = {
   A: 'Alpha',
   B: 'Beta',
@@ -10,7 +12,7 @@ const MAG_WORDS: Readonly<Record<string, string>> = {
  * Beta-Gamma (#210). An unknown code is shown as SWPC sent it.
  */
 export function magClassWords(code: string | null): string {
-  if (!code) return '—'
+  if (!code) return NO_VALUE
   const words = code
     .toUpperCase()
     .split('') // SWPC's codes are ASCII letters.

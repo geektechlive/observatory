@@ -5,6 +5,7 @@ import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { Sparkline } from '@/components/ui/Sparkline'
 import { useSolarActivity } from '@/hooks/useSolarActivity'
+import { NO_VALUE } from '@/lib/noValue'
 import { panelView } from '@/lib/panelView'
 import { flareStatus, noaaScaleStatus, statusVar } from '@/lib/severity'
 import type { SolarScaleDay } from '@/schemas/solarActivity'
@@ -26,8 +27,6 @@ const SCALE_ROWS: { key: 'r' | 's' | 'g'; label: string; prefix: string }[] = [
   { key: 's', label: 'Radiation Storm', prefix: 'S' },
   { key: 'g', label: 'Geomagnetic', prefix: 'G' },
 ]
-
-const NO_VALUE = '–'
 
 interface CellView {
   text: string
@@ -90,7 +89,7 @@ export function SolarActivityPanel() {
         <div className={styles.xrayRow ?? ''}>
           <div className={styles.xrayReadout ?? ''}>
             <Readout
-              value={cls ?? '—'}
+              value={cls ?? NO_VALUE}
               tone={flareStatus(cls) ?? 'default'}
               className={styles.xrayClass ?? ''}
             />

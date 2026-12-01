@@ -198,7 +198,7 @@ export function Globe({
         viewBox={`0 0 ${size} ${size}`}
         style={{ display: 'block' }}
         role="group"
-        aria-label="Orthographic globe — Earth, ISS position, EONET events"
+        aria-label="Orthographic globe: Earth, ISS position, EONET events"
       >
         <defs>
           <radialGradient id={`grad-${uid}`} cx="35%" cy="30%">

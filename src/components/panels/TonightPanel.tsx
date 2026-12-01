@@ -11,6 +11,7 @@ import { useNow } from '@/hooks/useNow'
 import { useSolarCycle } from '@/hooks/useSolarCycle'
 import { useSunMoon } from '@/hooks/useSunMoon'
 import { auroraChanceAt, kpAt } from '@/lib/auroraChance'
+import { NO_VALUE } from '@/lib/noValue'
 import { type IssPass, tleEpoch, visiblePasses } from '@/lib/orbit/passes'
 import {
   cloudCoverAt,
@@ -63,14 +64,14 @@ function auroraCell(
   cloud: number | null,
   kp: number | null,
 ): AuroraCell {
-  if (!DARK_ENOUGH.has(slot.darkness)) return { text: '—', words: '' }
+  if (!DARK_ENOUGH.has(slot.darkness)) return { text: NO_VALUE, words: '' }
   if (chance !== null && slot.time.getTime() <= forecastMs + OVATION_REACH_MS) {
     const pct = Math.round(chance * (1 - (cloud ?? 0) / 100))
     return { text: String(pct), words: `, aurora chance ${String(pct)}%` }
   }
   if (kp !== null)
     return { text: `Kp${String(Math.round(kp))}`, words: `, Kp forecast ${kp.toFixed(1)}` }
-  return { text: '—', words: '' }
+  return { text: NO_VALUE, words: '' }
 }
 
 /**
@@ -199,7 +200,7 @@ export function TonightPanel() {
             <span className={styles.fact ?? ''}>
               <Label>Aurora chance</Label>
               <Readout
-                value={nowCell ? `${nowCell.aurora.text}%` : '—'}
+                value={nowCell ? `${nowCell.aurora.text}%` : NO_VALUE}
                 className={styles.factValue ?? ''}
               />
             </span>
@@ -207,7 +208,7 @@ export function TonightPanel() {
           <span className={styles.fact ?? ''}>
             <Label>Moon</Label>
             <Readout
-              value={sunMoon ? `${String(sunMoon.fracIllum)}% lit` : '—'}
+              value={sunMoon ? `${String(sunMoon.fracIllum)}% lit` : NO_VALUE}
               className={styles.factValue ?? ''}
             />
           </span>
@@ -231,7 +232,7 @@ export function TonightPanel() {
                 </span>
                 {clouds && (
                   <span className={styles.cloud ?? ''} data-cloud aria-hidden="true">
-                    {cloud === null ? '—' : String(cloud)}
+                    {cloud === null ? NO_VALUE : String(cloud)}
                   </span>
                 )}
                 {here && (

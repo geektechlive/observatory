@@ -4,12 +4,13 @@ import { Label } from '@/components/ui/Label'
 import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { useCme } from '@/hooks/useCme'
+import { NO_VALUE } from '@/lib/noValue'
 import { panelView } from '@/lib/panelView'
 
 import styles from './cme-panel.module.css'
 
 function formatArrival(iso: string | null): string {
-  if (!iso) return '—'
+  if (!iso) return NO_VALUE
   const d = new Date(iso)
   if (isNaN(d.getTime())) return iso
   const diff = d.getTime() - Date.now()
@@ -66,14 +67,14 @@ export function CmePanel() {
         <div className={styles.model ?? ''}>
           <div className={styles.modelStat ?? ''}>
             <Readout
-              value={data.earthSpeed !== null ? String(Math.round(data.earthSpeed)) : '—'}
+              value={data.earthSpeed !== null ? String(Math.round(data.earthSpeed)) : NO_VALUE}
               className={styles.modelValue ?? ''}
             />
             <Label>km/s at Earth</Label>
           </div>
           <div className={styles.modelStat ?? ''}>
             <Readout
-              value={data.earthDensity !== null ? data.earthDensity.toFixed(1) : '—'}
+              value={data.earthDensity !== null ? data.earthDensity.toFixed(1) : NO_VALUE}
               className={styles.modelValue ?? ''}
             />
             <Label>p/cm³</Label>

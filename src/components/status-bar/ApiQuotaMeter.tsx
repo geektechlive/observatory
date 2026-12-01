@@ -1,3 +1,4 @@
+import { NO_VALUE } from '@/lib/noValue'
 import { useUiStore } from '@/store/ui'
 
 import styles from './api-quota-meter.module.css'
@@ -22,7 +23,8 @@ export function ApiQuotaMeter() {
         title="Awaiting quota data"
       >
         <span className={`${styles.label ?? ''} ${styles.good ?? ''}`}>
-          —<span className={styles.unit ?? ''}>/hr</span>
+          {NO_VALUE}
+          <span className={styles.unit ?? ''}>/hr</span>
         </span>
         <div className={styles.track ?? ''}>
           <div className={`${styles.fill ?? ''} ${styles.good ?? ''}`} style={{ width: '100%' }} />

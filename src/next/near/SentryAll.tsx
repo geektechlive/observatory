@@ -1,12 +1,10 @@
+import { NoValue } from '@/components/ui/NoValue'
 import { PanelState } from '@/components/ui/PanelState'
 import { useSentry } from '@/hooks/useSentry'
 import { formatImpactProbability, formatPalermo } from '@/lib/format'
 
 import earth from '../earth/earth.module.css'
 import { byPalermo } from './sentryOrder'
-
-/** The shared formatters write a missing value as an em dash; look A writes an en dash. */
-const noDash = (text: string) => (text === '\u2014' ? '\u2013' : text)
 
 /**
  * Every object in the Sentry list the site carries (#286). The console's panel shows the top eight;
@@ -51,10 +49,10 @@ export function SentryAll() {
           {rows.map((o) => (
             <tr key={o.des}>
               <td>{o.fullname ?? o.name ?? o.des}</td>
-              <td className={earth.num ?? ''}>{noDash(formatPalermo(o.ps_cum))}</td>
-              <td className={earth.num ?? ''}>{noDash(formatImpactProbability(o.ip))}</td>
-              <td className={earth.num ?? ''}>{o.n_imp ?? '–'}</td>
-              <td className={earth.num ?? ''}>{o.range ?? '–'}</td>
+              <td className={earth.num ?? ''}>{formatPalermo(o.ps_cum)}</td>
+              <td className={earth.num ?? ''}>{formatImpactProbability(o.ip)}</td>
+              <td className={earth.num ?? ''}>{o.n_imp ?? <NoValue />}</td>
+              <td className={earth.num ?? ''}>{o.range ?? <NoValue />}</td>
             </tr>
           ))}
         </tbody>

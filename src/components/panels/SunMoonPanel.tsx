@@ -6,6 +6,7 @@ import { Readout } from '@/components/ui/Readout'
 import { StencilLabel } from '@/components/ui/StencilLabel'
 import { useSunMoon } from '@/hooks/useSunMoon'
 import { isWaxing, moonLitPath } from '@/lib/moon'
+import { NO_VALUE } from '@/lib/noValue'
 import { MOON_DISC_HEX } from '@/lib/palette'
 import { panelView } from '@/lib/panelView'
 
@@ -42,7 +43,7 @@ function Row({ label, value }: { label: string; value: string | null }) {
   return (
     <div className={styles.row ?? ''}>
       <Label>{label}</Label>
-      <Readout value={value ?? '—'} className={styles.rowValue ?? ''} />
+      <Readout value={value ?? NO_VALUE} className={styles.rowValue ?? ''} />
     </div>
   )
 }
@@ -120,7 +121,7 @@ export function SunMoonPanel() {
             {geoStatus === 'requesting' ? 'Locating…' : 'Use my location'}
           </button>
         )}
-        {geoStatus === 'denied' && <Label>Location denied — showing Greenwich</Label>}
+        {geoStatus === 'denied' && <Label>Location denied, showing Greenwich</Label>}
 
         <div className={styles.footer ?? ''}>
           <Label>

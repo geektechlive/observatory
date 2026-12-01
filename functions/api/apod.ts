@@ -159,7 +159,7 @@ const CACHE_KEY = 'nasa:apod:latest:v2'
 export const onRequest: PagesFunction<Env> = (ctx) => {
   return cachedJson(ctx, CACHE_KEY, KV_TTL_SECONDS, () => {
     if (!ctx.env.NASA_API_KEY)
-      console.warn('[apod] NASA_API_KEY missing — falling back to DEMO_KEY (rate-limited)')
+      console.warn('[apod] NASA_API_KEY missing, falling back to DEMO_KEY (rate-limited)')
     return produceApod(ctx.env.OBSERVATORY_CACHE, ctx.env.NASA_API_KEY || 'DEMO_KEY')
   })
 }

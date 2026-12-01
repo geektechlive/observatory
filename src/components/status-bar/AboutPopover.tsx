@@ -80,7 +80,7 @@ export function AboutPopover({ onClose }: AboutPopoverProps) {
     >
       <p className={styles.name ?? ''}>observatory</p>
       <p className={styles.description ?? ''}>
-        Real-time NASA data dashboard — live ISS tracking, natural events, asteroids, space weather,
+        Real-time NASA data dashboard: live ISS tracking, natural events, asteroids, space weather,
         and more.
       </p>
 

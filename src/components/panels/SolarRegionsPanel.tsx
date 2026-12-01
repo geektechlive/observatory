@@ -1,9 +1,11 @@
 import { DataAge } from '@/components/ui/DataAge'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Label } from '@/components/ui/Label'
+import { NoValue } from '@/components/ui/NoValue'
 import { PanelState } from '@/components/ui/PanelState'
 import { useSolarRegions } from '@/hooks/useSolarRegions'
 import { magClassWords } from '@/lib/magClass'
+import { NO_VALUE } from '@/lib/noValue'
 import { panelView } from '@/lib/panelView'
 import { regionsOutOfDate } from '@/lib/sunDisc'
 import type { ActiveRegion, FlareOdds } from '@/schemas/solarRegions'
@@ -59,15 +61,9 @@ interface RegionsData {
   preliminary: boolean
 }
 
-/** The console's own placeholder, kept so its render is unchanged until #297 replaces it. */
-const CLASSIC_NO_VALUE = '—'
-
-/** The preview's columns write a missing value with an en dash, as the activity panel does. */
-const NO_VALUE = '–'
-
 /** A value SWPC hasn't issued yet on an early day (#213). */
 function Unissued() {
-  return <span title="Not yet issued by SWPC">–</span>
+  return <span title="Not yet issued by SWPC">{NO_VALUE}</span>
 }
 
 function Regions({
@@ -107,7 +103,7 @@ function Regions({
 function OddsCell({
   value,
   preliminary,
-  missing = CLASSIC_NO_VALUE,
+  missing = NO_VALUE,
 }: {
   value: number | null
   preliminary: boolean
@@ -191,16 +187,12 @@ function RegionRows({ items, validAt, preliminary, extended }: RegionTableProps)
           <tr key={r.region}>
             <th scope="row">{r.region}</th>
             <td>{r.location}</td>
-            <td>{r.area ?? '—'}</td>
-            <td>{r.spots ?? '—'}</td>
-            {extended && <td>{r.spotClass ?? (preliminary ? <Unissued /> : NO_VALUE)}</td>}
+            <td>{r.area ?? <NoValue />}</td>
+            <td>{r.spots ?? <NoValue />}</td>
+            {extended && <td>{r.spotClass ?? (preliminary ? <Unissued /> : <NoValue />)}</td>}
             <td>{preliminary && r.magClass === null ? <Unissued /> : magClassWords(r.magClass)}</td>
             {extended && <OddsCell value={r.c} preliminary={preliminary} missing={NO_VALUE} />}
-            <OddsCell
-              value={r.m}
-              preliminary={preliminary}
-              missing={extended ? NO_VALUE : CLASSIC_NO_VALUE}
-            />
+            <OddsCell value={r.m} preliminary={preliminary} missing={NO_VALUE} />
             {extended && (
               <>
                 <OddsCell value={r.x} preliminary={preliminary} missing={NO_VALUE} />

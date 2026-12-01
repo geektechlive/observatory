@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/Label'
 import { PanelState } from '@/components/ui/PanelState'
 import { Swatch } from '@/components/ui/Swatch'
 import { usePlanets } from '@/hooks/usePlanets'
+import { NO_VALUE } from '@/lib/noValue'
 import { BODY_HEX } from '@/lib/palette'
 import { panelView } from '@/lib/panelView'
 import type { Planet } from '@/schemas/planets'
@@ -90,7 +91,7 @@ export function PlanetsPanel() {
             return (
               <g key={p.name}>
                 <title>
-                  {p.name} — RA {p.raHours.toFixed(1)}h, elong {Math.round(p.elongation)}°
+                  {p.name}, RA {p.raHours.toFixed(1)}h, elong {Math.round(p.elongation)}°
                 </title>
                 <circle
                   cx={x}
@@ -127,7 +128,7 @@ export function PlanetsPanel() {
                 <Swatch color={BODY_HEX[p.name] ?? FALLBACK_BODY} />
                 <span className={styles.name ?? ''}>{p.name}</span>
                 <span className={styles.mag ?? ''}>
-                  {p.mag !== null ? `m ${p.mag.toFixed(1)}` : '—'}
+                  {p.mag !== null ? `m ${p.mag.toFixed(1)}` : NO_VALUE}
                 </span>
                 <span
                   className={`${styles.vis ?? ''} ${visible ? (styles.visOk ?? '') : (styles.visGlare ?? '')}`}

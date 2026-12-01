@@ -6,6 +6,7 @@ import { Readout } from '@/components/ui/Readout'
 import { useImageBucket } from '@/hooks/useImageBucket'
 import { useSdoTimes } from '@/hooks/useSdoTimes'
 import { useSolarActivity } from '@/hooks/useSolarActivity'
+import { NO_VALUE } from '@/lib/noValue'
 import { formatObserved, observedAt } from '@/lib/sdoTimes'
 import { flareStatus } from '@/lib/severity'
 
@@ -95,7 +96,7 @@ export function SunStage({ size = 460, expanded = false }: { size?: number; expa
 
       <div className={styles.readout ?? ''}>
         <Readout
-          value={flare ?? '—'}
+          value={flare ?? NO_VALUE}
           tone={flareStatus(flare) ?? undefined}
           className={styles.readoutClass ?? ''}
         />

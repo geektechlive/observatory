@@ -54,10 +54,10 @@ describe('formatDiameter', () => {
 
 describe('formatKt', () => {
   it('returns em dash for null', () => {
-    expect(formatKt(null)).toBe('—')
+    expect(formatKt(null)).toBe('–')
   })
   it('returns em dash for empty string', () => {
-    expect(formatKt('')).toBe('—')
+    expect(formatKt('')).toBe('–')
   })
   it('formats kilotons', () => {
     expect(formatKt('42.5')).toBe('42.5 kt')
@@ -78,7 +78,7 @@ describe('formatDateUtc', () => {
 
 describe('formatPalermo', () => {
   it('returns em dash for undefined', () => {
-    expect(formatPalermo(undefined)).toBe('—')
+    expect(formatPalermo(undefined)).toBe('–')
   })
   it('formats Palermo scale to 2 decimal places', () => {
     expect(formatPalermo('-3.42')).toBe('-3.42')
@@ -87,7 +87,7 @@ describe('formatPalermo', () => {
 
 describe('formatImpactProbability', () => {
   it('returns em dash for undefined', () => {
-    expect(formatImpactProbability(undefined)).toBe('—')
+    expect(formatImpactProbability(undefined)).toBe('–')
   })
   it('formats very small probabilities in scientific notation', () => {
     const result = formatImpactProbability('0.000001')

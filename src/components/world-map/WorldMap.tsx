@@ -104,7 +104,7 @@ function quakesToGeoJson(
       properties: {
         color: quakeMapColor(q.mag),
         radius: Math.min(9, Math.max(2.5, 2 + (q.mag ?? 2.5) * 0.9)),
-        title: `M${q.mag?.toFixed(1) ?? '?'} — ${q.place}`,
+        title: `M${q.mag?.toFixed(1) ?? '?'}, ${q.place}`,
       },
     })),
   }

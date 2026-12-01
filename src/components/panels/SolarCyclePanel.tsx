@@ -5,6 +5,7 @@ import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { Sparkline } from '@/components/ui/Sparkline'
 import { useSolarCycle } from '@/hooks/useSolarCycle'
+import { NO_VALUE } from '@/lib/noValue'
 import { panelView } from '@/lib/panelView'
 import { kpStatus, statusVar } from '@/lib/severity'
 
@@ -46,14 +47,14 @@ export function SolarCyclePanel() {
           <div className={styles.cycleHead ?? ''}>
             <div className={styles.readout ?? ''}>
               <Readout
-                value={data.latestSsn !== null ? String(Math.round(data.latestSsn)) : '—'}
+                value={data.latestSsn !== null ? String(Math.round(data.latestSsn)) : NO_VALUE}
                 className={styles.bigNum ?? ''}
               />
               <Label>Sunspot №</Label>
             </div>
             <div className={styles.readout ?? ''}>
               <Readout
-                value={data.latestF107 !== null ? String(Math.round(data.latestF107)) : '—'}
+                value={data.latestF107 !== null ? String(Math.round(data.latestF107)) : NO_VALUE}
                 className={styles.bigNum ?? ''}
               />
               <Label>F10.7 flux</Label>

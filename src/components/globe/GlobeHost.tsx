@@ -253,7 +253,7 @@ export function GlobeHost({ census, onFacing, auroraReach, tools, ...props }: Gl
         className={styles.host ?? ''}
         data-globe-mode={mode}
         role={webgl ? 'group' : undefined}
-        aria-label={webgl ? 'Orthographic globe — Earth, ISS position, EONET events' : undefined}
+        aria-label={webgl ? 'Orthographic globe: Earth, ISS position, EONET events' : undefined}
         onPointerEnter={() => {
           setHovering(true)
         }}

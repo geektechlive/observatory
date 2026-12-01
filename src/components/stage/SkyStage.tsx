@@ -2,6 +2,7 @@ import { Label } from '@/components/ui/Label'
 import { usePlanets } from '@/hooks/usePlanets'
 import { useSunMoon } from '@/hooks/useSunMoon'
 import { isWaxing, moonLitPath } from '@/lib/moon'
+import { NO_VALUE } from '@/lib/noValue'
 import { BODY_HEX, MOON_DISC_HEX, SKY_WELL_HEX } from '@/lib/palette'
 
 import styles from './sky-stage.module.css'
@@ -56,7 +57,7 @@ export function SkyStage({ size = 460 }: { size?: number }) {
         viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`}
         className={styles.sky ?? ''}
         role="img"
-        aria-label="Celestial chart — planets and the Moon by right ascension and declination"
+        aria-label="Celestial chart: planets and the Moon by right ascension and declination"
       >
         <defs>
           <radialGradient id="sky-grad" cx="50%" cy="42%">
@@ -123,7 +124,7 @@ export function SkyStage({ size = 460 }: { size?: number }) {
           return (
             <g key={p.name}>
               <title>
-                {p.name} — mag {p.mag ?? '—'}
+                {p.name}, mag {p.mag ?? NO_VALUE}
               </title>
               <circle cx={x} cy={y} r={dotRadius(p.mag)} fill={c} />
               <circle
@@ -154,7 +155,7 @@ export function SkyStage({ size = 460 }: { size?: number }) {
           <g
             transform={`translate(${project(moon.raHours, moon.decDeg, R).x} ${project(moon.raHours, moon.decDeg, R).y})`}
           >
-            <title>Moon — {sunMoon?.curPhase ?? ''}</title>
+            <title>Moon, {sunMoon?.curPhase ?? ''}</title>
             <circle r={8} fill={MOON_DISC_HEX.dark} stroke="var(--plate-edge)" strokeWidth={0.5} />
             <path
               d={moonLitPath(8, moonIllum / 100, moonWax)}

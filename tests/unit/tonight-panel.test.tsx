@@ -104,7 +104,7 @@ describe('TonightPanel', () => {
     useUiStore.setState({ observer: { lat: 39.1, lon: -94.6, isFallback: false } })
     render(<TonightPanel />)
     const cells = [...document.querySelectorAll('[data-cloud]')].map((c) => c.textContent)
-    expect(cells).toEqual(['45', '32', '10', '36', '93', '85', '6', '3', '24', '100', '100', '—'])
+    expect(cells).toEqual(['45', '32', '10', '36', '93', '85', '6', '3', '24', '100', '100', '–'])
     expect(document.body.textContent).toMatch(/approximate location is sent to Open-Meteo/i)
     expect(
       screen.getByRole('link', { name: 'Weather data by Open-Meteo.com' }).getAttribute('href'),
@@ -204,7 +204,7 @@ describe('TonightPanel', () => {
       state.now = new Date('2026-10-27T22:40:00Z')
       render(<TonightPanel />)
       const row = [...document.querySelectorAll('[data-aurora]')].map((c) => c.textContent)
-      expect(row[0]).toBe('—')
+      expect(row[0]).toBe('–')
     })
   })
 

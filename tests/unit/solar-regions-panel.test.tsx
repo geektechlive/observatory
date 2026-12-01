@@ -143,7 +143,7 @@ describe('magClassWords', () => {
     expect(magClassWords('BGD')).toBe('Beta-Gamma-Delta')
     expect(magClassWords('A')).toBe('Alpha')
     expect(magClassWords('BX')).toBe('BX')
-    expect(magClassWords(null)).toBe('—')
+    expect(magClassWords(null)).toBe('–')
   })
 })
 

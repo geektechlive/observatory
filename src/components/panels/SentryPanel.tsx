@@ -1,5 +1,6 @@
 import { DataAge } from '@/components/ui/DataAge'
 import { GlassPanel } from '@/components/ui/GlassPanel'
+import { NoValue } from '@/components/ui/NoValue'
 import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { useSentry } from '@/hooks/useSentry'
@@ -106,7 +107,7 @@ export function SentryPanel() {
                 {formatImpactProbability(obj.ip)}
               </td>
               <td className={`${styles.td ?? ''} ${styles.tdRight ?? ''} ${styles.count ?? ''}`}>
-                {obj.n_imp ?? '—'}
+                {obj.n_imp ?? <NoValue />}
               </td>
             </tr>
           ))}

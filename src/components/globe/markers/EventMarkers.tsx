@@ -61,7 +61,7 @@ export const EventMarkers = memo(function EventMarkers({
             }}
           >
             <title>
-              {eonetKind(e.kind).label} — {e.lat.toFixed(1)}° {e.lon.toFixed(1)}°
+              {eonetKind(e.kind).label}, {e.lat.toFixed(1)}° {e.lon.toFixed(1)}°
             </title>
             <circle cx={x} cy={y} r="16" fill="transparent" pointerEvents="all" />
             <circle cx={x} cy={y} r="7" fill="none" stroke={c} strokeWidth="0.8" opacity="0">

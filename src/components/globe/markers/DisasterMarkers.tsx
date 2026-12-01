@@ -45,7 +45,7 @@ export const DisasterMarkers = memo(function DisasterMarkers({
         return (
           <g key={`dz${index}`} pointerEvents="none">
             <title>
-              {dz.alert} alert — {dz.name}
+              {dz.alert} alert: {dz.name}
             </title>
             <path
               d={`M${x},${(y - s).toFixed(1)} L${(x + s).toFixed(1)},${y} L${x},${(y + s).toFixed(1)} L${(x - s).toFixed(1)},${y} Z`}

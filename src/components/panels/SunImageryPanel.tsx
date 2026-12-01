@@ -59,7 +59,7 @@ export function SunImageryPanel() {
             <img
               key={view.key}
               src={src}
-              alt={`${view.label} — ${view.sub}`}
+              alt={`${view.label}, ${view.sub}`}
               className={styles.image ?? ''}
               loading="lazy"
               decoding="async"

@@ -137,7 +137,7 @@ async function noaaFlares(): Promise<FeedResult<SolarFlare>> {
 export const onRequest: PagesFunction<Env> = (ctx) => {
   return cachedJson(ctx, CACHE_KEY, CACHE_TTL_SECONDS, async () => {
     if (!ctx.env.NASA_API_KEY)
-      console.warn('[donki] NASA_API_KEY missing — falling back to DEMO_KEY (rate-limited)')
+      console.warn('[donki] NASA_API_KEY missing, falling back to DEMO_KEY (rate-limited)')
     const apiKey = ctx.env.NASA_API_KEY || 'DEMO_KEY'
     const range = `startDate=${dateString(-7)}&endDate=${dateString(0)}&api_key=${apiKey}`
     const donki = (endpoint: string) => `${NASA_API_BASE}/DONKI/${endpoint}?${range}`
