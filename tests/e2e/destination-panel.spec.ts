@@ -13,6 +13,7 @@ import { PLUTO_ID, serveDwarfs } from './dwarfsPayload'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
 import { gotoPreview } from './openingPayload'
+import { waitForPanel } from './panelHelpers'
 import { COMET_ID, serveSmallBodies } from './smallBodiesPayload'
 import { offlineSun } from './swpc'
 
@@ -34,6 +35,8 @@ async function pickSaturn(page: Page): Promise<void> {
   await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'false', { timeout: 10_000 })
   await page.getByRole('button', { name: 'Saturn', exact: true }).first().click()
   await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Saturn')
+  // The panel opens once the flight lands (#349).
+  await waitForPanel(page)
 }
 
 async function openPreview(page: Page): Promise<void> {

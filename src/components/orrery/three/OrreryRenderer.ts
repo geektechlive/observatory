@@ -2296,8 +2296,11 @@ export class OrreryRenderer {
     }
   }
 
-  /** Fly to a body or craft and keep following it as it moves. */
-  focusOn(name: SceneKey, instant = this.reducedMotion): void {
+  /**
+   * Fly to a body or craft and keep following it as it moves. `landing` is the key the landed mark
+   * names when the flight is in (#349): the pick, which for a moon is not the planet it frames.
+   */
+  focusOn(name: SceneKey, instant = this.reducedMotion, landing: SceneKey = name): void {
     // The fly-in's own craft stays as it is; anything else ends the fly-in (#268).
     if (this.fly) {
       if (this.fly.key === name) return
@@ -2305,7 +2308,7 @@ export class OrreryRenderer {
     }
     // A satellite (#98): the camera stays where the points are pickable (a tap chose it
     // there); otherwise (search) the Earth orbit view. Its marker shows which one.
-    this.beginLanding(name)
+    this.beginLanding(landing)
     if (isSatKey(name)) {
       if (!this.sats.pickable()) this.applyEarthPreset('orbit', instant)
       // Where the points are pickable the camera stays: nowhere to fly, so it has landed.
@@ -2320,7 +2323,7 @@ export class OrreryRenderer {
     // the page's selection.
     const frame = arrivalPlan(this.arrivals.get(name))
     if (frame.kind === 'frame') {
-      this.applyPreset(frame.preset, instant, name)
+      this.applyPreset(frame.preset, instant, landing)
       return
     }
     // Near Earth, aim where the object sits once the flight is in, with the frame open.

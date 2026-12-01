@@ -20,6 +20,9 @@ aside.frame {
   box-shadow: none;
   color: var(--next-ink-2);
   font-family: var(--next-font-body);
+
+  /* The reveal once the flight lands (#349): see `[data-pending]` below. */
+  animation: panel-in-side 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .head {
@@ -246,9 +249,61 @@ aside.frame[data-facts='collapsed'] .tabList {
   display: none;
 }
 
+/* The polite announcement that the panel is up (#349): text for screen readers only, outside the
+   panel, which is not displayed while it waits. */
+.announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The panel waits for the flight to land (#349): no box while it flies, so the page's inset leaves
+   the body where the flight is taking it, then the reveal (a resize the page's observer sees)
+   moves it aside. The panel wipes in from its edge: a clip-path moves no box, so the page measures
+   the final size from the first frame. */
+aside.frame[data-pending] {
+  display: none;
+}
+
+@keyframes panel-in-side {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes panel-in-sheet {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (width <= 899px) {
+  aside.frame {
+    animation-name: panel-in-sheet;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .frame,
   .tab {
     transition: none;
+  }
+
+  aside.frame {
+    animation: none;
   }
 }

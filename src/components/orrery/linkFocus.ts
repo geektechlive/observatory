@@ -44,7 +44,8 @@ export interface FocusResolver {
     settled: boolean
     allOn: boolean
     version: unknown
-    openOrbit: () => void
+    /** `focus` is the link's satellite: the view is its arrival (#349). */
+    openOrbit: (focus?: string) => void
     widen: () => void
     /** Puts the switches back as they were before `widen`, keeping the found satellite's group. */
     restore: (focus: string | null) => void
@@ -77,7 +78,7 @@ export function stepFocus(
   if (satIdFromFocus(focus) !== null) {
     if (!satOpened.current) {
       satOpened.current = true
-      o.sats.openOrbit()
+      o.sats.openOrbit(focus)
     }
     const step = satLinkStep({
       found: o.sats.has(focus),

@@ -759,6 +759,18 @@ running this frame).
   cut (reduced motion, an instant move), when a drag or zoom cancels the flight, and at once when there
   is nowhere to fly. `focusOn` and any non-pick preset clear it (`beginLanding`); a refit never does,
   because the destination panel opening is itself a refit and would close and reopen the panel.
+  **The panel waits for it (#349).** `DestinationFrame` stays mounted but is `display: none`
+  (`data-pending`) until `useLanded(objectKey)` sees the mark equal its key, so Esc, Back and the
+  page's ref work as always. It opens at once with no stage, a stage in `unavailable` (WebGL failed
+  or the context lost), reduced motion, or a pick already landed. `useLanded` is a
+  `MutationObserver` pair on the stage (`[data-orrery-stage]`, which always exists; the canvas host
+  and canvas arrive inside it), watching the three data attributes through the subtree and the
+  stage's direct children only: no polling, no frame loop. `focusOn(target, instant, landing)` names
+  the pick in the mark, so a moon (whose target is its planet) still opens its own panel
+  (`focusTarget.ts`), and a pick made before the renderer existed is flown to when it loads. A
+  `role="status"` line beside the panel announces it, without moving focus. While it waits the panel has
+  no box, so `OrreryPage` measures no inset for it; the reveal is a resize its observers see, which
+  moves the body aside through `setViewInset` (a refit, not a second flight).
 - **Bundle.** The new modules live in the `OrreryRenderer` chunk; its budget is raised (see the commit
   message and `scripts/check-bundle.mjs`). The first load does not change.
 - **Tests:** `orrery-ship-flight.test.ts`, `orrery-ship-drift.test.ts`, `tests/e2e/orrery-ship-camera.spec.ts`.

@@ -50,6 +50,7 @@ import { DetailLoading } from './DetailLoading'
 import { DETAIL_VIEW_ID } from './detailViewId'
 import { flyInOptions, orreryJdNow } from './flyIn'
 import { FlyInOverlay, type FlyInOverlayHandle } from './FlyInOverlay'
+import { focusTarget } from './focusTarget'
 import { GuideChip } from './GuideChip'
 import { Inspector } from './Inspector'
 import {
@@ -416,6 +417,10 @@ export function OrreryPage({
 
   // The label pass runs per drawn frame, outside React: it reads these through refs.
   const selectedRef = useRef<SceneKey | null>(null)
+  /** A pick made with no renderer to fly (#349): the catch-up effect flies it once one is up. */
+  const [pendingPick, setPendingPick] = useState<{ key: SceneKey } | null>(null)
+  /** The pick the catch-up has flown (an object each time, so a pick of the same key is new). */
+  const flownPick = useRef<{ key: SceneKey } | null>(null)
   const subjectRef = useRef<SceneKey | null>(null)
   // Each close approach's hazard flag and miss distance, to rank its label (#130): built
   // when the approaches change, not every frame.
@@ -848,7 +853,10 @@ export function OrreryPage({
         const oy = origin?.top ?? 0
         return { l: r.left - ox, r: r.right - ox, t: r.top - oy, b: r.bottom - oy }
       }
-      const panel = selectedRef.current && inspectorRef.current ? local(inspectorRef.current) : null
+      const panelBox =
+        selectedRef.current && inspectorRef.current ? local(inspectorRef.current) : null
+      // A panel waiting for the flight to land (#349) is not displayed: it has no box, so no inset.
+      const panel = panelBox && panelBox.r > panelBox.l ? panelBox : null
       // The redesign's panels (the Today hub, a destination's panel) are black at 78 percent over
       // the scene: a label under one competes with its text, so they are furniture too (#343).
       // The classic page has neither, so its labels lay out exactly as before.
@@ -1100,6 +1108,8 @@ export function OrreryPage({
   }, [renderer, scale])
   const select = useCallback(
     (key: SceneKey) => {
+      // No renderer to fly: the catch-up effect below does it once one is up (#349).
+      if (!renderer) setPendingPick({ key })
       setSelected(key)
       setPreset(null)
       setStopPreset(null)
@@ -1116,7 +1126,10 @@ export function OrreryPage({
       // A moon moves fast around its planet: the camera holds the planet's neighbourhood,
       // where the moon is drawn (#107). The preview's Moon stop arrives by the Earth-Moon frame
       // under its own key (#286): `hasArrival` is false on the classic page.
-      renderer?.focusOn(renderer.hasArrival(key) ? key : (moonParent.get(key) ?? key))
+      if (renderer) {
+        const { target, landing } = focusTarget(key, renderer.hasArrival(key), moonParent)
+        renderer.focusOn(target, undefined, landing)
+      }
     },
     [renderer, moonParent, showSmallGroupOf],
   )
@@ -1185,6 +1198,21 @@ export function OrreryPage({
     renderer?.applyPreset(p)
   }
 
+  // A pick made while there was no renderer (Find while the 3D chunk loads) is flown to once one is
+  // up, so the destination panel's landing arrives (#349). Preview only. `select` records the pick
+  // and this consumes it, so a renderer restarted after a lost context does not re-fly a pick
+  // flown long ago.
+  useEffect(() => {
+    if (!renderer || !destination || pendingPick === null || flownPick.current === pendingPick) {
+      return
+    }
+    flownPick.current = pendingPick
+    const { key } = pendingPick
+    if (selectedRef.current !== key) return
+    const { target, landing } = focusTarget(key, renderer.hasArrival(key), moonParent)
+    renderer.focusOn(target, undefined, landing)
+  }, [renderer, destination, moonParent, pendingPick])
+
   // The preview's return to home (#304): the home view, through the same preset path as its chip
   // (a flight, or a cut under reduced motion). Not over a preset the visitor chose or a link
   // applied since the pick: the preset is null from a pick until one is chosen. The Earth orbit
@@ -1201,11 +1229,18 @@ export function OrreryPage({
 
   // What a link to a satellite needs (#158): the Earth orbit view open so its groups load,
   // then (if it isn't in the groups switched on) every group switched on.
-  const openOrbit = useCallback(() => {
-    setPreset('orbit')
-    setStopPreset('orbit')
-    renderer?.applyPreset('orbit')
-  }, [renderer])
+  const openOrbit = useCallback(
+    (focus?: unknown) => {
+      setPreset('orbit')
+      setStopPreset('orbit')
+      // A link to a satellite names it: its arrival IS this view, so the preset must not clear the
+      // pick's landed mark, or the destination panel waits for a landing that never comes (#349).
+      // The browser's button passes its click event, which is no focus.
+      const landing = typeof focus === 'string' && isSatKey(focus) ? focus : null
+      renderer?.applyPreset('orbit', undefined, landing)
+    },
+    [renderer],
+  )
   // The preview's Earth orbit stop shows the satellite browser in its own tab (#284); the same
   // inputs the Earth orbit controls get. Null on the classic page, which has no destination.
   const satPanel = useMemo<SatPanelInputs | null>(
@@ -1367,7 +1402,10 @@ export function OrreryPage({
     if (!box) return
     const measure = () => {
       const s = box.getBoundingClientRect()
-      const p = panel?.getBoundingClientRect()
+      const box0 = panel?.getBoundingClientRect()
+      // A panel waiting for the flight to land (#349) is not displayed: no box, no inset. It opens
+      // as a resize, which this observer sees, so the inset follows the reveal.
+      const p = box0 && box0.width > 0 ? box0 : undefined
       const { right, bottom } = panelInset(
         { width: s.width, height: s.height },
         p
@@ -1556,6 +1594,7 @@ export function OrreryPage({
         ref={stage}
         className={styles.stage ?? ''}
         aria-label="Orrery"
+        data-orrery-stage=""
         // A ship flight hides the labels: a focused one hands its focus here, so a keyboard
         // visitor keeps their place (#279). Only the ship style has labels vanish mid-view.
         tabIndex={flightStyle === 'ship' ? -1 : undefined}

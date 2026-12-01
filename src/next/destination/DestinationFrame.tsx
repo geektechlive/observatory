@@ -7,6 +7,7 @@ import { useDestination } from './destinationStore'
 import { useFollow } from './followStore'
 import { resolveTab, stopForKey } from './registry'
 import { Tabs } from './Tabs'
+import { useLanded } from './useLanded'
 
 /** Where the page's own phone layout starts (`orrery.module.css`: `width <= 899px`). */
 const PHONE_QUERY = '(width <= 899px)'
@@ -69,6 +70,9 @@ export function DestinationFrame({
   const followed = useFollow((s) => s.keys.includes(objectKey))
   const toggleFollow = useFollow((s) => s.toggle)
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false)
+  // The panel waits for the flight to land (#349). Hidden, it is still mounted: the page's ref, Esc
+  // and Back stay as they are, and the reveal is a resize the page's inset observer picks up.
+  const landed = useLanded(objectKey)
 
   const expandButton = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -113,79 +117,87 @@ export function DestinationFrame({
 
   const Content = active.Content
   return (
-    <aside
-      ref={ref}
-      className={`${orrery.inspector} ${styles.frame ?? ''}`}
-      aria-labelledby={headingId}
-      aria-describedby={contextLine ? contextId : undefined}
-      data-facts={factsState}
-      data-destination=""
-      data-stop={stop.id}
-      data-tab={active.id}
-      data-expanded={expanded ? '' : undefined}
-      data-side={expanded && !phone ? 'right' : undefined}
-    >
-      <div className={`${orrery.head} ${styles.head ?? ''}`}>
-        <div className={styles.name ?? ''}>
-          <h2
-            ref={heading}
-            id={headingId}
-            tabIndex={-1}
-            className={`${orrery.title} ${styles.title ?? ''}`}
-          >
-            {headingText}
-          </h2>
-          {contextLine && (
-            <p id={contextId} data-testid="destination-context" className={styles.context ?? ''}>
-              {contextLine}
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          className={styles.star ?? ''}
-          aria-pressed={followed}
-          aria-label={`Follow ${title}`}
-          onClick={() => {
-            toggleFollow(objectKey)
-          }}
-        >
-          <span aria-hidden="true">{followed ? '★' : '☆'}</span>
-        </button>
-        {factsButton}
-        <button
-          ref={expandButton}
-          type="button"
-          className={`${orrery.button} ${styles.control ?? ''}`}
-          aria-expanded={expanded}
-          onClick={() => {
-            setExpanded(!expanded)
-          }}
-        >
-          {expanded ? 'Collapse' : 'Expand'}
-        </button>
-        <button
-          type="button"
-          className={`${orrery.button} ${styles.control ?? ''}`}
-          aria-label={BACK_OUT}
-          onClick={onClose}
-        >
-          {phone ? 'Back out' : BACK_OUT}
-        </button>
-      </div>
-      <Tabs
-        label={headingText}
-        idBase={headingId}
-        panelId={bodyId}
-        panelClassName={orrery.body}
-        tabs={stop.tabs}
-        active={active.id}
-        onChange={(id) => {
-          useDestination.getState().setTab(objectKey, id)
-        }}
+    <>
+      {/* Outside the aside, which is not displayed while it waits: a screen reader hears the panel
+          arrive, and focus stays where it was. */}
+      <p role="status" className={styles.announce ?? ''}>
+        {landed ? `${headingText} panel open` : ''}
+      </p>
+      <aside
+        ref={ref}
+        className={`${orrery.inspector} ${styles.frame ?? ''}`}
+        aria-labelledby={headingId}
+        aria-describedby={contextLine ? contextId : undefined}
+        data-facts={factsState}
+        data-destination=""
+        data-pending={landed ? undefined : ''}
+        data-stop={stop.id}
+        data-tab={active.id}
+        data-expanded={expanded ? '' : undefined}
+        data-side={expanded && !phone ? 'right' : undefined}
       >
-        <Content objectKey={objectKey}>{children}</Content>
-      </Tabs>
-    </aside>
+        <div className={`${orrery.head} ${styles.head ?? ''}`}>
+          <div className={styles.name ?? ''}>
+            <h2
+              ref={heading}
+              id={headingId}
+              tabIndex={-1}
+              className={`${orrery.title} ${styles.title ?? ''}`}
+            >
+              {headingText}
+            </h2>
+            {contextLine && (
+              <p id={contextId} data-testid="destination-context" className={styles.context ?? ''}>
+                {contextLine}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            className={styles.star ?? ''}
+            aria-pressed={followed}
+            aria-label={`Follow ${title}`}
+            onClick={() => {
+              toggleFollow(objectKey)
+            }}
+          >
+            <span aria-hidden="true">{followed ? '★' : '☆'}</span>
+          </button>
+          {factsButton}
+          <button
+            ref={expandButton}
+            type="button"
+            className={`${orrery.button} ${styles.control ?? ''}`}
+            aria-expanded={expanded}
+            onClick={() => {
+              setExpanded(!expanded)
+            }}
+          >
+            {expanded ? 'Collapse' : 'Expand'}
+          </button>
+          <button
+            type="button"
+            className={`${orrery.button} ${styles.control ?? ''}`}
+            aria-label={BACK_OUT}
+            onClick={onClose}
+          >
+            {phone ? 'Back out' : BACK_OUT}
+          </button>
+        </div>
+        <Tabs
+          label={headingText}
+          idBase={headingId}
+          panelId={bodyId}
+          panelClassName={orrery.body}
+          tabs={stop.tabs}
+          active={active.id}
+          onChange={(id) => {
+            useDestination.getState().setTab(objectKey, id)
+          }}
+        >
+          <Content objectKey={objectKey}>{children}</Content>
+        </Tabs>
+      </aside>
+    </>
   )
 }
