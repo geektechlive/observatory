@@ -1607,6 +1607,25 @@ export function OrreryPage({
           className={styles.canvasHost ?? ''}
           data-orrery-mode={failed || contextGone ? 'unavailable' : renderer ? 'webgl' : 'loading'}
         />
+        {/* The redesign's corner block comes first in the document, so Tab reaches Find, Following,
+            Controls, Guide and About before the fifteen or so label buttons below it (#344); it
+            sits over them by its own z-index. The classic page keeps its controls where they were. */}
+        {destination && (
+          <destination.Chrome
+            find={<SearchBox items={items} onSelect={select} />}
+            actions={
+              <>
+                {controlsToggle}
+                {guideToggle}
+              </>
+            }
+            items={items}
+            simMs={sim}
+            realTime={realTime}
+            selected={selected}
+            renderer={renderer}
+          />
+        )}
         <div
           ref={labelsLayer}
           className={styles.labels ?? ''}
@@ -1870,22 +1889,7 @@ export function OrreryPage({
             </p>
           )}
         </div>
-        {destination ? (
-          <destination.Chrome
-            find={<SearchBox items={items} onSelect={select} />}
-            actions={
-              <>
-                {controlsToggle}
-                {guideToggle}
-              </>
-            }
-            items={items}
-            simMs={sim}
-            realTime={realTime}
-            selected={selected}
-            renderer={renderer}
-          />
-        ) : (
+        {!destination && (
           <>
             {controlsToggle}
             {guideToggle}
