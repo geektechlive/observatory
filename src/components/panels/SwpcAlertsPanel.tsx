@@ -9,10 +9,10 @@ import { swpcAlertStatus } from '@/lib/swpcAlertTone'
 
 import styles from './swpc-alerts-panel.module.css'
 
-// Warnings and severe alerts are hazards, watches and other alerts a watch, summaries and
-// continuations quiet ink; never the cyan of telemetry (`swpcAlertStatus`, #298).
-
-/** `all` lists every alert the feed carries (the preview's Expand); the console shows six. */
+/**
+ * `all` lists every alert the feed carries (the preview's Expand); the console shows six. Each
+ * product id is toned by `swpcAlertStatus` (#298): never the cyan of telemetry.
+ */
 export function SwpcAlertsPanel({ all = false }: { all?: boolean }) {
   const query = useSwpcAlerts()
   const view = panelView(query, 'swpc-alerts')

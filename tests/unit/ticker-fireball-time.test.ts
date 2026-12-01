@@ -48,6 +48,12 @@ afterEach(() => {
 })
 
 describe.each(['America/Chicago', 'Pacific/Auckland'])('useTicker in %s', (zone) => {
+  it('runs in a zone that is not UTC, where a bare Date.parse reads the time wrong', () => {
+    process.env['TZ'] = zone
+    expect(new Date('2026-10-04T09:30:00Z').getTimezoneOffset()).not.toBe(0)
+    expect(Date.parse('2026-10-04T03:14:45')).not.toBe(Date.parse('2026-10-04T03:14:45Z'))
+  })
+
   it('dates the fireball at the UTC the feed gave, and ages it from there', () => {
     process.env['TZ'] = zone
     const { result } = renderHook(() => useTicker())

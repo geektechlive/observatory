@@ -1,7 +1,8 @@
 /**
- * CNEOS writes a fireball's time as "2026-10-04 03:14:45": UTC, with no zone named. `new Date()` on
- * that string reads it as the browser's local time, so the same fireball showed hours off for anyone
- * west or east of Greenwich. These read it as UTC. The console's list reads it through `utcIso` in format.ts (#302).
+ * CNEOS writes a fireball's time as "2026-10-04 03:14:45": UTC, with no zone named. `new Date()`
+ * on that string reads it as the browser's local time, so the same fireball showed hours off for
+ * anyone west or east of Greenwich. These read it as UTC. The console's list reads it through
+ * `utcIso` in format.ts (#302).
  */
 import { utcMs } from '@/lib/format'
 

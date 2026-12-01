@@ -47,6 +47,11 @@ describe.each(ZONES)('in %s', (zone) => {
     process.env['TZ'] = zone
   })
 
+  it('runs in a zone that is not UTC, where a bare Date.parse reads the time wrong', () => {
+    expect(new Date('2026-10-04T09:30:00Z').getTimezoneOffset()).not.toBe(0)
+    expect(Date.parse('2026-10-04T03:14:45')).not.toBe(Date.parse('2026-10-04T03:14:45Z'))
+  })
+
   it('the console fireball list shows the UTC time and age the feed gave', () => {
     hooks.useFireball.mockReturnValue({
       data: { count: '1', data: [fireball] },
