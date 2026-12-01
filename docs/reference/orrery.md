@@ -727,7 +727,10 @@ running this frame).
   it does not swap it for a blend. A preset refit during a ship flight (a window resize, a view
   inset change, the heliosphere's refit as craft move: `refitPresetNow`) re-aims the same way
   instead of cutting to the end (#336); a refit whose end is within 1 percent of the one the flight
-  is bound for leaves the flight alone, so a refit that comes often does not restart its turn.
+  is bound for leaves the flight alone, so a refit that comes often does not restart its turn, and
+  re-aims come at most every 150 ms (the last one asked for wins: each restarts the ease from rest).
+  `applyPreset` and `applyEarthPreset` clear `this.stop`, so a frame picked after a stop (the Moon
+  after Earth) is not refit to the stop's distance (#301).
   At rest, under reduced motion and in the classic site's blends a refit is a cut as ever.
   `tests/e2e/preview-flight-reaim-336.spec.ts`.
 - **Drift.** About 1.2 degrees a second round the ecliptic's normal through the target. Two contexts:

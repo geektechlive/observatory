@@ -291,6 +291,8 @@ const KEEP_LANDING = Symbol('keep-landing')
 const OCCLUDER_REACH = 2
 /** A stop refits to a panel change only when its distance should move by more than this share. */
 const STOP_REFIT_TOLERANCE = 0.01
+/** A running ship flight is re-aimed at most this often, ms (each re-aim restarts its ease). */
+const REAIM_GAP_MS = 150
 /** A fading body is not drawn at all at or below this opacity. */
 const OCCLUDER_HIDDEN = 0.01
 /** The camera counts as at its closest zoom within this factor of the limit (#261). */
@@ -398,6 +400,9 @@ export class OrreryRenderer {
   private refitting = false
   /** A preset refit is re-aiming a running ship flight (#336): `flyTo` keeps a flight whose end holds. */
   private reaiming = false
+  /** When the last re-aim ran, and the view whose re-aim is held back until its gap passes (#336). */
+  private reaimAt = Number.NEGATIVE_INFINITY
+  private reaimPending: FocusPreset | null = null
   /** The A1 lines' shared state; null in the classic style. */
   private readonly neon: NeonKit | null
   /** A chosen line is still brightening: keep drawing until it holds (#278). */
@@ -2155,6 +2160,9 @@ export class OrreryRenderer {
     // Back at the visitor's own view first, so the preset's flight starts there: from the
     // fly-in's spot a few metres off the craft it swung up to 160 degrees (owner, 2026-11-20).
     this.endFly(true)
+    // A frame is not a stop: the arrival distance of the stop before it must not refit the camera
+    // out of this frame when the panel changes size (the Moon after Earth, #301).
+    this.stop = null
     if (preset === 'earth' || preset === 'orbit') {
       this.applyEarthPreset(preset, instant)
       return
@@ -2255,6 +2263,8 @@ export class OrreryRenderer {
    * geostationary ring with the satellites as points. Both follow Earth as the clock runs.
    */
   private applyEarthPreset(preset: 'earth' | 'orbit', instant: boolean): void {
+    // (Also reached from `focusOn` for a satellite pick, which does not go through applyPreset.)
+    this.stop = null
     this.preset = preset
     this.presetPristine = true
     this.focusBody = 'Earth'
@@ -2339,9 +2349,37 @@ export class OrreryRenderer {
     return !this.reducedMotion && this.flight?.plan != null
   }
 
+  /** The re-aim that was held back (the last one asked for) once its gap has passed (#336). */
+  private flushReaim(): void {
+    const preset = this.reaimPending
+    if (preset === null) return
+    // The visitor took the camera, or another view was chosen, in the meantime: nothing to refit.
+    if (this.preset !== preset || !this.presetPristine) {
+      this.reaimPending = null
+      return
+    }
+    if (performance.now() - this.reaimAt < REAIM_GAP_MS) {
+      this.markDirty()
+      return
+    }
+    this.refitPresetNow(preset)
+  }
+
   /** A preset refit while a ship flight runs: `flyTo` re-aims it (or keeps it, if its end holds). */
   private refitPresetNow(preset: FocusPreset): void {
     const reaim = this.shipFlightRuns()
+    if (reaim) {
+      // Each re-aim restarts the flight's ease from rest, so a stage that changes size over several
+      // frames must not re-aim on each: one per REAIM_GAP_MS, the last one asked for wins (#336).
+      const now = performance.now()
+      if (now - this.reaimAt < REAIM_GAP_MS) {
+        this.reaimPending = preset
+        this.markDirty()
+        return
+      }
+      this.reaimAt = now
+    }
+    this.reaimPending = null
     this.reaiming = reaim
     try {
       this.applyPreset(preset, !reaim, KEEP_LANDING)
@@ -3102,6 +3140,7 @@ export class OrreryRenderer {
       if (opening.frame()) this.dirty = true
       else this.endOpening(opening)
     }
+    this.flushReaim()
     const clock = this.clock.motion()
     const moving = clock.playing && clock.rate > 1
     const flying = this.flight !== null

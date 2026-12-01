@@ -85,3 +85,71 @@ test('a resize mid-flight home re-aims the flight: it keeps drawing, and ends fr
   // And it landed framed for the short stage, not for the tall one it set out with.
   expect(Math.abs((await cameraNow(page)).offset - framedNarrow) / framedNarrow).toBeLessThan(0.02)
 })
+
+/** Home's camera distance at rest at a stage size: where a flight home ends. */
+async function homeOffsetAt(page: Page, size: { width: number; height: number }): Promise<number> {
+  await page.setViewportSize(size)
+  return (await settled(page)).offset
+}
+
+/**
+ * Close Mars and time the flight home: from the click until the camera is at `end` (its distance
+ * from its target within 2 percent) and has stopped moving. `during` runs once the flight is
+ * under way.
+ */
+async function timeFlightHome(
+  page: Page,
+  end: number,
+  during: () => Promise<void>,
+): Promise<number> {
+  await page.evaluate(() => {
+    window.location.hash = '#place=mars'
+  })
+  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-landed', 'Mars', {
+    timeout: 60_000,
+  })
+  const atMars = (await settled(page)).position
+  const started = Date.now()
+  await panel(page).getByRole('button', { name: 'Back out to the solar system' }).click()
+  await expect.poll(() => awayFrom(page, atMars), { timeout: 30_000 }).toBeGreaterThan(10)
+  await during()
+  let before: Vec = (await cameraNow(page)).position
+  await expect
+    .poll(
+      async () => {
+        const now = await cameraNow(page)
+        const still = gap(before, now.position) < now.offset * 0.02
+        before = now.position
+        return still && Math.abs(now.offset - end) / end < 0.02
+      },
+      { intervals: [200], timeout: 60_000 },
+    )
+    .toBe(true)
+  return Date.now() - started
+}
+
+test('several resizes in a row during the flight home do not make it crawl', async ({ page }) => {
+  await watchCamera(page)
+  await openHome(page)
+  const framedShort = await homeOffsetAt(page, NARROW)
+
+  // The flight home with nothing disturbing it, at the short size.
+  const normal = await timeFlightHome(page, framedShort, async () => {})
+
+  // The same flight with the stage resized six times, 60 ms apart (a panel or sheet that changes
+  // size over several frames), ending at the short size.
+  await page.setViewportSize(WIDE)
+  await settled(page)
+  const disturbed = await timeFlightHome(page, framedShort, async () => {
+    for (const height of [880, 700, 860, 640, 820, NARROW.height]) {
+      await page.setViewportSize({ width: WIDE.width, height })
+      await page.waitForTimeout(60)
+    }
+  })
+
+  test.info().annotations.push({
+    type: 'flight home ms',
+    description: `${String(normal)} / ${String(disturbed)}`,
+  })
+  expect(disturbed).toBeLessThan(normal * 1.5 + 1000)
+})
