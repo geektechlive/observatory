@@ -141,6 +141,13 @@
   --font-stencil: var(--next-font-body);
 }
 
+/* "New here?" is the note's one italic serif line (`--font-display`, orrery.module.css
+   `.guideChipText`): upright Archivo like the rest of look A (#358). The classic orrery keeps its own. */
+.home [role='note'] > div > span:first-child {
+  font-family: var(--next-font-body);
+  font-style: normal;
+}
+
 /* The guide is text over the scene (and, on a phone, over the time bar): solid, as the destination
    panel is, where the time bar and the note can be see-through. */
 .home :is([data-guide-drawer], [data-guide-bar]) {
