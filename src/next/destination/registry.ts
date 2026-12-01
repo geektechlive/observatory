@@ -4,7 +4,6 @@ import type { SourceName } from '@/lib/health'
 
 import { beyondStop } from '../beyond/beyondStop'
 import { earthStop } from '../earth/earthStop'
-import { marsStop } from '../mars/marsStop'
 import { moonStop } from '../moon/moonStop'
 import { nearEarthStop } from '../near/nearStop'
 import { earthOrbitStop } from '../orbit/orbitStop'
@@ -15,7 +14,7 @@ import { MinorNowLazy } from './minor/lazyMinorNow'
 /**
  * The destination panel's stops (#281, ADR 0040): a stop is a place the orrery can fly to, and
  * each of its tabs is a full view of that place's data. Plain data, so a later unit adds rows:
- * Earth (#283), Earth orbit (#284), the Sun (#285), the Moon, Mars, Near Earth and Beyond (#286)
+ * Earth (#283), Earth orbit (#284), the Sun (#285), the Moon, Near Earth and Beyond (#286)
  * and the Today hub on home (#287) have landed.
  *
  * Each tab declares what it mounts, by `SourceName` and by panel file name. The coverage test
@@ -66,7 +65,7 @@ export interface StopDef {
  * sentence, a short table and the credit line, with today's Inspector card whole behind "Details
  * and sources", so nothing the Inspector shows is lost. The orrery's own feeds are presented here
  * in full (their card is their whole view): the planets and craft, dwarf planets, comets,
- * satellites, ESA DISCOS facts and JPL lookups. The Earth, Mars, Near Earth and Beyond stops end
+ * satellites, ESA DISCOS facts and JPL lookups. The Earth, Near Earth and Beyond stops end
  * in this same tab; the Sun and the Moon draw the Inspector's card inside their own Now tabs.
  */
 const NOW: TabDef = {
@@ -111,9 +110,6 @@ export const SUN_STOP: StopDef = sunStop(NOW)
 /** The Moon (#286): Now (phase, rise and set), then the next phases. */
 export const MOON_STOP: StopDef = moonStop(NOW)
 
-/** Mars (#286): Curiosity's weather with its reading's age, sunrise and sunset, then "Now". */
-export const MARS_STOP: StopDef = marsStop(NOW)
-
 /** Near Earth (#286): L1, the L1 craft and the close approaches, with impact risk and fireballs. */
 export const NEAR_EARTH_STOP: StopDef = nearEarthStop(NOW)
 
@@ -136,7 +132,6 @@ export const STOPS: readonly StopDef[] = [
   EARTH_ORBIT_STOP,
   SUN_STOP,
   MOON_STOP,
-  MARS_STOP,
   NEAR_EARTH_STOP,
   BEYOND_STOP,
   OBJECT_STOP,

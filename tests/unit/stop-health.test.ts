@@ -100,6 +100,6 @@ describe('deriveStopStatus', () => {
 
   it('does not judge a feed that is not on the stop list', () => {
     const all = Object.fromEntries(STOP_HEADLINES.earth.map((n) => [n, 'ok' as const]))
-    expect(deriveStopStatus({ ...all, 'mars-weather': 'error' }, 'earth')).toBe('live')
+    expect(deriveStopStatus({ ...all, nws: 'error' }, 'earth')).toBe('live')
   })
 })

@@ -9,7 +9,6 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   EXOPLANET_COUNT,
   FIREBALL_COUNT,
-  type MarsFeed,
   NEO_WEEK,
   SENTRY_COUNT,
   serveNearFeeds,
@@ -25,9 +24,9 @@ const body = (page: Page) => panel(page).getByRole('tabpanel')
 const hash = (page: Page) => page.evaluate(() => window.location.hash)
 const expand = (page: Page) => panel(page).getByRole('button', { name: 'Expand' })
 
-async function open(page: Page, place: string, tab = '', mars?: MarsFeed): Promise<void> {
+async function open(page: Page, place: string, tab = ''): Promise<void> {
   await offlineSun(page)
-  await serveNearFeeds(page, mars === undefined ? {} : { mars })
+  await serveNearFeeds(page)
   await gotoPreview(page, {
     craft: false,
     url: `/?next=1#place=${place}${tab ? `&tab=${tab}` : ''}`,
@@ -35,7 +34,7 @@ async function open(page: Page, place: string, tab = '', mars?: MarsFeed): Promi
   await expect(panel(page)).toBeVisible({ timeout: 60_000 })
 }
 
-test.describe('the four stops (1440 px, a browser in Auckland)', () => {
+test.describe('the stops (1440 px, a browser in Auckland)', () => {
   // Auckland is UTC+13 in November: a zone-less UTC time read as local would be a day off.
   test.use({ viewport: { width: 1440, height: 900 }, timezoneId: 'Pacific/Auckland' })
 
@@ -83,34 +82,18 @@ test.describe('the four stops (1440 px, a browser in Auckland)', () => {
     await expect(body(page)).toContainText('The next phase is')
   })
 
-  test('#place=mars opens Mars on its weather, with the reading’s own date and age, and the camera flies in', async ({
+  test('#place=mars opens the planet card with no weather tab, and the camera still flies in (#267)', async ({
     page,
   }) => {
     await open(page, 'mars')
-    await expect(panel(page)).toHaveAttribute('data-stop', 'mars')
-    await expect(panel(page).getByRole('tab')).toHaveText(['Weather', 'Now'])
-    await expect(body(page)).toContainText('Sol 4,995', { timeout: 30_000 })
-    await expect(body(page)).toContainText('(96 days ago)')
-    await expect(body(page)).toContainText('not today’s weather')
-    await expect(body(page)).toContainText('-5°C')
-    // Sunrise and sunset are Mars solar time, labelled so, and not shifted by this browser's zone.
-    const sun = body(page).locator('[data-lead]')
-    await expect(sun).toContainText('06:46')
-    await expect(sun).toContainText('18:51')
-    // The high and low are the panel's, once: the lead does not say them again (#350).
-    await expect(sun).not.toContainText('°C')
-    await expect(body(page)).toContainText('Mars local solar time')
-    await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Mars')
-    await expect.poll(() => hash(page)).toBe('#place=mars')
-    await panel(page).getByRole('tab', { name: 'Now' }).click()
-    await expect.poll(() => hash(page)).toBe('#place=mars&tab=now')
-  })
-
-  test('Mars does not invent a reading when the feed is down', async ({ page }) => {
-    await open(page, 'mars', '', 'down')
-    await expect(body(page)).toContainText('weather feed is not answering', { timeout: 60_000 })
+    await expect(panel(page)).toHaveAttribute('data-stop', 'object')
+    await expect(panel(page).getByRole('tab')).toHaveText(['Now'])
+    await expect(panel(page).getByRole('heading', { name: 'Mars' })).toBeVisible()
     await expect(body(page)).not.toContainText('°C')
-    await expect(body(page)).not.toContainText('Sunrise')
+    await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Mars')
+    // An old `tab=weather` link lands on the card.
+    await page.goto('/?next=1#place=mars&tab=weather')
+    await expect(panel(page)).toHaveAttribute('data-tab', 'now', { timeout: 60_000 })
   })
 
   test('#place=near-earth opens L1 in the Near Earth stop with four tabs', async ({ page }) => {
@@ -239,7 +222,6 @@ test.describe('the four stops (1440 px, a browser in Auckland)', () => {
 
   const STOP_TABS: readonly (readonly [string, readonly string[]])[] = [
     ['moon', ['Now', 'Next phases']],
-    ['mars', ['Weather', 'Now']],
     ['near-earth', ['Now', 'Close approaches', 'Impact risk', 'Fireballs']],
     ['beyond', ['Now', 'Exoplanets']],
   ]
@@ -360,19 +342,13 @@ test.describe('the stops on a phone (390 px)', () => {
     await expect(panel(page).getByRole('tab', { name: 'Fireballs' })).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
-
-  test('Mars on a phone: the reading and its age are in the sheet', async ({ page }) => {
-    await open(page, 'mars')
-    await expect(body(page)).toContainText('days ago', { timeout: 30_000 })
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  })
 })
 
 test.describe('everyone else sees what they saw', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
   const STOP_CHUNKS =
-    /\/assets\/(MoonNowTab|PhasesTab|WeatherTab|ApproachesTab|RiskTab|FireballsTab|ExoplanetsTab|moonPhases|approachRows|nearStore)-/
+    /\/assets\/(MoonNowTab|PhasesTab|ApproachesTab|RiskTab|FireballsTab|ExoplanetsTab|moonPhases|approachRows|nearStore)-/
 
   test('the classic /orrery/ picks Mars and the Moon as it did, with no destination panel and none of the new files', async ({
     page,

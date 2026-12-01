@@ -102,7 +102,7 @@ test('Earth Tonight: the Moon’s next phase and the planets’ elongations are 
   page,
 }) => {
   await offlineSun(page)
-  await serveNearFeeds(page, {})
+  await serveNearFeeds(page)
   await stubPlanetsAndMoon(page)
   await gotoPreview(page, { url: '/?next=1#place=earth&tab=tonight' })
   await expect(panel(page)).toBeVisible({ timeout: 60_000 })
@@ -114,7 +114,7 @@ test('Earth Tonight: the Moon’s next phase and the planets’ elongations are 
 
 test('Near Earth approaches: the miss distances are not cyan', async ({ page }) => {
   await offlineSun(page)
-  await serveNearFeeds(page, {})
+  await serveNearFeeds(page)
   await gotoPreview(page, { craft: false, url: '/?next=1#place=near-earth&tab=approaches' })
   await expect(body(page).getByRole('table').first()).toBeVisible({ timeout: 60_000 })
 
@@ -138,7 +138,7 @@ test('Sun Now, expanded: the flare class and the selected wavelength are not gre
 
 test('Earth Quakes, expanded: the aftershock odds are not green or cyan', async ({ page }) => {
   await offlineSun(page)
-  await serveNearFeeds(page, {})
+  await serveNearFeeds(page)
   await gotoPreview(page, { craft: false, url: '/?next=1#place=earth&tab=quakes' })
   await expect(panel(page)).toBeVisible({ timeout: 60_000 })
   await panel(page).getByRole('button', { name: 'Expand' }).click()

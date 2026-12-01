@@ -8,7 +8,8 @@ import { BEYOND_KEYS, MARS_KEY, MOON_KEY } from './placeKeys'
  * key, which the renderer reads at the pick (`OrreryRenderer.setArrival`):
  *
  * - a number is the body's radius on screen, px: Earth, the Sun and Mars arrive the same size
- *   (200 at 1440, 67 on a phone), so the journey is a flight in to each;
+ *   (Mars is the generic planet card since #267, with no stop of its own; 200 at 1440, 67 on a
+ *   phone), so the journey is a flight in to each;
  * - `earth` is the Earth-Moon frame, for the Moon: it is a speck at its true distance, and the
  *   frame is what shows it (and L1, and the close approaches) round Earth;
  * - `heliosphere` is the frame out to 200 au, for Voyager 1 and 2 and New Horizons: the heliopause

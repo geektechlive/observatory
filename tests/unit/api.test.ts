@@ -17,7 +17,6 @@ import { fetchGdacs } from '@/lib/api/gdacs'
 import { fetchGeomag } from '@/lib/api/geomag'
 import { fetchIssTle } from '@/lib/api/iss'
 import { fetchLaunches } from '@/lib/api/launches'
-import { fetchMarsWeather } from '@/lib/api/marsWeather'
 import { fetchNeo } from '@/lib/api/neo'
 import { fetchNwsAlerts } from '@/lib/api/nws'
 import { fetchPeopleInSpace } from '@/lib/api/peopleInSpace'
@@ -542,32 +541,6 @@ describe('fetchAirQuality', () => {
   it('throws on a non-ok response', async () => {
     vi.stubGlobal('fetch', mockFetch(502, {}))
     await expect(fetchAirQuality()).rejects.toThrow(/Air quality fetch failed/)
-  })
-})
-
-describe('fetchMarsWeather', () => {
-  const FIXTURE = {
-    sol: 4927,
-    terrestrialDate: '2026-06-16',
-    minTemp: -69,
-    maxTemp: 0,
-    pressure: 804,
-    opacity: 'Sunny',
-    season: 'Month 11',
-    sunrise: '06:35',
-    sunset: '18:49',
-    uv: 'Moderate',
-    updatedAt: '2026-06-18T00:00:00Z',
-  }
-  it('returns parsed Mars weather on success', async () => {
-    vi.stubGlobal('fetch', mockFetch(200, FIXTURE))
-    const r = await fetchMarsWeather()
-    expect(r.sol).toBe(4927)
-    expect(r.maxTemp).toBe(0)
-  })
-  it('throws on a non-ok response', async () => {
-    vi.stubGlobal('fetch', mockFetch(500, {}))
-    await expect(fetchMarsWeather()).rejects.toThrow(/Mars weather fetch failed/)
   })
 })
 

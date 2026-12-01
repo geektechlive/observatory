@@ -35,7 +35,6 @@ export type SourceName =
   | 'jpl-lookup'
   | 'jpl-trajectory'
   | 'launches'
-  | 'mars-weather'
   | 'neo'
   | 'nws'
   | 'orrery-bodies'
@@ -249,12 +248,6 @@ export const SOURCES: Record<SourceName, SourceContract> = {
             nonEmptyStringField(data, 'availableTo')))),
   },
   launches: { label: 'Launches', headline: true, maxAgeMs: 12 * HOUR, required: hasContent },
-  'mars-weather': {
-    label: 'Mars Weather',
-    headline: false,
-    maxAgeMs: 7 * DAY,
-    required: hasContent,
-  },
   neo: { label: 'Near-Earth Objects', headline: true, maxAgeMs: 2 * DAY, required: hasContent },
   nws: { label: 'NWS Alerts', headline: false, maxAgeMs: HOUR, required: hasContent },
   'orrery-bodies': {

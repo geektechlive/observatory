@@ -217,7 +217,6 @@ test.describe('at 1440 px', () => {
       'NASA Deep Space Network',
       'NASA SDO and ESA/NASA SOHO',
       'NOAA Global Monitoring Laboratory',
-      'NASA Curiosity weather (REMS)',
       'NASA Exoplanet Archive',
       'Spaceflight News API',
       'OpenAQ',

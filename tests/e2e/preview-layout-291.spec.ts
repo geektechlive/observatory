@@ -258,14 +258,14 @@ test.describe('a phone (390 px)', () => {
     await expectLiveInRow(page)
   })
 
-  test('the LIVE light reads the open stop, Mars, in the collapsed row (#357)', async ({
+  test('the LIVE light reads the open stop, the Mars planet card, in the collapsed row (#357)', async ({
     page,
   }) => {
     await offlineSun(page)
     await serveNearFeeds(page)
     await gotoPreview(page, { craft: false, url: '/?next=1#place=mars' })
     await expect(panel(page)).toBeVisible({ timeout: 60_000 })
-    await expect(chrome(page)).toHaveAttribute('data-stop', 'mars')
+    await expect(chrome(page)).toHaveAttribute('data-stop', 'object')
     await expect
       .poll(async () => (await chrome(page).boundingBox())?.height ?? 999)
       .toBeLessThan(80)

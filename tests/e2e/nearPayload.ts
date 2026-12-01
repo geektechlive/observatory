@@ -1,5 +1,5 @@
 /**
- * Mocked feeds for the Moon, Mars, Near Earth and Beyond stops (#286). `pnpm preview` serves no
+ * Mocked feeds for the Moon, Near Earth and Beyond stops (#286). `pnpm preview` serves no
  * Pages Functions, so every /api/* the stops read is answered here, on top of the Earth stop's
  * (`serveEarthFeeds`, which answers anything else with a 503):
  *
@@ -7,7 +7,6 @@
  *   New Horizons, and four close approaches near Earth (neoPayload.ts);
  * - NeoWs's week (15 objects, so the console's twelve and Expand's fifteen differ), Sentry (20),
  *   fireballs (30, the feed's own cap) and the exoplanet count;
- * - Curiosity's weather: a reading from `daysOld` days ago, or down;
  * - USNO's sun and moon for the day.
  */
 import type { Page } from '@playwright/test'
@@ -21,8 +20,6 @@ export const NEO_WEEK = 15
 export const SENTRY_COUNT = 20
 export const FIREBALL_COUNT = 30
 export const EXOPLANET_COUNT = 6123
-
-const DAY = 86_400_000
 
 const neoWeek = () => ({
   element_count: NEO_WEEK,
@@ -79,22 +76,6 @@ const fireballs = () => ({
   })),
 })
 
-export type MarsFeed = { daysOld: number } | 'down'
-
-const marsReading = (daysOld: number) => ({
-  sol: 4995,
-  terrestrialDate: new Date(Date.now() - daysOld * DAY).toISOString().slice(0, 10),
-  minTemp: -71,
-  maxTemp: -5,
-  pressure: 777,
-  opacity: 'Sunny',
-  season: 'Month 12',
-  sunrise: '06:46',
-  sunset: '18:51',
-  uv: 'Moderate',
-  updatedAt: new Date().toISOString(),
-})
-
 const sunMoon = () => ({
   date: new Date().toISOString().slice(0, 10),
   tz: 0,
@@ -128,11 +109,8 @@ const ok = (body: unknown) => ({
   body: JSON.stringify(body),
 })
 
-/** Answer everything the four stops read. Call before opening the page. */
-export async function serveNearFeeds(
-  page: Page,
-  { mars = { daysOld: 96 } }: { mars?: MarsFeed } = {},
-): Promise<void> {
+/** Answer everything the stops read. Call before opening the page. */
+export async function serveNearFeeds(page: Page): Promise<void> {
   await serveEarthFeeds(page)
   await page.route('**/api/*', async (route) => {
     const name = new URL(route.request().url()).pathname.replace('/api/', '')
@@ -151,10 +129,6 @@ export async function serveNearFeeds(
         return route.fulfill(ok({ count: EXOPLANET_COUNT, updatedAt: new Date().toISOString() }))
       case 'sun-moon':
         return route.fulfill(ok(sunMoon()))
-      case 'mars-weather':
-        return mars === 'down'
-          ? route.fulfill({ status: 503, contentType: 'text/plain', body: 'test' })
-          : route.fulfill(ok(marsReading(mars.daysOld)))
       default:
         return route.fallback()
     }

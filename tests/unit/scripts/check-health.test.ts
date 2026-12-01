@@ -568,7 +568,6 @@ describe('every health source is probed or explicitly not (#307)', () => {
     exoplanets: 'GAP',
     fires: 'GAP',
     gdacs: 'GAP',
-    'mars-weather': 'GAP',
     nws: 'GAP',
     'people-in-space': 'GAP',
     'solar-activity': 'GAP',

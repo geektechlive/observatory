@@ -41,7 +41,6 @@ describe('About covers every feed in health.ts', () => {
       'Deep Space Network',
       'SDO',
       'Global Monitoring',
-      'Curiosity',
       'Exoplanet Archive',
       'Spaceflight News',
       'OpenAQ',

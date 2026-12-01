@@ -47,7 +47,7 @@ describe('the stops pinned to the craft table', () => {
 describe('which stop an object is in', () => {
   it.each([
     ['naif:301', 'moon'],
-    ['Mars', 'mars'],
+    ['Mars', 'object'],
     ['L1', 'near-earth'],
     ['naif:-170', 'near-earth'],
     ['sb:524522', 'near-earth'],

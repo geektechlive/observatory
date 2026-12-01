@@ -1,5 +1,6 @@
 /**
- * The scene keys the Moon, Mars, Near Earth and Beyond stops claim (#286). They are written out
+ * The scene keys the Moon, Near Earth and Beyond stops claim (#286), and Mars's, which only sets
+ * its arrival (#267: Mars has no stop since the weather was retired). They are written out
  * here, not imported from `src/lib/orrery/craft.ts`: this file is in the preview's chunk, and an
  * import from outside the orrery's own chunk would split that module into a file the classic
  * /orrery/ has to fetch as well (see `orbitPlace.ts`). `tests/unit/destination-place-keys.test.ts`

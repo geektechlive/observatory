@@ -113,12 +113,6 @@ export const PROVIDERS = {
     url: 'https://exoplanetarchive.ipac.caltech.edu/',
     gives: 'Confirmed planets around other stars.',
   },
-  'nasa-mars': {
-    id: 'nasa-mars',
-    name: 'NASA Curiosity weather (REMS)',
-    url: 'https://science.nasa.gov/mission/msl-curiosity/science-instruments/',
-    gives: 'The weather at Gale Crater on Mars.',
-  },
   'nasa-dsn': {
     id: 'nasa-dsn',
     name: 'NASA Deep Space Network',
@@ -279,7 +273,6 @@ export const FEED_PROVIDER: Readonly<Record<SourceName, ProviderId>> = {
   'jpl-lookup': 'jpl-sbdb',
   'jpl-trajectory': 'jpl-horizons',
   launches: 'rocketlaunch',
-  'mars-weather': 'nasa-mars',
   neo: 'nasa-neows',
   nws: 'nws',
   'orrery-bodies': 'jpl-horizons',

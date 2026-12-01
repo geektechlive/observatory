@@ -18,7 +18,7 @@ afterEach(cleanup)
 
 const NEXT = join(process.cwd(), 'src', 'next')
 /** The stops whose tabs were checked for cyan and green: every plate in them is calm. */
-const CHECKED = ['earth/tabs', 'sun/tabs', 'near/tabs', 'mars/tabs', 'moon/tabs', 'today/tabs']
+const CHECKED = ['earth/tabs', 'sun/tabs', 'near/tabs', 'moon/tabs', 'today/tabs']
 /** The one plate in them that is telemetry: the Deep Space Network's contacts. */
 const TELEMETRY_PLATES = ['earth/tabs/DsnTab.tsx']
 

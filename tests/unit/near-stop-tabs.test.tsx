@@ -1,29 +1,24 @@
 /**
- * The Moon, Mars and Near Earth tabs (#286): what each says when its feed answers, is old, or does
+ * The Moon and Near Earth tabs (#286): what each says when its feed answers, is old, or does
  * not answer; and the close-approach list, which the page hands over. Times are checked under zones
  * that are not UTC.
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { MarsWeather } from '@/schemas/marsWeather'
 import type { OrreryApproach } from '@/schemas/orreryNeo'
 import type { SunMoon } from '@/schemas/sunMoon'
 
 const hooks = vi.hoisted(() => ({
-  useMarsWeather: vi.fn(),
   useSunMoon: vi.fn(),
 }))
 vi.mock('@/components/consoles/SkyConsoleRest', () => ({
-  useMarsWeather: hooks.useMarsWeather,
-  MarsWeatherPanel: () => <div data-testid="mars-panel" />,
   AsteroidTable: () => null,
   FireballList: () => null,
   ExoplanetPanel: () => null,
 }))
 vi.mock('@/hooks/useSunMoon', () => ({ useSunMoon: hooks.useSunMoon }))
 
-const { WeatherTab } = await import('@/next/mars/tabs/WeatherTab')
 const { MoonNowTab } = await import('@/next/moon/tabs/MoonNowTab')
 const { PhasesTab } = await import('@/next/moon/tabs/PhasesTab')
 const { ApproachList } = await import('@/next/near/ApproachList')
@@ -44,95 +39,6 @@ afterEach(() => {
   vi.useRealTimers()
   if (was === undefined) delete process.env['TZ']
   else process.env['TZ'] = was
-})
-
-const mars = (over: Partial<MarsWeather> = {}): MarsWeather => ({
-  sol: 4995,
-  terrestrialDate: '2026-08-25',
-  minTemp: -71,
-  maxTemp: -5,
-  pressure: 777,
-  opacity: 'Sunny',
-  season: 'Month 12',
-  sunrise: '06:46',
-  sunset: '18:51',
-  uv: 'Moderate',
-  updatedAt: '2026-11-29T23:39:09.471Z',
-  ...over,
-})
-const answerMars = (data: MarsWeather | undefined, isPending = false) =>
-  hooks.useMarsWeather.mockReturnValue({ data, isPending })
-
-describe.each(['America/Chicago', 'Pacific/Auckland'])('Mars Weather tab in %s', (zone) => {
-  beforeEach(() => {
-    process.env['TZ'] = zone
-  })
-
-  it('says which sol and Earth date the reading is from, and how old it is', () => {
-    answerMars(mars())
-    render(<WeatherTab />)
-    expect(screen.getByText(/Sol 4,995, 25 Aug 2026 \(96 days ago\)/)).toBeTruthy()
-    expect(screen.getByText(/not today.s weather/)).toBeTruthy()
-  })
-
-  it('does not repeat the high and low the Mars Weather panel below already shows (#350)', () => {
-    answerMars(mars())
-    render(<WeatherTab />)
-    // The panel is mocked here, so any temperature on the page came from the tab's own lead.
-    expect(screen.queryByText(/°C/)).toBeNull()
-    expect(screen.queryByText('high')).toBeNull()
-    expect(screen.queryByText('low')).toBeNull()
-  })
-
-  it('shows sunrise and sunset as Mars local solar time, as the feed wrote them', () => {
-    answerMars(mars())
-    render(<WeatherTab />)
-    const lead = document.querySelector<HTMLElement>('[data-lead]')
-    expect(lead).not.toBeNull()
-    if (!lead) return
-    expect(within(lead).getByText('06:46')).toBeTruthy()
-    expect(within(lead).getByText('18:51')).toBeTruthy()
-    expect(within(lead).getByText(/sunrise/i)).toBeTruthy()
-    expect(within(lead).getByText(/sunset/i)).toBeTruthy()
-    expect(
-      screen.getByText(/Mars local solar time at Gale Crater, not a clock on Earth/),
-    ).toBeTruthy()
-  })
-
-  it('does not call a reading from the same day old', () => {
-    answerMars(mars({ terrestrialDate: '2026-11-29' }))
-    render(<WeatherTab />)
-    expect(screen.getByText(/\(today\)/)).toBeTruthy()
-    expect(screen.queryByText(/not today.s weather/)).toBeNull()
-  })
-})
-
-describe('Mars Weather tab, with a date it cannot read', () => {
-  it.each(['', 'yesterday', '25/08/2026'])(
-    'says the date could not be read and the reading may be old (%j)',
-    (date) => {
-      answerMars(mars({ terrestrialDate: date }))
-      render(<WeatherTab />)
-      expect(screen.getByText(/date could not be read, so it may be old/)).toBeTruthy()
-      expect(screen.queryByText(/ago\)/)).toBeNull()
-    },
-  )
-})
-
-describe('Mars Weather tab, with no reading', () => {
-  it('says the feed is not answering and shows no numbers', () => {
-    answerMars(undefined)
-    render(<WeatherTab />)
-    expect(screen.getByRole('status').textContent).toMatch(/not answering, so there is no reading/)
-    expect(screen.queryByText(/sunrise/i)).toBeNull()
-    expect(screen.queryByText(/°C/)).toBeNull()
-  })
-
-  it('says it is loading while the first answer is awaited', () => {
-    answerMars(undefined, true)
-    render(<WeatherTab />)
-    expect(screen.getByRole('status').textContent).toMatch(/Loading/)
-  })
 })
 
 const sunMoon = (over: Partial<SunMoon> = {}): SunMoon => ({

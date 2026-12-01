@@ -77,3 +77,7 @@ The 2026-11-29 addendum left one cost open: a tab's own feed was not judged, so 
 - **The classic header is unchanged.** `VIEW_HEADLINES` and `deriveLiveStatus` in `health.ts` are not touched; `sun-moon` and `mars-weather` are not headline sources, so the new reports do not move the classic pill.
 
 The 2026-11-29 bullet saying a tab's own feed is not judged is superseded by this addendum for the tabs listed in `TAB_HEADLINES`; it is left as written.
+
+## Addendum 2026-12-01: Mars weather is retired from the lists (#267)
+
+The note of 2026-11-30 above says `useMarsWeather` reported to `sourceHealth` and that `sun-moon` and `mars-weather` were not headline sources. `mars-weather` no longer exists (ADR 0040, addendum of 2026-12-01), so it is in no list and no longer a non-headline example; Mars is the generic planet card, whose list is `object`. Only `sun-moon` still reports through `useReportedHealth`. The text above is left as written.

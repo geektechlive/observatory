@@ -25,7 +25,6 @@ export const STOP_ROUTES: readonly StopRoute[] = [
   },
   { stop: 'sun', place: 'sun', tabs: ['now', 'wind', 'forecast', 'imagery'] },
   { stop: 'moon', place: 'moon', tabs: ['now', 'phases'] },
-  { stop: 'mars', place: 'mars', tabs: ['weather', 'now'] },
   { stop: 'near-earth', place: 'near-earth', tabs: ['now', 'approaches', 'risk', 'fireballs'] },
   { stop: 'beyond', place: 'beyond', tabs: ['now', 'exoplanets'] },
   { stop: 'object', place: 'jupiter', tabs: ['now'] },

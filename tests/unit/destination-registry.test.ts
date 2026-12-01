@@ -5,7 +5,6 @@ import {
   BEYOND_STOP,
   EARTH_ORBIT_STOP,
   EARTH_STOP,
-  MARS_STOP,
   MOON_STOP,
   NEAR_EARTH_STOP,
   OBJECT_STOP,
@@ -201,21 +200,13 @@ describe('the stop registry (#281)', () => {
   })
 })
 
-describe('the Moon, Mars, Near Earth and Beyond stops (#286)', () => {
+describe('the Moon, Near Earth and Beyond stops (#286)', () => {
   const tabs = (stop: { tabs: readonly { id: string }[] }) => stop.tabs.map((t) => t.id)
 
   it('puts the Moon stop on the Moon: Now, then the next phases', () => {
     expect(MOON_STOP.id).toBe('moon')
     expect(tabs(MOON_STOP)).toEqual(['now', 'phases'])
     expect(resolveTab(MOON_STOP, null).id).toBe('now')
-  })
-
-  it('opens Mars on its weather and keeps the Inspector card as "now", last', () => {
-    expect(MARS_STOP.id).toBe('mars')
-    expect(tabs(MARS_STOP)).toEqual(['weather', 'now'])
-    expect(resolveTab(MARS_STOP, null).id).toBe('weather')
-    // An old `tab=now` link still lands on the card.
-    expect(resolveTab(MARS_STOP, 'now').id).toBe('now')
   })
 
   it('gives Near Earth the card, the close approaches, impact risk and fireballs', () => {

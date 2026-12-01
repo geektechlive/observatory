@@ -20,15 +20,7 @@ import type { SourceName, SourceState } from '@/lib/health'
 export const HOME_STOP = 'home'
 
 export type StopHeadlineId =
-  | typeof HOME_STOP
-  | 'earth'
-  | 'earth-orbit'
-  | 'sun'
-  | 'moon'
-  | 'mars'
-  | 'near-earth'
-  | 'beyond'
-  | 'object'
+  typeof HOME_STOP | 'earth' | 'earth-orbit' | 'sun' | 'moon' | 'near-earth' | 'beyond' | 'object'
 
 export const STOP_HEADLINES: Readonly<Record<StopHeadlineId, readonly SourceName[]>> = {
   home: ['orrery-bodies', 'orrery-neo', 'quakes'],
@@ -36,7 +28,6 @@ export const STOP_HEADLINES: Readonly<Record<StopHeadlineId, readonly SourceName
   'earth-orbit': ['orrery-bodies', 'orrery-sats'],
   sun: ['orrery-bodies', 'solar-wind'],
   moon: ['orrery-bodies'],
-  mars: ['orrery-bodies'],
   'near-earth': ['orrery-bodies', 'orrery-neo'],
   beyond: ['orrery-bodies'],
   object: ['orrery-bodies'],
@@ -54,7 +45,7 @@ export const STOP_HEADLINES: Readonly<Record<StopHeadlineId, readonly SourceName
  *
  * A feed can be listed only if its hook reports to `sourceHealth` (`useSourceQuery`, or
  * `useReportedHealth` for a plain query): one nobody reports stays `unknown` and holds the light on
- * SYNCING. `sun-moon` and `mars-weather` now report (#308). These tabs' feeds do not yet, so they
+ * SYNCING. `sun-moon` now reports (#308). These tabs' feeds do not yet, so they
  * are `[]` here and not judged: Earth's Aurora (`aurora`) and Climate (`co2`), the Sun's Now
  * (`solar-activity`), Near Earth's Risk (`sentry`) and Fireballs (`fireball`), and Beyond's
  * Exoplanets (`exoplanets`). Moving one of them to a list takes its hook to the reporter first.
@@ -72,7 +63,6 @@ export const TAB_HEADLINES = {
   'earth-orbit': { now: [], satellites: [], launches: ['launches'], altitude: [] },
   sun: { now: [], wind: ['geomag'], forecast: ['solar-regions'], imagery: [] },
   moon: { now: ['sun-moon'], phases: [] },
-  mars: { weather: ['mars-weather'], now: [] },
   'near-earth': { now: [], approaches: ['neo'], risk: [], fireballs: [] },
   beyond: { now: [], exoplanets: [] },
   object: { now: [] },

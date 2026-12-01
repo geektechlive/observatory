@@ -58,7 +58,7 @@ forecast, solar wind, the Kp and Dst indices, CME arrival forecasts, alerts and 
 The planets and Moon on a sky chart, rise and set times for your location (or Greenwich),
 tonight's cloud cover, comets bright enough to find tonight, NASA's Astronomy Picture of the Day,
 near-Earth asteroids this week, JPL Sentry's impact-risk list, recent fireballs, exoplanet
-discoveries and the weather at Curiosity on Mars.
+discoveries.
 
 ![The Sky view: a sky chart of the planets and the Moon, with planets-tonight and sun-and-moon panels](docs/screenshots/sky.jpg)
 
@@ -95,7 +95,6 @@ wording its terms ask for, where they give one.
 - **[Solar Dynamics Observatory](https://sdo.gsfc.nasa.gov/)**: AIA images and HMI
   magnetograms.
 - **[SOHO LASCO](https://soho.nascom.nasa.gov/)** coronagraphs, from ESA and NASA's SOHO.
-- **[Mars weather](https://science.nasa.gov/mission/msl-curiosity/)** from Curiosity's REMS instrument.
 - **[Deep Space Network Now](https://eyes.nasa.gov/apps/dsn-now/)**: which spacecraft each dish
   is talking to.
 - **[NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/)**: "This research has

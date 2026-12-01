@@ -16,7 +16,7 @@ const table = (page: Page) => body(page).getByRole('table').first()
 
 async function openApproaches(page: Page): Promise<void> {
   await offlineSun(page)
-  await serveNearFeeds(page, {})
+  await serveNearFeeds(page)
   await gotoPreview(page, { craft: false, url: '/?next=1#place=near-earth&tab=approaches' })
   await expect(panel(page)).toBeVisible({ timeout: 60_000 })
   await expect(table(page)).toBeVisible({ timeout: 30_000 })

@@ -206,8 +206,7 @@ test.describe('wide (1440 px)', () => {
   }) => {
     await offlineSun(page)
     await gotoPreview(page, { url: '/?next=1#focus=Mars' })
-    // Exact: Mars has its own stop since #286, whose Weather tab holds a "Mars Weather" heading.
-    await expect(panel(page).getByRole('heading', { name: 'Mars', exact: true })).toBeVisible({
+    await expect(panel(page).getByRole('heading', { name: 'Mars' })).toBeVisible({
       timeout: 60_000,
     })
     await page.goto('/?next=1#place=venus&tab=nonsense')

@@ -40,13 +40,13 @@ const STOPS: ReadonlyArray<{
   {
     from: '/?next=1#focus=Mars',
     heading: 'Mars',
-    tab: 'Weather',
+    tab: 'Now',
     hash: /^#place=mars/,
   },
   {
     from: '/?next=1#orrery?focus=Mars',
     heading: 'Mars',
-    tab: 'Weather',
+    tab: 'Now',
     hash: /^#place=mars/,
   },
   { from: '/?next=1#sun', heading: 'Sun', tab: 'Now', hash: /^#place=sun/ },

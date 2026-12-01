@@ -57,11 +57,11 @@ describe('the LIVE light', () => {
 
   it('is degraded when one of the stop’s feeds fails its contract, and ignores other stops’ feeds', () => {
     const health = Object.fromEntries(STOP_HEADLINES.earth.map((n) => [n, 'ok' as const]))
-    useUiStore.setState({ sourceHealth: { ...health, quakes: 'error', 'mars-weather': 'error' } })
+    useUiStore.setState({ sourceHealth: { ...health, quakes: 'error', nws: 'error' } })
     chrome({ selected: 'Earth' })
     expect(light().getAttribute('data-status')).toBe('degraded')
     act(() => {
-      useUiStore.setState({ sourceHealth: { ...health, 'mars-weather': 'error' } })
+      useUiStore.setState({ sourceHealth: { ...health, nws: 'error' } })
     })
     expect(light().getAttribute('data-status')).toBe('live')
   })
