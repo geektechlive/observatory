@@ -389,6 +389,8 @@ export class OrreryRenderer {
   private readonly drift: DriftState
   /** The drift is running this frame: keeps the loop alive, and nothing else does for it. */
   private drifting = false
+  /** The visitor paused the drift and the news pulse with the corner control (#294). */
+  private motionPaused = false
   /** A preset refit (resize, reserve, inset) is placing the camera: keep the drift's angle. */
   private refitting = false
   /** The A1 lines' shared state; null in the classic style. */
@@ -579,6 +581,7 @@ export class OrreryRenderer {
     this.canvas.dataset['orreryFlightStyle'] = this.flightStyle
     this.reportDriftOption()
     this.canvas.dataset['orreryDrifting'] = 'false'
+    this.canvas.dataset['orreryMotionPaused'] = 'false'
     this.canvas.setAttribute('aria-hidden', 'true')
     this.width = options.width
     this.height = options.height
@@ -1982,6 +1985,20 @@ export class OrreryRenderer {
     this.canvas.dataset['orreryDrift'] = on ? 'on' : 'off'
   }
 
+  /**
+   * The visitor's pause for the preview's looping motion (#294, WCAG 2.2.2): the home and arrival
+   * drift and the news pulse. It holds until they resume (no arrival, idle stop or input frees it),
+   * and goes through the frame loop like every other change: the loop drops the motion at the next
+   * frame, and a resume wakes it. `data-orrery-motion-paused` says which.
+   */
+  setMotionPaused(on: boolean): void {
+    if (on === this.motionPaused) return
+    this.motionPaused = on
+    this.drift.setPaused(on, performance.now())
+    this.canvas.dataset['orreryMotionPaused'] = String(on)
+    this.markDirty()
+  }
+
   setReducedMotion(on: boolean): void {
     if (on === this.reducedMotion) return
     this.reducedMotion = on
@@ -3315,7 +3332,7 @@ export class OrreryRenderer {
       },
       live:
         this.opening === null && isRealTime(this.clock.motion(), this.clock.simTime(), Date.now()),
-      animate: !this.reducedMotion && document.visibilityState !== 'hidden',
+      animate: !this.reducedMotion && !this.motionPaused && document.visibilityState !== 'hidden',
       report: (name, value) => {
         // `news` is `data-orrery-news`; the dataset name is camel case.
         const key = `orrery${name.charAt(0).toUpperCase()}${name.slice(1)}`

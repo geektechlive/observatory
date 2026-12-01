@@ -267,6 +267,8 @@ const CORNER_CONTROLS_INTRO: Block = {
 const CLASSIC_DESELECT_ITEM = 'Click or tap a body, craft or label to open its inspector'
 const CORNER_PLACES_ITEM =
   'Places and tabs: select a place and its panel opens with tabs. Expand widens a tab to its full tables and the map. The star follows a place. On a phone the Today hub is a sheet with a handle.'
+const CORNER_MOTION_ITEM =
+  'Pause motion, under the clock, stops the slow camera drift and the rings on places with news, and keeps them stopped until you press it again. It is kept in this browser, and not shown when your device asks for reduced motion.'
 const CORNER_DESELECT_ITEM =
   'Click or tap a body, craft or label to open its panel and fly the camera there. The camera then follows it as the clock runs, until you slide the view; choose it again to follow it again. Back out to the solar system (the panel’s button), Back, Esc, or a click or tap on empty space closes it and flies the camera back out to the whole solar system; if you have chosen a view yourself since, the camera stays where you put it. Esc closes this guide first, or the close-up of a model when one is open.'
 
@@ -282,6 +284,7 @@ function cornerGettingAround(section: Section): Section {
                 item.startsWith(CLASSIC_DESELECT_ITEM) ? CORNER_DESELECT_ITEM : item,
               ),
               CORNER_PLACES_ITEM,
+              CORNER_MOTION_ITEM,
             ],
           }
         : b,

@@ -94,7 +94,7 @@ test.describe('at 1440 px', () => {
     }
     await expect(rail.getByRole('button', { name: 'Big bodies' })).toBeVisible()
     await expect(rail.getByRole('button', { name: /Solar system/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
     // Find and Guide are in the corner, not repeated in the rail.
     await expect(rail.getByRole('combobox')).toHaveCount(0)
     await expect(rail.getByRole('heading', { name: 'Learn' })).toHaveCount(0)

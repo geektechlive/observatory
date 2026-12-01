@@ -26,6 +26,7 @@ function chrome(over: Partial<DestinationChromeProps> = {}) {
       simMs={NOON}
       realTime
       selected={null}
+      renderer={null}
       {...over}
     />,
   )

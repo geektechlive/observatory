@@ -10,6 +10,7 @@ import { useAbout } from './aboutStore'
 import styles from './chrome.module.css'
 import { describeClock } from './clockLine'
 import { Following } from './Following'
+import { MotionToggle } from './MotionToggle'
 import { deriveStopStatus } from './stopHealth'
 import { stopIdFor } from './stopId'
 
@@ -24,7 +25,8 @@ const STATUS_WORD = { live: 'Live', degraded: 'Degraded', syncing: 'Syncing' } a
  * - The wordmark is a paragraph, not a heading: the page's one h1 is the home's.
  * - The LIVE light judges the stop on screen by that stop's feeds and the open tab's own
  *   (`stopHealth.ts`, ADR 0018's addenda). The clock's own word says whether it is the real moment: two signals, kept apart.
- * - Reduced motion needs nothing here: there is no motion.
+ * - Reduced motion needs nothing here: there is no motion, and the Pause motion control (#294) is
+ *   not drawn.
  */
 export function Chrome({
   find,
@@ -33,6 +35,7 @@ export function Chrome({
   simMs,
   realTime,
   selected,
+  renderer,
 }: DestinationChromeProps) {
   const stop = stopIdFor(selected)
   const health = useUiStore((s) => s.sourceHealth)
@@ -79,7 +82,8 @@ export function Chrome({
       const top = block.getBoundingClientRect().top
       let bottom = top
       for (const el of block.querySelectorAll<HTMLElement>('[data-label-obstacle]')) {
-        if (el.closest('[role="region"]')) continue
+        // A floating control (Pause motion under a phone's raised sheet) is not part of the block.
+        if (el.closest('[role="region"]') || getComputedStyle(el).position === 'absolute') continue
         bottom = Math.max(bottom, el.getBoundingClientRect().bottom)
       }
       page.style.setProperty('--chrome-h', `${String(Math.ceil(bottom - top))}px`)
@@ -118,6 +122,7 @@ export function Chrome({
             <span>{clock.time} UTC</span>
           </p>
         </div>
+        <MotionToggle renderer={renderer} />
       </div>
       <div className={styles.right ?? ''}>
         <div

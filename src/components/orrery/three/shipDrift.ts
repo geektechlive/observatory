@@ -104,6 +104,7 @@ export class DriftState {
   private reduced: boolean
   private held = false
   private hover = false
+  private pausedByVisitor = false
   private lastAt: number
   /** The last input or arrival: the idle stop counts from it. */
   private since: number
@@ -125,6 +126,24 @@ export class DriftState {
   /** The visitor's setting changed while the page was open: it takes effect at the next frame. */
   setReducedMotion(on: boolean): void {
     this.reduced = on
+  }
+
+  /** The visitor paused it with the control (#294, WCAG 2.2.2). */
+  get paused(): boolean {
+    return this.pausedByVisitor
+  }
+
+  /**
+   * The visitor's own pause: it holds until they resume, an arrival or the idle stop never frees
+   * it. Resuming also frees an input hold (the press on the control holds the drift first) and
+   * starts the step clock over, so there is no lurch for the time spent paused.
+   */
+  setPaused(on: boolean, now: number): void {
+    this.pausedByVisitor = on
+    if (on) return
+    this.held = false
+    this.lastAt = now
+    this.since = now
   }
 
   /** Input: held until the next arrival. */
@@ -170,7 +189,7 @@ export class DriftState {
       ...world,
       enabled: this.enabled,
       reducedMotion: this.reduced,
-      held: this.held || this.hover,
+      held: this.held || this.hover || this.pausedByVisitor,
     })
     if (!wanted) {
       this.lastAt = now

@@ -150,6 +150,42 @@ describe('DriftState (review fixes, #279)', () => {
     expect(s.step(DRIFT_IDLE_MS * 2 + 100, gate).wanted).toBe(true)
   })
 
+  // The visitor's own pause (#294, WCAG 2.2.2): nothing but the control changes it.
+  it('a visitor pause survives an arrival, which frees only an input hold', () => {
+    const s = new DriftState(true, false, 0)
+    s.setPaused(true, 100)
+    expect(s.step(200, gate).wanted).toBe(false)
+    s.arrive(300)
+    expect(s.step(400, gate).wanted).toBe(false)
+    expect(s.paused).toBe(true)
+  })
+
+  it('a visitor pause survives the idle window and a page coming back into view', () => {
+    const s = new DriftState(true, false, 0)
+    s.setPaused(true, 0)
+    expect(s.step(DRIFT_IDLE_MS + 1, gate).wanted).toBe(false)
+    s.restart(DRIFT_IDLE_MS + 2)
+    expect(s.step(DRIFT_IDLE_MS + 100, gate).wanted).toBe(false)
+  })
+
+  it('resuming also frees an input hold (the press on the button holds it first)', () => {
+    const s = new DriftState(true, false, 0)
+    s.setPaused(true, 100)
+    s.hold(150)
+    s.setPaused(false, 200)
+    expect(s.paused).toBe(false)
+    expect(s.step(200 + DRIFT_STEP_MS, gate).wanted).toBe(true)
+  })
+
+  it('resuming does not lurch for the time spent paused', () => {
+    const s = new DriftState(true, false, 0)
+    s.setPaused(true, 100)
+    s.step(60_000, gate)
+    s.setPaused(false, 60_000)
+    const { rad } = s.step(60_000 + DRIFT_STEP_MS, gate)
+    expect(rad).toBeCloseTo(driftRadians(DRIFT_STEP_MS), 12)
+  })
+
   it('keeps its angle inside one turn', () => {
     const s = new DriftState(true, false, 0)
     // 4,000 steps of 100 ms at 1.2 deg/s is 480 degrees: more than a turn if not wrapped.

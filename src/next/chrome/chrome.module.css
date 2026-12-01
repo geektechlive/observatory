@@ -23,10 +23,25 @@
   pointer-events: auto;
 }
 
+/* The wordmark, with Pause motion (#294) beside it on its row, then the clock under both: the
+   control adds no height, so what sits under the block (the Today hub) stays where it was. */
 .left {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
   min-width: 0;
+}
+
+@media (width >= 900px) {
+  .left > .clock {
+    grid-column: 1 / -1;
+  }
+
+  .left > .motion {
+    grid-area: 1 / 2;
+    justify-self: start;
+  }
 }
 
 .wordmark {
@@ -263,6 +278,22 @@
   color: var(--next-ink);
 }
 
+/* PAUSE MOTION (#294): under the clock. Pressed (motion paused) is a lighter rule and ink, as an
+   open panel is, and its icon changes shape: never colour alone. */
+.motion {
+  width: fit-content;
+}
+
+.motion[aria-pressed='true'] {
+  border-color: var(--next-ink);
+  color: var(--next-ink);
+}
+
+.motionIcon {
+  min-width: 1.2em;
+  text-align: center;
+}
+
 .actions {
   display: flex;
   gap: var(--space-3);
@@ -436,7 +467,23 @@
   }
 
   .clock {
-    grid-area: 2 / 1 / 3 / 4;
+    grid-area: 2 / 1 / 3 / 3;
+  }
+
+  /* An icon on a phone (its name is still said), in the clock's row. */
+  .motion {
+    grid-area: 2 / 3;
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  .motionWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .find {
@@ -483,6 +530,15 @@
     grid-area: 1 / 2;
     padding: 0;
     border: 0;
+  }
+
+  /* The drift runs while a sheet is up, so the control stays. The corner block keeps to one row
+     then (#291), so it floats under About, outside the grid: the block's height does not change,
+     and Chrome.tsx leaves a floating control out of the height it measures. */
+  .chrome[data-sheet] .motion {
+    position: absolute;
+    top: calc(var(--space-4) + 44px + var(--space-2));
+    right: var(--space-4);
   }
 
   .chrome[data-sheet] .followWrap {

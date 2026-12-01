@@ -1883,6 +1883,7 @@ export function OrreryPage({
             simMs={sim}
             realTime={realTime}
             selected={selected}
+            renderer={renderer}
           />
         ) : (
           <>

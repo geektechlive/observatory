@@ -81,6 +81,8 @@ export interface DestinationChromeProps {
   realTime: boolean
   /** The chosen object's scene key, or null at home: the stop the LIVE light judges. */
   selected: string | null
+  /** The 3D view, for the pause-motion control (#294); null until it is up. */
+  renderer: OrreryRenderer | null
 }
 
 /**
