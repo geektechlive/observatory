@@ -45,9 +45,10 @@ export const STOP_HEADLINES: Readonly<Record<StopHeadlineId, readonly SourceName
  *
  * A feed can be listed only if its hook reports to `sourceHealth` (`useSourceQuery`, or
  * `useReportedHealth` for a plain query): one nobody reports stays `unknown` and holds the light on
- * SYNCING. `sun-moon` (#308), `aurora` (#337), `co2` (#338) and `solar-activity` (#339) now report.
- * These tabs' feeds do not yet, so they are `[]` here and not judged: Near Earth's Risk (`sentry`) and Fireballs (`fireball`), and Beyond's
- * Exoplanets (`exoplanets`). Moving one of them to a list takes its hook to the reporter first.
+ * SYNCING. `sun-moon` (#308), `aurora` (#337), `co2` (#338), `solar-activity` (#339) and `sentry`
+ * (#340) now report. These tabs' feeds do not yet, so they are `[]` here and not judged: Near
+ * Earth's Fireballs (`fireball`) and Beyond's Exoplanets (`exoplanets`). Moving one of them to a
+ * list takes its hook to the reporter first.
  */
 export const TAB_HEADLINES = {
   earth: {
@@ -62,7 +63,7 @@ export const TAB_HEADLINES = {
   'earth-orbit': { now: [], satellites: [], launches: ['launches'], altitude: [] },
   sun: { now: ['solar-activity'], wind: ['geomag'], forecast: ['solar-regions'], imagery: [] },
   moon: { now: ['sun-moon'], phases: [] },
-  'near-earth': { now: [], approaches: ['neo'], risk: [], fireballs: [] },
+  'near-earth': { now: [], approaches: ['neo'], risk: ['sentry'], fireballs: [] },
   beyond: { now: [], exoplanets: [] },
   object: { now: [] },
 } as const satisfies Record<

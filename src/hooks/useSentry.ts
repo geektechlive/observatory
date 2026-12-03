@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { useReportedHealth } from '@/hooks/useReportedHealth'
 import { fetchSentry } from '@/lib/api/sentry'
 import { toError } from '@/lib/toError'
 import type { SentryResponse } from '@/schemas/sentry'
@@ -17,6 +18,8 @@ export function useSentry(): {
     refetchInterval: 6 * 60 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
+
+  useReportedHealth('sentry', data, error)
 
   return {
     data,
