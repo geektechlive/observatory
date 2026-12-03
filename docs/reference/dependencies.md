@@ -38,6 +38,11 @@ This is Microsoft's documented side-by-side setup from the TypeScript 7.0 announ
 - `pnpm-workspace.yaml` holds the accepted advisory list (`audit.ignore`, pnpm 12's name for
   `auditConfig.ignoreGhsas`; since #258 it holds picomatch's GHSA-fc5q-39xc-vjpf, which has no fixed
   version and reaches only build tooling) plus any `overrides`. Each entry carries why it can't be fixed and when to look again.
+- **Overrides (#376, 2026-12-02).** The `minimatch` override (#102) stays; a plain `pnpm update`
+  moved it to 11.0.10, past the 11.0.7 fix for GHSA-cf2h-pxjq-68xw. The `ws` override
+  (`>=8.0.0 <8.23.0` to `^8.23.1`) exists because miniflare 5.20261129.0-beta pins `ws` to exactly
+  8.21.0 and is the newest miniflare (wrangler 4.170.0 is the newest wrangler), so no parent update
+  fixes GHSA-37g9-w4hg-h9qr. Drop it when miniflare asks for ws 8.23.0 or later.
 - `@types/node` follows the Node the scripts run on in GitHub Actions (`node-version` in
   `data-refresh.yml`, currently 26, the active LTS). Bump the two together.
 - satellite.js 7 needs a stub for its multi-thread WASM build:

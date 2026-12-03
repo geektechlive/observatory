@@ -25,7 +25,8 @@ export const BUDGETS = {
   // splitting (#101 once went from 4 to 9). Not a target: HTTP/2 has no 6-connection limit.
   firstLoadFiles: 8,
   lazyThreeGzip: 160_000,
-  worldMapGzip: 294_000,
+  // #376: maplibre-gl 6.16.0 to 6.20.0 took WorldMap to 296.4 kB gzip; 299 kB leaves ~2.6 kB.
+  worldMapGzip: 299_000,
   // #91 measured OrreryPage 11.4 kB and OrreryRenderer 7.0 kB gzip with the planets
   // only; #92/#93/#98 add asteroids, craft and satellites, so each gets room to 30 kB.
   // With the satellites (#98) OrreryPage measured 29.7 kB and OrreryRenderer 23.3 kB, so

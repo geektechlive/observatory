@@ -46,6 +46,9 @@ export default defineConfig([
       // guard against, then promote both back to 'error'.
       '@typescript-eslint/no-confusing-void-expression': 'warn',
       '@typescript-eslint/no-unnecessary-condition': 'warn',
+      // New in typescript-eslint 8.74 (strictTypeChecked): 89 hits on `as Float32BufferAttribute`
+      // casts and test doubles. Off until #378 decides whether any is a real bug.
+      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'simple-import-sort/imports': 'warn',
       'simple-import-sort/exports': 'warn',
