@@ -98,3 +98,9 @@ shared with the classic `/orrery/`).
 ## Addendum 2026-12-03: the flip changes the first load (#292)
 
 The Earth first-load figures above describe the classic Earth page, which no longer exists. The home's first load is the entry (8,080 bytes gzip), `vendor` (103,844) and the runtime (450), 112,374 bytes of JavaScript and 2,619 of CSS, against 157,315 and 11,467 before the flip (local builds, gzip -9). The home's time to first paint and first 3D frame on production and on a real phone are not measured by this change (#290). The floor policy stands: no further squeezing without real-visitor data.
+
+## Addendum 2026-12-03 (later): the home measured on production after the flip (#290)
+
+On production, same Slow 4G plus 4x CPU iPhone 13 profile as the 2026-11-30 addendum (5 runs, medians): first paint 1.55 s (the shell's poster; the preview painted at 4.09 s and the classic Earth home at 2.90 s), first visible 3D frame 6.98 s (8.89 s for the preview). On a fast connection: 0.27 s and 0.66 s. Details in [reference/bundle-and-loading.md](../reference/bundle-and-loading.md#the-home-on-production-after-the-flip-290-measured-2026-12-03).
+
+The real-phone frame-rate check planned in #290 is dropped by the owner (2026-12-02): mobile is about 14% of page loads in Cloudflare Web Analytics over 30 days, so per this ADR's rule it waits for real-visitor data showing a problem. The floor policy stands.

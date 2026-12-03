@@ -399,4 +399,38 @@ Local builds of the flip's parent and of the flip, gzip -9 of each file (`node s
 
 - **Why the entry shrank.** `main.tsx` renders only the lazy home. The dial, header plate, ticker, footer, the feeds' hooks and the shared UI the classic page imported statically now sit in lazy chunks, which the home loads behind the poster. The extra files are those shared chunks (`useIss`, `useAurora`, `Readout`, `panelView`, `severity` and so on) plus the four `*Panels` groups.
 - **Gone:** `EarthConsoleRest`, `OrbitConsoleRest`, `SkyConsoleRest`, `SunConsoleRest`, `GlobeRenderer`, `land-110m` and `src`. No `check-bundle` budget was changed; `first-load-no-chain` passes.
-- **Not measured here:** first paint and the first 3D frame (`node scripts/perf-home.mjs slow4g 5` on production, #290). The earlier "Preview home" tables above are history: the preview's own cost went when the switch did.
+- **Not measured here:** first paint and the first 3D frame (`node scripts/perf-home.mjs slow4g 5` on production, #290). The earlier "Preview home" tables above are history: the preview's own cost went when the switch did. They are measured in the next section.
+
+## The home on production after the flip (#290, measured 2026-12-03)
+
+`node scripts/perf-home.mjs fast 5` and `slow4g 5` against production at 372e186e, the same
+conditions as the 2026-11-30 tables above (iPhone 13 descriptor, Metal GPU, cold browser per run,
+Slow 4G plus 4x CPU), so the "Preview" columns there compare with these. Medians, ranges in
+brackets, 5 runs per cell, no 429s, every run reached the home and finished the sweep. The Mac's
+load average was 5.5 when the runs started.
+
+| Metric                                | Fast               | Slow 4G + 4x       | Slow 4G before (preview, 2026-11-30) |
+| ------------------------------------- | ------------------ | ------------------ | ------------------------------------ |
+| FCP (= LCP)                           | 0.27 s (0.26-0.30) | 1.55 s (1.51-1.55) | 4.09 s                               |
+| Poster painted (`[data-next-poster]`) | 0.26 s (0.26-0.29) | 2.41 s (2.41-2.47) | 4.05 s                               |
+| Renderer up                           | 0.60 s (0.59-0.63) | 6.62 s (6.61-6.69) | 6.48 s                               |
+| `/api/orrery-bodies` finished         | 0.37 s (0.35-0.40) | 6.88 s (6.87-6.95) | 8.83 s                               |
+| Poster lifts: first visible 3D frame  | 0.66 s (0.65-0.69) | 6.98 s (6.96-7.04) | 8.89 s                               |
+| Sweep ends                            | 14.66 s            | 20.94 s            | 22.89 s                              |
+| Long tasks, total                     | 0.00 s             | 0.25 s             | 0.17 s                               |
+| Requests                              | 66                 | 66 (66-67)         | 54 (53-59)                           |
+| Bytes, whole run                      | 1.92 MB            | 1.92 MB            | 1.91 MB                              |
+| Bytes before the lift                 | 870 kB             | 880 kB             | 1.10 MB                              |
+
+- **First paint is the shell's poster.** On Slow 4G the page paints at 1.55 s, 2.5 s sooner than
+  the preview and 1.35 s sooner than the classic Earth home's 2.90 s, because the build writes the
+  poster into `/`'s HTML (#332). The "poster painted" row times the moment the app marks the poster
+  as its own (`[data-next-poster]`), which is after first paint now that the shell draws it first.
+- **First 3D frame 1.9 s sooner on Slow 4G** (8.89 to 6.98 s), from #334 and #333. The renderer is
+  up at about the same time; what moved is the craft data, which now arrives just after it.
+- **Fast connection:** first paint 0.27 s, first 3D frame 0.66 s.
+- **More requests (66 against 54)** for the same bytes: the flip split the old first load into
+  smaller lazy chunks (see "Baseline after the flip").
+- Not measured: a real phone. The owner dropped that check on 2026-12-02 (mobile is about 14% of
+  page loads in Cloudflare Web Analytics, 30 days); revisit only if the real-visitor numbers below
+  show a problem (ADR 0017).
