@@ -3,7 +3,11 @@
  * caller's: selected body, the voice line's subject, Sun, Earth, then outward). A label
  * that would overlap a placed one tries stacked slots above and below; if none is free it
  * hides, unless it must show (the voice subject), in which case it takes its last slot
- * anyway. Rough box: monospace ~7 px per character, 16 px tall.
+ * anyway, over other labels and over furniture. The redesign preview opts out of the second
+ * half (`subjectYieldsTo`, #369): its panels are 78 percent black over the scene, so the
+ * subject then holds out against other labels only, takes the first forced slot clear of the
+ * panels, and hides when there is none. The classic page passes nothing and forces as before.
+ * Rough box: monospace ~7 px per character, 16 px tall.
  *
  * #92: labels on one line keep a gap ("Mars Venus" read as one phrase), every label
  * keeps off other bodies' dots ("Sun" sat on Saturn's), and a label that would run off
@@ -17,7 +21,10 @@ export interface LabelCandidate {
   x: number
   y: number
   visible: boolean
-  /** Never hidden by a collision (the body the voice line names). */
+  /**
+   * Never hidden by a collision (the body the voice line names): with no free slot it takes its
+   * last one over other labels, and over furniture unless the layout was given `subjectYieldsTo`.
+   */
   mustShow?: boolean
   /**
    * Step right past a disc it lands on (#107: Juno sat on Jupiter). Every label keeps off
@@ -365,8 +372,10 @@ export function layoutLabels(
   obstacles: readonly LabelObstacle[] = [],
   /** The stage, px: a slot above or below it is not free (it would be off-screen). */
   bounds?: { readonly width: number; readonly height: number },
+  /** See `layoutStage`: furniture a forced voice subject must stay clear of. */
+  subjectYieldsTo?: readonly LabelObstacle[],
 ): Map<string, LabelPlacement> {
-  return placeLabels(items, discs, obstacles, bounds, undefined).shown
+  return placeLabels(items, discs, obstacles, bounds, undefined, subjectYieldsTo).shown
 }
 
 interface Slot {
@@ -396,6 +405,7 @@ function placeLabels(
   obstacles: readonly LabelObstacle[],
   bounds: { readonly width: number; readonly height: number } | undefined,
   previous: ReadonlyMap<string, LabelPlacement> | undefined,
+  subjectYieldsTo?: readonly LabelObstacle[],
 ): { shown: Map<string, LabelPlacement>; boxes: readonly Box[] } {
   const placed: Box[] = [...obstacles]
   const shown = new Map<string, LabelPlacement>()
@@ -446,10 +456,15 @@ function placeLabels(
     const overDots = item.priority
       ? PRIORITY_SLOTS.find((dy) => !blockedNoDots(boxAt(dy, dx)))
       : undefined
-    // The voice subject holds out against other labels, never against furniture: under a panel
-    // (the expanded Today hub, #369) it would show through the panel's text, so it hides.
-    const clearOfFurniture = (s: number) => !obstacles.some((o) => overlaps(boxAt(s, dx), o))
-    const forced = item.mustShow ? [SLOTS.at(-1) ?? 0, ...SLOTS].find(clearOfFurniture) : undefined
+    // The voice subject always shows. Classic: in its last slot, over anything. With
+    // `subjectYieldsTo` (the preview's panels, #369) it holds out against other labels only: under
+    // a panel it would show through the panel's text, so it takes a slot clear of them, or hides.
+    const clearOfPanels = (s: number) => !subjectYieldsTo?.some((o) => overlaps(boxAt(s, dx), o))
+    const forced = item.mustShow
+      ? subjectYieldsTo
+        ? [SLOTS.at(-1) ?? 0, ...SLOTS].find(clearOfPanels)
+        : (SLOTS.at(-1) ?? 0)
+      : undefined
     const dy = free?.dy ?? overDots ?? forced
     if (dy === undefined) continue
     placed.push(boxAt(dy, dx))
@@ -498,6 +513,12 @@ export function layoutStage(input: {
   bounds: { readonly width: number; readonly height: number }
   /** Last frame's label placements: each label holds its slot while it is free. */
   previous?: ReadonlyMap<string, LabelPlacement> | undefined
+  /**
+   * Set by the redesign preview (#369): the voice subject never takes a slot over these (its
+   * panels, which are furniture too), and hides when it has none. Absent: the classic page, where
+   * the subject is forced into its last slot over anything.
+   */
+  subjectYieldsTo?: readonly LabelObstacle[] | undefined
   /** An annotation placed after everything else, beside its point (the heliopause's). */
   note?:
     { key: string; text: string; x: number; y: number; widthPx?: number | undefined } | undefined
@@ -512,7 +533,14 @@ export function layoutStage(input: {
     taken.push(p.box)
   }
   for (const m of input.rim) land(m.key, placeRim(m, input.rimSpan, taken, 0, 0, discs))
-  const labels = placeLabels(input.labels, input.discs, taken, input.bounds, input.previous)
+  const labels = placeLabels(
+    input.labels,
+    input.discs,
+    taken,
+    input.bounds,
+    input.previous,
+    input.subjectYieldsTo,
+  )
   taken.push(...labels.boxes)
   for (const m of input.rim) {
     if (onRim.has(m.key)) continue

@@ -421,6 +421,8 @@ export function OrreryPage({
   const [pendingPick, setPendingPick] = useState<{ key: SceneKey } | null>(null)
   /** The pick the catch-up has flown (an object each time, so a pick of the same key is new). */
   const flownPick = useRef<{ key: SceneKey } | null>(null)
+  // The redesign preview (it is the page that gets a destination slot) has panels over the scene.
+  const previewPanels = destination !== undefined
   const subjectRef = useRef<SceneKey | null>(null)
   // Each close approach's hazard flag and miss distance, to rank its label (#130): built
   // when the approaches change, not every frame.
@@ -996,6 +998,9 @@ export function OrreryPage({
         }),
         discs,
         furniture,
+        // The preview's panels are black over the scene: the voice subject's label hides rather
+        // than show through one (#369). The classic page forces it into its last slot as before.
+        subjectYieldsTo: previewPanels ? furniture : undefined,
         bounds: { width, height },
         previous,
         // The heliopause note goes last, round everything else (#254). On a phone-width
@@ -1089,7 +1094,7 @@ export function OrreryPage({
     return () => {
       renderer.setOnFrame(null)
     }
-  }, [renderer])
+  }, [renderer, previewPanels])
 
   useEffect(() => {
     renderer?.setVisibility(visibility)

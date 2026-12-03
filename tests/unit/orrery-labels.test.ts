@@ -71,11 +71,11 @@ describe('layoutLabels (#91)', () => {
     expect(subject.has('Venus')).toBe(true)
   })
 
-  it('never shows the voice subject under a panel: it holds out against labels, not furniture (#369)', () => {
+  it('with subjectYieldsTo (the preview), never shows the voice subject under a panel (#369)', () => {
     const subject = { key: 'Venus', text: 'Venus', x: 100, y: 100, visible: true, mustShow: true }
     // A panel over the whole row of slots, as the expanded Today hub sat over Venus.
     const panel = [{ l: 0, r: 400, t: 40, b: 160 }]
-    expect(layoutLabels([subject], [], panel).has('Venus')).toBe(false)
+    expect(layoutLabels([subject], [], panel, undefined, panel).has('Venus')).toBe(false)
     // Crowded by other labels it still shows (the test above), as long as no panel is under it.
     const crowd = [0, -18, 18, -36, 36].map((dy, i) => ({
       key: `b${String(i)}`,
@@ -85,7 +85,16 @@ describe('layoutLabels (#91)', () => {
       visible: true,
     }))
     const farPanel = [{ l: 0, r: 100, t: 0, b: 300 }]
-    expect(layoutLabels([...crowd, subject], [], farPanel).has('Venus')).toBe(true)
+    expect(layoutLabels([...crowd, subject], [], farPanel, undefined, farPanel).has('Venus')).toBe(
+      true,
+    )
+  })
+
+  it('by default (the classic page) still forces the voice subject into its last slot over furniture', () => {
+    const subject = { key: 'Venus', text: 'Venus', x: 100, y: 100, visible: true, mustShow: true }
+    const panel = [{ l: 0, r: 400, t: 40, b: 160 }]
+    const shown = layoutLabels([subject], [], panel)
+    expect(shown.get('Venus')).toEqual({ dy: 36 })
   })
 
   it('skips bodies that are off screen or behind the camera', () => {
