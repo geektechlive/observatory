@@ -219,6 +219,22 @@ mean day to day:
 - Every source valid but empty is a 200 marked `X-Data-Degraded` with `X-Error-Kind: upstream` and
   `X-Data-Source: firms`, held 60 s instead of the 4 h TTL. The cache key is `firms:fires:viirs:v2`.
 
+### Aircraft (`/api/aircraft`, #390)
+
+- Eight adsb.lol regions, at most 6 requests in flight (a Worker keeps 6 connections open and
+  queues the rest, and a queued fetch's 12 s timeout is already running). A failed region is
+  recorded, never swallowed: the degraded 200 carries `X-Error-Kind` (`contract` only when every
+  failure is an unreadable payload), `X-Data-Source: adsb.lol`, `X-Upstream-Status` (the distinct
+  HTTP statuses, if any) and `X-Upstream-Detail` (counts, e.g. `http-429=2,timeout=1`).
+- On 2026-12-03 a preview from Cloudflare showed `timeout=1` to `timeout=2` of 8 with all 8 in
+  flight, and four clean refreshes in a row (0.5 to 6.9 s) with the cap of 6. adsb.lol answered
+  200 from Cloudflare throughout, so it does not refuse datacenter IPs.
+- The same rule covers `solar-cycle`, `geomag`, `solar-wind` and `sdo-times` (#391);
+  `tests/unit/degraded-scan.test.ts` fails when a handler file returns `degraded:` without ever
+  naming `X-Error-Kind` (a file-level heuristic; the per-handler tests are the real check). The
+  no-key branches of `fires` and `air-quality` stay unmarked on purpose: a missing key is our
+  fault and should page at once.
+
 ### `X-Error-Kind` says why a handler failed
 
 - `contractError()` (500, `contract`) is for a payload that broke our schema or parsed to
