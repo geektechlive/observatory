@@ -1,10 +1,11 @@
-/* Bottom-left, stacked above MapLibre's credits line (10px margin + 24px control +
-   a gap). The top-left corner belongs to the Layers button and its list (#106). */
+/* Bottom-left, stacked above MapLibre's credits. WorldMap measures the credits corner and
+   sets --map-credit-clearance on the map wrap, so a credit that wraps to several lines (the
+   GIBS acknowledgment, #384) lifts the legend instead of sitting under it; 44px is one line
+   (10px margin + 24px control + a gap). The top-left corner belongs to the Layers button and
+   its list (#106). */
 .legend {
-  --credits-clearance: 44px;
-
   position: absolute;
-  bottom: var(--credits-clearance);
+  bottom: var(--map-credit-clearance, 44px);
   left: 10px;
   background: var(--scrim);
   border: 1px solid var(--plate-edge);

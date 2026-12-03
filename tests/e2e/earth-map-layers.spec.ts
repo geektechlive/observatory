@@ -149,7 +149,7 @@ for (const { width, height } of SIZES) {
   })
 
   // The legend covers the credit once the long acknowledgment is up: #384.
-  test.fixme(`the credit is clear of the legend with Rain on at ${String(width)} px (#384)`, async ({
+  test(`the credit is clear of the legend with Rain on at ${String(width)} px (#384)`, async ({
     page,
   }) => {
     await openHazardsMap(page, width, height)

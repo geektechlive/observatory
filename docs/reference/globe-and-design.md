@@ -57,9 +57,11 @@ draw with them; the home re-points the ones that show.
   CARTO's own credit is in the style, so the line stays empty until the style arrives, and
   in one gate run it hadn't within 15 s. That was not a gap for visitors, because a map whose
   style is still pending draws nothing of CARTO's. The copy won't notice if CARTO changes its
-  credit. From 900px the
-  control's `max-width` stops it short of the ISS plate, so a long credit wraps instead of
-  running under the plate (`src/styles/global.css`). Elsewhere on the
+  credit. The control has no `max-width`: on the home no plate sits over the Expand map, and the
+  old rule that kept a long credit short of the classic page's ISS plate squeezed the GIBS
+  acknowledgment into a column about 40px wide at 1024px (#384). The legend above it follows
+  the credit's height (`WorldMap.tsx` sets `--map-credit-clearance` from the measured corner),
+  so a long credit lifts the legend instead of sitting under it. Elsewhere on the
   site, the Launches panel says "Data by RocketLaunch.Live" and the Tonight panel "Weather data
   by Open-Meteo.com" beside the cloud cover, as those services ask.
 - **CARTO dark-matter's `background` layer is the land; water is a fill on top of it.**

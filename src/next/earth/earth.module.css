@@ -249,6 +249,19 @@
   height: 100%;
 }
 
+/* Beside the list the panel is short on a laptop screen: the map's own 480px put its bottom edge,
+   and so the credit line, below the panel's scroll port at 1024 x 768 (#384). Above the panel's
+   header, tabs and layer switches (about 420px of the viewport) the map takes what is left, never
+   under 320px (the legend, a three-line credit and a margin) and never over 480px. */
+@media (width >= 900px) {
+  .map {
+    --world-map-min-height: 320px;
+
+    min-height: 320px;
+    height: clamp(320px, calc(100svh - 420px), 480px);
+  }
+}
+
 .switches {
   display: flex;
   flex-wrap: wrap;

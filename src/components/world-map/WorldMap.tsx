@@ -110,6 +110,9 @@ function quakesToGeoJson(
   }
 }
 
+// Gap between the credits corner and the legend above it (#384).
+const CREDIT_GAP_PX = 10
+
 // Credits that sources' terms ask for, shown by the attribution control while a layer of
 // that source is visible (#179). OpenAQ: "Attribution to OpenAQ as the source data is also
 // required" (docs.openaq.org/about/terms); adsb.lol publishes its data under ODbL.
@@ -254,6 +257,17 @@ export function WorldMap({ layers: given }: WorldMapProps = {}) {
 
     const resizeObserver = new ResizeObserver(() => map.resize())
     resizeObserver.observe(containerRef.current)
+
+    // The legend stacks above the credits, whose height changes as a layer adds its credit
+    // and as the corner's width changes (#384): hand it the measured clearance.
+    const wrap = containerRef.current.parentElement
+    const corner = containerRef.current.querySelector('.maplibregl-ctrl-bottom-left')
+    const creditObserver = new ResizeObserver(() => {
+      if (!wrap || !corner) return
+      const clearance = Math.max(corner.getBoundingClientRect().height + CREDIT_GAP_PX, 44)
+      wrap.style.setProperty('--map-credit-clearance', `${String(Math.ceil(clearance))}px`)
+    })
+    if (corner) creditObserver.observe(corner)
 
     map.on('load', () => {
       // CARTO is a vector style: repaint its own layers warm instead of filtering the
@@ -655,6 +669,7 @@ export function WorldMap({ layers: given }: WorldMapProps = {}) {
 
     return () => {
       resizeObserver.disconnect()
+      creditObserver.disconnect()
       popupRef.current?.remove()
       clickPopupRef.current?.remove()
       map.remove()
