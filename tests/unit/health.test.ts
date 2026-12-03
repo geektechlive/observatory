@@ -333,3 +333,19 @@ describe('aftershocks contract (#76)', () => {
     expect(evaluateSource('aftershocks', { updatedAt: 'x' }, FRESH)).toBe('error')
   })
 })
+
+describe('aurora contract (#388)', () => {
+  const times = { observationTime: 'a', forecastTime: 'b', updatedAt: 'c' }
+
+  it('treats an answer with no OVATION points as an error: the tab has nothing to draw', () => {
+    expect(evaluateSource('aurora', { points: [], ...times }, FRESH)).toBe('error')
+  })
+
+  it('treats an answer without a points list as an error', () => {
+    expect(evaluateSource('aurora', times, FRESH)).toBe('error')
+  })
+
+  it('treats an answer with a point as ok', () => {
+    expect(evaluateSource('aurora', { points: [[-177, 70, 19]], ...times }, FRESH)).toBe('ok')
+  })
+})

@@ -187,7 +187,14 @@ export const SOURCES: Record<SourceName, SourceContract> = {
     required: hasContent,
   },
   apod: { label: 'APOD', headline: false, maxAgeMs: 2 * DAY, required: hasContent },
-  aurora: { label: 'Aurora', headline: false, maxAgeMs: 2 * HOUR, required: hasContent },
+  aurora: {
+    // The oval always has cells at 4% or more, even at Kp 2 (thousands on 2026-12-03);
+    // no points means nothing to draw (#388).
+    label: 'Aurora',
+    headline: false,
+    maxAgeMs: 2 * HOUR,
+    required: (data) => nonEmptyArrayField(data, 'points'),
+  },
   buoys: { label: 'Ocean Buoys', headline: false, maxAgeMs: 3 * HOUR, required: hasContent },
   cme: { label: 'CME', headline: false, maxAgeMs: 12 * HOUR, required: hasContent },
   co2: { label: 'CO2', headline: false, maxAgeMs: 30 * DAY, required: hasContent },

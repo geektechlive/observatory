@@ -328,8 +328,9 @@ mean day to day:
 - **The probes added in #313 to #331 take no parameters** (`aftershocks`, `aircraft`,
   `air-quality`, `aurora`, `buoys`, `cme`, `co2`, `epic`, `exoplanets`, `fires`, `gdacs`,
   `nws-alerts`, `people-in-space`, `solar-activity`, `solar-cycle`, `solar-regions`,
-  `space-news`, `swpc-alerts`). Each body check is stricter than `hasContent` in
-  `health.ts`: a list that is never empty in real life (`aircraft`, `air-quality`, `aurora`,
+  `space-news`, `swpc-alerts`). Each body check is at least as strict as the source's contract
+  in `health.ts`, and most are stricter than its `hasContent` (`aurora`'s contract has required
+  a non-empty `points` array since #388): a list that is never empty in real life (`aircraft`, `air-quality`, `aurora`,
   `buoys`, `fires`, `people-in-space`, `solar-cycle`, `space-news`) must be non-empty, one that can
   be (`aftershocks`, `gdacs`, `nws-alerts`, `swpc-alerts`) only has to be an array.
 - **The probes are paced (`PACE_MS`, 1.5 s between request starts, retries included).** One

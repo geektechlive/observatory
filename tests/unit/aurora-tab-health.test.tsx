@@ -25,5 +25,5 @@ describeTabHealth('aurora', {
   Probe,
   Disabled,
   empty: {},
-  good: { points: [], observationTime: 'a', forecastTime: 'b', updatedAt: 'c' },
+  good: { points: [[-177, 70, 19]], observationTime: 'a', forecastTime: 'b', updatedAt: 'c' },
 })
