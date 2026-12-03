@@ -209,6 +209,16 @@ mean day to day:
 - **When a fix changes what a cached endpoint returns, bump its cache key** (#72): a HIT trusts
   the TTL stored with the entry, so the old answer keeps serving until it runs out.
 
+### Fires (`/api/fires`, #389)
+
+- FIRMS `area/csv/<key>/<source>/world/1` is asked for `VIIRS_NOAA20_NRT`, then `VIIRS_NOAA21_NRT`,
+  then `VIIRS_SNPP_NRT`; the first with rows wins and the body names it in `source`. FIRMS answered
+  Suomi NPP with a header-only CSV (HTTP 200) on 2026-12-03 while NOAA-20 had ~770 kB.
+- A 200 whose first line is not a CSV header naming `latitude` and `longitude` (FIRMS error text)
+  is a failure, never zero fires. Every source failing is a 503 `X-Error-Kind: upstream`.
+- Every source valid but empty is a 200 marked `X-Data-Degraded` with `X-Error-Kind: upstream` and
+  `X-Data-Source: firms`, held 60 s instead of the 4 h TTL. The cache key is `firms:fires:viirs:v2`.
+
 ### `X-Error-Kind` says why a handler failed
 
 - `contractError()` (500, `contract`) is for a payload that broke our schema or parsed to
