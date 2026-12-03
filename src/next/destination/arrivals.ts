@@ -30,7 +30,9 @@ export function arrivalTable(viewportWidth: number): ReadonlyMap<string, Arrival
   const px = earthArrivalPx(viewportWidth)
   const table = new Map<string, Arrival>([
     ['Earth', px],
-    // The Sun draws a corona past its disc: the fit keeps that in the stage too (#372).
+    // The Sun draws a corona past its disc: the fit keeps that in the stage too (#372). The flat
+    // fallback disc (no SUVI frame) is fitted with the corona as well, so it sits a little smaller
+    // after Expand than it needs to; `stopInReach` also treats the Sun as drawn with its corona.
     ['Sun', { px, halo: SUN_HALO }],
     [MARS_KEY, px],
     [MOON_KEY, 'earth'],
