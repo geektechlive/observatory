@@ -19,7 +19,7 @@ import { useGdacs } from '@/hooks/useGdacs'
 import { useIss } from '@/hooks/useIss'
 import { useNwsAlerts } from '@/hooks/useNwsAlerts'
 import { useQuakes } from '@/hooks/useQuakes'
-import { warmBasemapPaint } from '@/lib/basemap'
+import { ISS_LABEL_FONT, warmBasemapPaint } from '@/lib/basemap'
 import { gibsCreditSource, modisSource, nightLightsSource, precipitationSource } from '@/lib/gibs'
 import {
   altitudeColor,
@@ -514,7 +514,7 @@ export function WorldMap({ layers: given }: WorldMapProps = {}) {
           'text-size': 11,
           'text-offset': [0, -1.6],
           'text-anchor': 'bottom',
-          'text-font': ['Open Sans Semibold', 'Arial Unicode MS Bold'],
+          'text-font': ISS_LABEL_FONT,
         },
         paint: {
           'text-color': ISS_HEX,
