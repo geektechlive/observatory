@@ -1,7 +1,5 @@
-import { orreryBodiesQuery } from '@/hooks/orreryBodiesQuery'
+import { HALF_HOUR, orreryBodiesQuery } from '@/hooks/orreryBodiesQuery'
 import { useSourceQuery } from '@/hooks/useSourceQuery'
-
-const HALF_HOUR = 30 * 60 * 1000
 
 /**
  * The orrery's craft, Earth and Moon (#93). Only the orrery page calls this, so the

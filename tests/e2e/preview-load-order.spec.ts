@@ -102,3 +102,28 @@ test('a craft feed that fails still lifts the poster, and the rest then loads', 
   await expect(poster(page)).toHaveCount(0, { timeout: 60_000 })
   await expect.poll(() => log.includes('neo'), { timeout: 30_000 }).toBe(true)
 })
+
+test('the default /orrery/ does not ask for the craft data before its page has run', async ({
+  page,
+}) => {
+  await offlineSun(page)
+  await serveOpeningCraft(page)
+  let bodiesRequests = 0
+  let seenWhileHeld = -1
+  page.on('request', (req) => {
+    if (new URL(req.url()).pathname === BODIES) bodiesRequests += 1
+  })
+  // The page's chunk is held for a few seconds: a boot that asked for the feed early (the
+  // preview's order) would have asked by then. The default site asks only once the page runs.
+  await page.route('**/assets/OrreryPage-*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+    seenWhileHeld = bodiesRequests
+    await route.continue()
+  })
+  await page.goto('/orrery/?next=0')
+  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-lines', 'classic', {
+    timeout: 60_000,
+  })
+  expect(seenWhileHeld).toBe(0)
+  expect(bodiesRequests).toBe(1)
+})

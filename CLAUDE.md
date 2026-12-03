@@ -54,7 +54,7 @@ Details: [docs/reference/data-feeds-and-monitoring.md](docs/reference/data-feeds
 
 Details: [docs/reference/bundle-and-loading.md](docs/reference/bundle-and-loading.md). Performance is at its floor: no further slow-phone squeezing unless real-visitor data shows a problem (ADR 0017).
 
-- **The preview home's order is pinned (#334, #333, ADR 0017 addendum):** `main.tsx` starts `/api/orrery-bodies` with the chunk prefetch (through `orreryBodiesQuery`, the one query definition the hook shares), and the close approaches and live Sun image wait for the poster to lift (`OrreryPage`'s `deferExtras`). A new feed the first frame does not need joins the held group; never hold what the lift waits for.
+- **The preview home loads in a fixed order:** `main.tsx` starts `/api/orrery-bodies` with the chunk prefetch (through `orreryBodiesQuery`, the one query definition the hook shares), and the close approaches and live Sun image wait for the poster to lift (`OrreryPage`'s `deferExtras`). A new feed the first frame does not need joins the held group; never hold what the lift waits for.
 - `check-bundle` budgets are tripwires. Raise a **lazy** chunk's budget in the upgrade commit that grows it, with the delta in the message; **flag a first-load (`entry-gzip`) rise to the owner** (ADR 0007).
 - New below-the-fold console panels go in a `Rest` file, not `Lead`. A new lead panel needs a `reserve` class (no layout shift, #169).
 - **Never import `@/lib/orbit/propagate` statically from first-load code** (`entry-has-no-sgp4`).
