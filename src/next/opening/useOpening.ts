@@ -183,9 +183,12 @@ export function useOpening({
         if (!cleaning) {
           finishedFor.current = renderer
           if (live.current) live.current.textContent = 'Live'
-          // The Skip button (or the page body) held focus: hand it to the stage, not to `body`.
+          // The Skip button held focus and is about to be removed: hand focus to the stage, so a
+          // keyboard visitor keeps their place. Focus on the page body is left alone: moving it
+          // would make the stage the sequential-focus starting point, and the first Tab after a
+          // sweep nobody touched would skip the skip link (#374).
           const active = document.activeElement
-          if (!active || active === document.body || hud.current?.contains(active)) {
+          if (active && hud.current?.contains(active)) {
             document
               .querySelector<HTMLElement>('[data-orrery-page] [aria-label="Orrery"]')
               ?.focus({ preventScroll: true })
