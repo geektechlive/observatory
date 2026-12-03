@@ -190,6 +190,12 @@ interface OrreryPageProps extends Look {
   destination?: DestinationSlot | undefined
   /** The opening sweep is running (#280): the page's own chrome keeps out of its way. */
   opening?: boolean | undefined
+  /**
+   * Hold back what the first frame does not need, while the preview home's poster is up (#333):
+   * the live Sun image and the close approaches. Nothing the poster's lift waits on is held (the
+   * renderer, the craft data), so it cannot stay up for them. Absent on the default site.
+   */
+  deferExtras?: boolean | undefined
   onStage?: ((stage: OrreryStage) => void) | undefined
 }
 
@@ -325,6 +331,7 @@ export function OrreryPage({
   flightStyle,
   drift,
   opening,
+  deferExtras = false,
   onStage,
   destination,
 }: OrreryPageProps = {}) {
@@ -398,7 +405,7 @@ export function OrreryPage({
   const dsnRef = useRef(dsnIds)
   const jdNow = jdFromDate(new Date(sim))
   // Close approaches, Scout, the Sun–Earth line and L1 (#92).
-  const near = useNearEarth(renderer, jdNow)
+  const near = useNearEarth(renderer, jdNow, !deferExtras)
   const nearCatalog = near.catalog
   // Whole days are enough for "no data for this date" in the search list.
   const catalogDay = Math.floor(jdNow)
@@ -531,6 +538,10 @@ export function OrreryPage({
   // If the fetch fails the view closes, so the orrery re-attaches and is never left detached.
 
   const DetailViewComponent = useDetailViewModule(studioOpen, closeDetail)
+  // Declared before the attach below, so a hold is in place before `attach` asks for the Sun image.
+  useEffect(() => {
+    renderer?.holdSunImage(deferExtras)
+  }, [renderer, deferExtras])
   useEffect(() => {
     const el = host.current
     if (!renderer || !el || studioOpen) return

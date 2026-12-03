@@ -267,6 +267,61 @@ adds nothing to it beyond the switch (363 bytes, design README).
 preview run's requests. It loads production (or a base URL given as the fourth argument) 10
 times per condition, each cold; never run it from `pnpm verify`.
 
+### The first visible frame, earlier (#334 and #333, measured locally 2026-12-02)
+
+The flip makes the orrery every visitor's first page, so the owner approved both as exceptions
+to [ADR 0017](../decisions/0017-load-performance-floor.md)'s freeze (its 2026-12-02 addendum).
+
+**What changed.** (1) #334: `main.tsx` starts `/api/orrery-bodies` beside the chunk prefetch on
+the preview home, through the query cache (`src/hooks/orreryBodiesQuery.ts`, the one query
+definition `useOrreryBodies` also uses), so `OrreryPage` joins the request in flight and there
+is one request in all. It is the only feed the lift waits for. (2) #333: while the poster is up,
+`NextHome` passes `deferExtras` to `OrreryPage`, which holds the close approaches
+(`useOrreryNeo(enabled)`, 160 kB) and the live Sun image (`OrreryRenderer.holdSunImage`, NOAA's
+frame list and a 650 kB picture); both start when the poster lifts. The gate is the poster
+(`opening.poster`), never the sweep, so the reduced-motion, deep-link and failure paths release
+it too. The default `/orrery/` passes nothing and loads as before.
+
+**Conditions.** Same profile as the #290 table (`scripts/perf-home.mjs slow4g 5`: iPhone 13,
+Slow 4G, 4x CPU, cold, headless chromium on the Metal GPU), but against **local builds** served
+by a small static server with gzip and `/api/*` answered by production (HTTP/1.1, the machine
+shared with other work), so **compare only the three columns below, not the #290 production
+numbers**. The three builds ran in turn, 5 runs each, medians (ranges in brackets):
+
+| Preview home, Slow 4G + 4x               | Before (main)           | #334                   | #334 + #333            |
+| ---------------------------------------- | ----------------------- | ---------------------- | ---------------------- |
+| `/api/orrery-bodies` request starts      | 5.2 s                   | 2.5 s                  | 2.5 s                  |
+| `/api/orrery-bodies` finished            | 9.42 s (9.39-10.22)     | 7.01 s (6.98-7.06)     | 6.87 s (6.86-6.92)     |
+| Renderer up, under the poster            | 5.28 s (5.26-5.47)      | 6.26 s (6.23-6.37)     | 6.23 s (6.21-6.32)     |
+| **Poster lifts: first visible 3D frame** | **9.48 s (9.48-10.31)** | **7.08 s (7.05-7.19)** | **6.94 s (6.92-7.02)** |
+| Close approaches and Sun image start     | 5.2 s and 5.4 s         | 5.3 s and 6.4 s        | 7.0 s and 7.0 s        |
+| First load (`entry-gzip`, check-bundle)  | 156.9 kB                | 157.3 kB               | 157.3 kB               |
+| `index-*.js` (gzip -9)                   | 52,575 B                | 53,051 B (+476 B)      | 53,051 B               |
+
+- **The lift is 2.5 s earlier, almost all of it from #334.** The renderer is up later (6.2 s
+  against 5.3 s) because three.js now shares the link with the craft data from the start; that
+  frame is under the poster, so the visitor sees nothing of it.
+- **#333 alone buys about 0.14 s here.** The craft data is now limited by the bytes that must
+  arrive before the lift (about 850 kB, 4.7 s of the emulated link): the first load's chunks,
+  three.js, the orrery's own chunks, fonts and small feeds. Neo and the Sun image only
+  overlapped its last 1.7 s. It matters more where the craft data is slower than here.
+- **Left as they were, on purpose.** The planet maps (Jupiter 123 kB, Saturn 34 kB, rings 2 kB)
+  start at 6.4 s: they are the planets in view at the first frame, which the issue's "maps
+  beyond the visible ones" leaves alone; holding them would make Jupiter and Saturn pop in after
+  the lift (an owner design call, not made). The preview's fonts: Archivo and Big Shoulders are
+  the poster's own, and Fraunces italic (46 kB) is the orrery page's one sentence, which the
+  classic `/orrery/` shares (`orrery.module.css`) and whose layout reserve is written around its
+  arrival, so it cannot be deferred for the preview alone. Space-Track, DISCOS, DSN, solar wind
+  and CME (about 15 kB together) are shared hooks and stay.
+- **The entry grew by 476 B gzip:** the early request imports the fetcher and its zod schema,
+  no orrery code (`entry-has-no-orrery` passes). `OrreryRenderer` grew by 83 B (the hold), so
+  `orreryGzip` rose from 48.0 to 48.5 kB.
+- **Pinned by** `tests/e2e/preview-load-order.spec.ts`: the `OrreryPage` chunk is held until the
+  craft data has been requested, and exactly one request is made; with the craft data held, no
+  close-approach or NOAA Sun request leaves, and both do once the poster lifts, also when the
+  craft data fails. `opening-sweep.spec.ts` (no WebGL, context loss, a throwing page) still
+  holds the poster's contract: it lifts when the renderer is ready or fails.
+
 ### The poster in the `/` shell (#332, measured locally 2026-11-30)
 
 **What it is and why it waits for the flip.** From the flip, `scripts/view-shells.mjs` writes the

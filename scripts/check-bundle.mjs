@@ -58,7 +58,10 @@ export const BUDGETS = {
   // stop's fit to the free stage after Expand: stopFitPx and refitStop) took OrreryRenderer from
   // 47.2 kB to 47,532 bytes (gzip -9, as printed by this check before and after); 48 kB leaves
   // room. The entry gzip is 156.6 kB before and after (+0.0 as printed).
-  orreryGzip: 48_000,
+  // #333 (the live Sun image's start can be held until the preview's poster lifts: StartGate)
+  // took OrreryRenderer from 47,945 to 48,028 (+83, gzip -9); 48.5 kB leaves room. The entry is
+  // unchanged by it (its +0.4 kB is #334's early craft request).
+  orreryGzip: 48_500,
   satBrowserGzip: 6_000,
   textureBytes: 1_500_000,
   // #105 measured the orrery's planet maps and ring strip at 486 kB together (Earth reuses

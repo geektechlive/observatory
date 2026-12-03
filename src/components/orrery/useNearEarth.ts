@@ -34,8 +34,8 @@ function neoStatus(
  * wind and CME forecast for L1. Pushes what the renderer draws; returns what the
  * controls, search and inspector show.
  */
-export function useNearEarth(renderer: OrreryRenderer | null, jd: number) {
-  const query = useOrreryNeo()
+export function useNearEarth(renderer: OrreryRenderer | null, jd: number, enabled = true) {
+  const query = useOrreryNeo(enabled)
   const neo = query.data ?? null
   const approaches = neo?.approaches ?? NO_APPROACHES
   const scout = neo?.scout?.objects ?? NO_SCOUT

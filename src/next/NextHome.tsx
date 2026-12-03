@@ -96,6 +96,7 @@ export function NextHome() {
             drift
             destination={DESTINATION}
             opening={opening.sweep === 'running'}
+            deferExtras={opening.poster === 'shown'}
             onStage={setStage}
           />
         </Suspense>

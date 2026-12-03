@@ -70,3 +70,27 @@ are not comparable with the 4.75 s there; classic against preview under the same
 ## Addendum 2026-11-30 (later): the poster in the shell (#332)
 
 The note above that the flip "moves the poster into the `/` shell" is built: the build writes it into `dist/index.html` when the flip's constant is set (ADR 0040, addendum of the same date). Measured on local builds under the same Slow 4G + 4x profile (3 runs, no `/api`, so first paint only): first contentful paint 1.55 s with the shell poster, 4.63 s for the lazy poster, 2.68 s for the classic home. The render-blocking stylesheet sets the floor (1.47 s there; 1.71 s on production), so **the prototype's 0.75 s is not a target for the real site**. Production is expected near 1.8 s after the flip, to be re-measured then. The first load is unchanged (`index.js` 52,141 B gzip before and after, the build's other first-load files equal); `index.html` grows by 717 B gzip after the flip.
+
+## Addendum 2026-12-02: two owner-approved exceptions to the freeze (#334, #333)
+
+The Decision above freezes slow-phone work "unless real-visitor data shows a problem". The owner
+approved two exceptions on 2026-12-02, because the flip (#292) makes the orrery, a first frame
+that waits for `/api/orrery-bodies`, every visitor's first page, and #290's measurement put that
+frame at 8.9 s on Slow 4G (9.5 s on the local builds below):
+
+- [#334](https://github.com/geektechlive/observatory/issues/334): the preview home asks for the
+  craft data with the orrery's chunks (`main.tsx`), not when `OrreryPage` runs.
+- [#333](https://github.com/geektechlive/observatory/issues/333): until the poster lifts, the
+  close approaches and the live Sun image wait, so they do not share the link with the craft data.
+
+**Measured** (local builds, same profile and 5 runs each, medians; compare the columns, not
+#290's production numbers; details in
+[reference/bundle-and-loading.md](../reference/bundle-and-loading.md#the-first-visible-frame-earlier-334-and-333-measured-locally-2026-12-02)):
+the first visible 3D frame comes at 9.48 s before, 7.08 s with #334, 6.94 s with both. The first
+load grew by 476 B gzip (156.9 to 157.3 kB as printed). #333 on its own is worth about 0.14 s
+here, because the remaining time is the bytes that must arrive before the lift.
+
+The freeze otherwise stands: no further squeezing without real-visitor data. Not done, and left
+for the owner's call if wanted: holding the planet maps until after the lift (Jupiter and Saturn
+would pop in), and moving fonts out of the first frame (Fraunces is the orrery page's own line,
+shared with the classic `/orrery/`).

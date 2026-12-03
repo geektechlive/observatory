@@ -148,6 +148,7 @@ import {
 } from './shipFlight'
 import { type SmallBodyGroups, SmallBodyLayer } from './smallBodyLayer'
 import { buildStars, disposeStars, setStarsOpacity } from './starField'
+import { createStartGate } from './startGate'
 import { loadCorsImage, SunImage, type SunImageState } from './sunImage'
 
 export type { CraftFilter } from '../craftFilter'
@@ -483,6 +484,10 @@ export class OrreryRenderer {
       this.onSunImageChange(state)
     },
   })
+  /** The live Sun image's start, which the preview home holds until its poster lifts (#333). */
+  private readonly sunStart = createStartGate(() => {
+    this.sunImage.start()
+  })
   private sunState: SunImageState = { kind: 'loading' }
   private onSunState: ((state: SunImageState) => void) | null = null
   /** Earth's Horizons samples, used for Earth where they cover the date (#93). */
@@ -706,6 +711,15 @@ export class OrreryRenderer {
     this.canvas.dataset['orrerySun'] = state.kind
     this.onSunState?.(state)
     this.markDirty()
+  }
+
+  /**
+   * Hold the live Sun image's request (NOAA's frame list, then a 650 kB picture) back, or let
+   * it go (#333). The preview home holds it while its poster is up, so it does not share the
+   * link with the craft data the first frame waits for. Nothing holds it by default.
+   */
+  holdSunImage(held: boolean): void {
+    this.sunStart.hold(held)
   }
 
   /** The live Sun's state, for the inspector (#105). Called now and on every change. */
@@ -1944,7 +1958,7 @@ export class OrreryRenderer {
     this.listenForDrift(true)
     // Back on the page: the idle count (and the step clock) start over.
     this.drift.restart(performance.now())
-    this.sunImage.start()
+    this.sunStart.request()
     // A display change or browser zoom changes the pixel ratio without resizing the stage (#200).
     this.stopPixelWatch()
     this.stopPixelWatch = watchPixelRatio(window, () => {
@@ -2045,6 +2059,7 @@ export class OrreryRenderer {
     cancelAnimationFrame(this.frameId)
     this.frameId = 0
     this.clearTick()
+    this.sunStart.cancel()
     this.sunImage.stop()
     this.canvas.dataset['orreryAnimating'] = 'false'
     this.canvas.remove()
