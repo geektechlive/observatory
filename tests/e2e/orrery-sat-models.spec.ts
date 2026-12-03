@@ -9,6 +9,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
+import { closePanel } from './panelHelpers'
 import { serveSats } from './satPayload'
 import { offlineSun } from './swpc'
 
@@ -43,6 +44,30 @@ test('the ISS has a Look closer view that loads its NASA model', async ({ page }
   await expect(view).toHaveAttribute('data-detail-status', 'ready', { timeout: 20_000 })
   await expect(view.getByRole('status')).toHaveText('Model ready')
   await expect(view.locator('[data-detail-credit]')).toContainText('NASA/Michael D. Carbajal')
+})
+
+/** Opens a satellite by its link, then Look closer, and waits for the model to load. */
+async function lookCloser(page: Page, id: string, name: string) {
+  await openOrrery(page, `#orrery?focus=sat:${id}`)
+  await expect(page.getByRole('complementary').getByRole('heading', { name })).toBeVisible({
+    timeout: 30_000,
+  })
+  await page.getByRole('button', { name: 'Look closer' }).click()
+  const view = page.locator('[data-detail-view]')
+  await expect(view).toHaveAttribute('data-detail-status', 'ready', { timeout: 20_000 })
+  return view
+}
+
+test('a Planet Flock satellite shows the NASA CubeSat as a labelled stand-in', async ({ page }) => {
+  const view = await lookCloser(page, '43037', 'FLOCK 4A-1')
+  await expect(view).toContainText('not the exact shape of FLOCK 4A-1')
+  await expect(view.locator('[data-detail-credit]')).toContainText('NASA/Christopher R. Meaney')
+})
+
+test('another active satellite shows the generic bus as a labelled stand-in', async ({ page }) => {
+  const view = await lookCloser(page, '43000', 'OTHER-1')
+  await expect(view).toContainText('not the exact shape of OTHER-1')
+  await expect(view.locator('[data-detail-credit]')).toContainText('NASA/Ames Research Center')
 })
 
 test('a Starlink satellite has no Look closer button', async ({ page }) => {
@@ -96,6 +121,20 @@ test('the chosen ISS is drawn as its own model, 20 px radius at most, while the 
   const inspector = page.getByRole('complementary')
   await expect(inspector).toContainText('Its own model once loaded, drawn at a fixed size')
   await expect(inspector).toContainText('not to scale')
+})
+
+test('a Starlink satellite stays a dot, and closing the panel frees the model', async ({
+  page,
+}) => {
+  await chooseInScene(page, '44000', 'STARLINK-1')
+  await page.waitForTimeout(500)
+  expect(await satModel(page)).toBe('')
+  await page.evaluate(() => {
+    window.location.hash = '#place=sat:25544&tab=now'
+  })
+  await expect.poll(() => satModel(page), { timeout: 30_000 }).toBe('model:sat:25544')
+  await closePanel(page)
+  await expect.poll(() => satModel(page)).toBe('')
 })
 
 test('the model reaches its full 20 px as the camera closes in and Earth grows', async ({

@@ -7,6 +7,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { openHome } from './homeOpen'
 import { lookupTrajectory } from './lookupPayload'
+import { waitForPanel } from './panelHelpers'
 import { offlineSun } from './swpc'
 
 const apophis = {
@@ -109,6 +110,77 @@ test.describe('JPL lookup from the orrery search (#100)', () => {
 
     await card.getByRole('button', { name: 'Close' }).click()
     await expect(card).toHaveCount(0)
+  })
+
+  test('"Show in orrery" draws it, flies there, links to it, and Remove takes it out (#145)', async ({
+    page,
+  }) => {
+    const asked = await stubJpl(page)
+    await openOrrery(page)
+    await page.getByRole('combobox', { name: /find/i }).fill('apophis')
+    await page.getByRole('option', { name: 'Search JPL for “apophis”' }).click()
+    const card = page.getByRole('region', { name: 'JPL lookup' })
+    await expect(card).toContainText(/au from the Sun/)
+    await card.getByRole('button', { name: 'Show in orrery' }).click()
+
+    const canvas = page.locator('canvas[data-orrery-webgl]')
+    await expect(canvas).toHaveAttribute('data-orrery-lookup', 'lookup:20099942')
+    // The card's position and the orrery's drawing come from one JPL request (#152).
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toContain('step=2d')
+    await expect(canvas).toHaveAttribute('data-orrery-focus', 'lookup:20099942')
+    // The whole osculating ellipse: 256 points, closed.
+    await expect(canvas).toHaveAttribute('data-orrery-lookup-path', '257')
+    // Framed in context: the Sun, and Earth for an object within a few au of it. (The classic spec
+    // waited for `data-orrery-animating` false first; at the home that flag stays true, see
+    // `orrery-pan-focus.spec.ts`, so the poll alone says when the flight has framed it.)
+    await expect
+      .poll(async () => ((await canvas.getAttribute('data-orrery-onscreen')) ?? '').split(','))
+      .toEqual(expect.arrayContaining(['lookup:20099942', 'Sun', 'Earth']))
+    const panel = await waitForPanel(page)
+    await expect(panel).toContainText('From the Sun')
+    await expect(panel).toContainText(/asked on demand from JPL Horizons/i)
+    await expect(page.locator('button[data-kind="lookup"]')).toHaveText('Apophis')
+    await expect
+      .poll(() => page.evaluate(() => window.location.hash))
+      .toContain('place=lookup:20099942')
+
+    await panel.getByRole('button', { name: 'Remove from orrery' }).click()
+    await expect(canvas).toHaveAttribute('data-orrery-lookup', '')
+    await expect(page.locator('aside[data-destination]')).toHaveCount(0)
+    // The camera was following it: with it gone, the focus is cleared, not left on a
+    // removed object (#186).
+    await expect(canvas).not.toHaveAttribute('data-orrery-focus', /lookup/)
+  })
+
+  test('a link to a looked-up object fetches it and opens on it (#145)', async ({ page }) => {
+    const asked = await stubJpl(page)
+    await openHome(page, '/#orrery?t=2027-03-01T00:00:00Z&focus=lookup:20099942', {
+      controls: false,
+    })
+    const canvas = page.locator('canvas[data-orrery-webgl]')
+    // The drawn radii, written each frame from here on (#153 below).
+    await canvas.evaluate((el) => {
+      el.setAttribute('data-orrery-px', '')
+    })
+    await expect(canvas).toHaveAttribute('data-orrery-focus', 'lookup:20099942', {
+      timeout: 30_000,
+    })
+    await expect((await waitForPanel(page)).first()).toContainText('From the Sun')
+    // One span around the link's date, never the default date's as well.
+    expect(asked.filter((u) => u.startsWith('/api/trajectory'))).toHaveLength(1)
+    expect(asked[0]).toContain('id=sb%3A20099942')
+    // Framed close, its marker stays a point (#153): 3.5 to 5 px, never near the Sun's.
+    const readPx = async () =>
+      JSON.parse((await canvas.getAttribute('data-orrery-px')) || '{}') as {
+        sun?: number
+        lookup?: number | null
+      }
+    await expect.poll(async () => (await readPx()).lookup ?? null).not.toBeNull()
+    const px = await readPx()
+    expect(px.lookup).toBeLessThanOrEqual(5.01)
+    expect(px.lookup).toBeGreaterThanOrEqual(3.49)
+    expect(px.lookup).toBeLessThan(px.sun ?? 0)
   })
 
   test('a busy JPL queue says so, and how long it asked to wait (#145)', async ({ page }) => {

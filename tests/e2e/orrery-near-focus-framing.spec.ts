@@ -140,6 +140,8 @@ function inFreePart(
 const VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1920, height: 1080 },
+  // The destination panel is a bottom sheet on a phone, so the free part is above it.
+  { width: 390, height: 844 },
 ]
 
 for (const viewport of VIEWPORTS) {
@@ -157,12 +159,11 @@ for (const viewport of VIEWPORTS) {
           'webgl',
           { timeout: 20_000 },
         )
-        const controls = page.getByRole('button', { name: 'Controls', exact: true })
-        if (phone) await controls.click()
+        // `openHome` has the Controls panel open; choosing a preset shuts it (the phone's sheet too),
+        // and Find is a corner control, on screen either way.
         await clickRail(page, 'Earth–Moon')
         await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'earth')
         const find = page.getByRole('combobox', { name: 'Find a body' })
-        if (phone && !(await find.isVisible())) await controls.click()
         await find.fill(query)
         await page.getByRole('option', { name: option }).first().click()
         await expect(canvas(page)).toHaveAttribute('data-orrery-focus', focus)

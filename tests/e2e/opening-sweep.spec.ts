@@ -22,6 +22,20 @@ async function openPreview(page: Page) {
   await page.goto('/?next=1')
 }
 
+/**
+ * The poster is in the shell's HTML from the flip (#332), so it is on screen before any script
+ * runs, and a key pressed then has no listener to hear it (the listener belongs to
+ * `OpeningLayer`, from its mount, `useOpening.ts`). "A key under the poster" means one after the
+ * layer has mounted: its live region (`p.visually-hidden[role=status]`) is the first thing it
+ * draws.
+ */
+async function posterListening(page: Page) {
+  await expect(poster(page)).toBeVisible()
+  await page.waitForSelector('p.visually-hidden[role="status"][aria-live="polite"]', {
+    state: 'attached',
+  })
+}
+
 const running = (page: Page) =>
   expect(orreryCanvas(page)).toHaveAttribute('data-orrery-sweep', 'running', { timeout: 60_000 })
 
@@ -141,6 +155,24 @@ test('reduced motion turned on mid-sweep cuts it, and the drift stays off', asyn
   })
 })
 
+test('a key before it starts means it never plays', async ({ page }) => {
+  await offlineSun(page)
+  await serveOpeningCraft(page)
+  // Hold the orrery's code back so the poster is up, and press a key under it.
+  await page.route('**/assets/OrreryPage-*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500))
+    await route.continue()
+  })
+  await page.goto('/?next=1')
+  await posterListening(page)
+  await page.keyboard.press('a')
+  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-sweep', 'skipped', {
+    timeout: 60_000,
+  })
+  await expect(hud(page)).toHaveCount(0)
+  await expect(poster(page)).toHaveCount(0)
+})
+
 test('reduced motion skips the sweep', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await openPreview(page)
@@ -167,6 +199,28 @@ test.describe('with no sweep to play the poster does not wait for the craft data
       },
     })
     await page.goto('/?next=1')
+    // The renderer is up; the poster goes within moments of that, not when the feed answers (the
+    // sweep's own wait for craft data is up to 8 s).
+    await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
+      timeout: 30_000,
+    })
+    await expect(poster(page)).toHaveCount(0, { timeout: 3000 })
+    await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-sweep', 'skipped')
+    expect(answered).toBe(false)
+  })
+
+  test('a key under the poster: it lifts at ready, before the feed answers', async ({ page }) => {
+    await offlineSun(page)
+    let answered = false
+    await serveOpeningCraft(page, {
+      delayMs: SLOW_FEED_MS,
+      onAnswer: () => {
+        answered = true
+      },
+    })
+    await page.goto('/?next=1')
+    await posterListening(page)
+    await page.keyboard.press('a')
     // The renderer is up; the poster goes within moments of that, not when the feed answers (the
     // sweep's own wait for craft data is up to 8 s).
     await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {

@@ -2,15 +2,25 @@
  * Satellites in the orrery (#98), from a mocked /api/orrery-sats (satPayload.ts) and a
  * mocked Earth (moonPayload.ts): nothing is fetched until the Earth frame opens, the
  * Earth orbit view draws points, pulling back turns them to haze and then nothing, a
- * switch loads its group, and the ISS opens in the inspector from search.
+ * switch loads its group, and the ISS opens in the panel from search.
+ *
+ * Not rebuilt (#383): "the chosen satellite's label goes faint while Earth hides it (#219)". At
+ * the home the chosen satellite's label (the voice subject, `subjectYieldsTo` in `OrreryPage.tsx`)
+ * is hidden by the layout while its panel is open: stepping the date through a whole 92-minute orbit
+ * with the ISS chosen (`#place=sat:25544&tab=now&t=…`, ten 10-minute steps) found the label
+ * `hidden` at every step, so there is no faint state to read (probed 2026-12-03; the cause, a
+ * panel on top of it or a rule for the chosen label, was not isolated). The occlusion test itself
+ * is `orrery-sat-view.test.ts`.
  */
 import { expect, type Page, test } from '@playwright/test'
 
 import { clickRail, openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
+import { openDetails, waitForPanel } from './panelHelpers'
 import { openRailGroup } from './railFolds'
 import { serveSats } from './satPayload'
+import { serveSpaceTrack } from './spaceTrackPayload'
 import { offlineSun } from './swpc'
 
 test.beforeEach(async ({ page }) => {
@@ -135,5 +145,40 @@ test.describe('satellites (#98)', () => {
     // Outside the marker, never as big as the Sun.
     expect(drawn['satSelect']).toBeGreaterThan(drawn['satMarker'] ?? 0)
     expect(drawn['satSelect']).toBeLessThan(drawn['sun'] ?? 0)
+  })
+
+  test('the ISS opens in the panel from search', async ({ page }) => {
+    await openOrrery(page)
+    await page.getByRole('combobox', { name: /find/i }).fill('ISS')
+    await page.getByRole('option', { name: /^ISS/ }).first().click()
+    await expect.poll(() => attr(page, 'data-orrery-sat-mode')).toBe('points')
+    const panel = await waitForPanel(page)
+    await expect(panel.getByRole('heading', { name: 'ISS (ZARYA)' })).toBeVisible()
+    await expect(panel.getByText('NORAD 25544').first()).toBeVisible()
+    await expect(panel.getByText('Space stations').first()).toBeVisible()
+    await expect(page.locator('button[data-kind="satellite"]')).toBeVisible()
+  })
+
+  test('Space-Track and DISCOS add to the panel, the controls and the stage (#101)', async ({
+    page,
+  }) => {
+    await serveSpaceTrack(page)
+    await openOrrery(page)
+    await openRailGroup(page, 'Earth orbit')
+    await expect(page.getByText('Space-Track tracks 35,526 objects in orbit')).toBeVisible()
+    await expect(
+      page.getByText(/1 object is predicted to re-enter in the next 7 days/),
+    ).toBeVisible()
+    await page.getByRole('combobox', { name: /find/i }).fill('ISS')
+    await page.getByRole('option', { name: /^ISS/ }).first().click()
+    const panel = await waitForPanel(page)
+    await openDetails(page)
+    await expect(
+      panel.getByText('International Space Station partners (ISS)').first(),
+    ).toBeVisible()
+    await expect(panel.getByText('Large on radar (over 1 m)').first()).toBeVisible()
+    await expect(panel.getByText('ESA DISCOS: International Space Station').first()).toBeVisible()
+    // Tiangong (stations group, on by default) is predicted to come down: ringed.
+    await expect.poll(async () => Number(await attr(page, 'data-orrery-sat-reentries'))).toBe(1)
   })
 })

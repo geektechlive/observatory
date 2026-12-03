@@ -240,6 +240,96 @@ const MODELS = [
   { label: 'Psyche (stand-in)', name: 'Psyche' },
 ]
 
+/** Less than this and a phone's model is a speck: the sheet folds away to give it room. */
+const PHONE_BAND_MIN = 280
+
+test.describe('on a phone, the facts fold away while Look closer is open (#205)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  const factsButton = (page: Page) => page.getByRole('button', { name: 'Facts' })
+  // The card's lead line reads "From the Sun" (the first of the two places that text sits in; the
+  // other, a `dt`, is in the Details fold and is hidden either way).
+  const fromTheSun = (page: Page) =>
+    page.locator('aside[data-destination]').getByText('From the Sun', { exact: true }).first()
+  const sheetOf = (page: Page) => page.locator('aside[data-destination]')
+
+  // JWST's name wraps to two lines in the sheet, the longest header row of the shipped models.
+  for (const name of ['Parker Solar Probe', 'James Webb Space Telescope']) {
+    test(`${name}: the sheet opens collapsed to its header row and the model gets the room`, async ({
+      page,
+    }) => {
+      await openDetailOf(page, name)
+      await expect(factsButton(page)).toHaveAttribute('aria-expanded', 'false')
+      await expect(fromTheSun(page)).toBeHidden()
+      await expect(
+        sheetOf(page).getByRole('button', { name: 'Back out to the solar system' }),
+      ).toBeVisible()
+      await expect
+        .poll(async () => (await rectOf(detailCanvas(page))).height)
+        .toBeGreaterThanOrEqual(PHONE_BAND_MIN)
+      await expectNothingUnderTheText(page)
+      await expectFitInside(page)
+      await expectFills(page)
+    })
+  }
+
+  test('Facts expands the sheet to the 40% sheet and collapsing gives the space back', async ({
+    page,
+  }) => {
+    await openDetailOf(page, 'Parker Solar Probe')
+    const collapsed = (await rectOf(detailCanvas(page))).height
+    await factsButton(page).click()
+    await expect(factsButton(page)).toHaveAttribute('aria-expanded', 'true')
+    await expect(fromTheSun(page)).toBeVisible()
+    const stage = await rectOf(page.getByRole('region', { name: 'Orrery' }))
+    const sheet = await rectOf(sheetOf(page))
+    expect(sheet.height).toBeLessThanOrEqual(stage.height * 0.41)
+    await expect.poll(async () => (await rectOf(detailCanvas(page))).height).toBeLessThan(collapsed)
+    // The credit is a licence term: still clear of the sheet, and the model still whole.
+    await expectNothingUnderTheText(page)
+    await expectFitInside(page)
+    await factsButton(page).click()
+    await expect(factsButton(page)).toHaveAttribute('aria-expanded', 'false')
+    await expect(fromTheSun(page)).toBeHidden()
+    await expect
+      .poll(async () => (await rectOf(detailCanvas(page))).height)
+      .toBeGreaterThanOrEqual(PHONE_BAND_MIN)
+  })
+
+  test('the toggle works from the keyboard, keeps focus, and a reopened view starts collapsed', async ({
+    page,
+  }) => {
+    await openDetailOf(page, 'Parker Solar Probe')
+    await factsButton(page).focus()
+    await page.keyboard.press('Enter')
+    await expect(factsButton(page)).toHaveAttribute('aria-expanded', 'true')
+    await expect(factsButton(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(detailView(page)).toHaveCount(0)
+    // Back out with the sheet open, in full again: Look closer is there and has focus.
+    await expect(page.getByRole('button', { name: 'Look closer' })).toBeFocused()
+    await expect(factsButton(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Look closer' }).click()
+    await expect(detailView(page)).toHaveAttribute('data-detail-status', 'ready', {
+      timeout: 25_000,
+    })
+    await expect(factsButton(page)).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+test.describe('on a wide screen the sheet is unchanged (#205)', () => {
+  test.use({ viewport: { width: 1920, height: 1080 } })
+
+  test('there is no Facts button and the facts stay on the right', async ({ page }) => {
+    await openDetailOf(page, 'Parker Solar Probe')
+    await expect(page.getByRole('button', { name: 'Facts' })).toHaveCount(0)
+    // The panel still names the distance: its lead line reads "From the Sun" beside the view.
+    await expect(
+      page.locator('aside[data-destination]').getByText('From the Sun', { exact: true }).first(),
+    ).toBeVisible()
+  })
+})
+
 const SIZES = [
   { label: '1920 x 1080', width: 1920, height: 1080, touch: false },
   { label: '390 x 844', width: 390, height: 844, touch: true },

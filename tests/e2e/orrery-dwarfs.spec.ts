@@ -66,6 +66,20 @@ test.describe('Dwarf planets (#99 item 8)', () => {
     expect(px.dwarf).toBeLessThan(px.sun)
   })
 
+  test('at 2999 BC Pluto is still drawn; Ceres keeps its orbit and the stage says why', async ({
+    page,
+  }) => {
+    await open(page, '#orrery?t=-002999-01-02')
+    await openRailGroup(page, 'Small bodies')
+    await page.getByRole('switch', { name: 'Dwarf planets' }).click()
+    await expect.poll(() => attr(page, 'data-orrery-small-body-keys')).toBe(PLUTO_ID)
+    // Both orbit lines: Ceres's stays where its marker is hidden.
+    await expect.poll(() => attr(page, 'data-orrery-small-body-paths')).toBe('2')
+    await expect(page.locator('[data-orrery-dwarf-notice]')).toHaveText(
+      "Ceres is hidden: JPL's ephemeris for it covers about 1600 to 2500. Its orbit is still drawn.",
+    )
+  })
+
   test('a link to Pluto by name loads the data, switches the group on and opens it', async ({
     page,
   }) => {

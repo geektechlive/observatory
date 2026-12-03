@@ -221,8 +221,9 @@ without a name. Not in the global search, on purpose.
 - **The controls sheet clears the phone dial bar (#158).** On production (main) at 390 px the
   fixed dial bar (top 756 px) covered the last 80 px of the sheet even scrolled to the bottom
   (rail bottom 836, last group ending 827); the mobile `.rail` now has bottom padding of 108px
-  (the bar's maximum height, App.module.css) plus a space-3. `orrery-sat-browser.spec` checks the
-  gap.
+  (the bar's maximum height, App.module.css) plus a space-3. Historical: the dial bar was deleted
+  with the flip (#292) and `orrery-sat-browser.spec` no longer has this check; the browser's 375 px
+  fit is still checked there.
 - **Choosing a row** is `select(key)`: it switches on the toggle of the satellite's own group
   (`toggleForGroup`; it used to switch on stations only), flies to the Earth orbit view if the
   points are not pickable, and opens the inspector.

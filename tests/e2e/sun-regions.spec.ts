@@ -58,6 +58,22 @@ test.describe('Sun view: active regions (#210)', () => {
     await page.goto('/#place=sun')
   })
 
+  test('the disc carries a mark per region, and the Regions switch hides them', async ({
+    page,
+  }) => {
+    // The disc and its region marks are in the Sun stop's Expand view only (#350, `sunStop.tsx`).
+    const panel = page.locator('aside[data-destination]')
+    await expect(panel).toBeVisible({ timeout: 60_000 })
+    await panel.getByRole('button', { name: 'Expand' }).click()
+    const marks = page.locator('[data-region]')
+    await expect(marks).toHaveCount(8, { timeout: 30_000 })
+    await expect(page.locator('[data-region="4566"]')).toBeVisible()
+    const toggle = page.getByRole('button', { name: 'Regions' })
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expect(marks).toHaveCount(0)
+  })
+
   test("the panel shows SWPC's flare odds and its numbered regions, credited", async ({ page }) => {
     // Flare odds and the regions table are the Sun stop's Forecast tab.
     await page.goto('/#place=sun&tab=forecast')

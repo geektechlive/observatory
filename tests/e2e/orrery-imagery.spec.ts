@@ -6,6 +6,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { openHome } from './homeOpen'
+import { openDetails } from './panelHelpers'
 import { offlineSun } from './swpc'
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -57,6 +58,49 @@ test.describe('Orrery imagery (#105)', () => {
     await expect(
       page.getByText('Observed 2026-11-07 02:20–02:24 UTC by GOES-19 SUVI'),
     ).toBeVisible()
+  })
+
+  test('a planet’s map loads when it is focused and replaces its dot', async ({ page }) => {
+    await offlineSun(page)
+    const maps: string[] = []
+    page.on('request', (req) => {
+      if (req.url().includes('/textures/planets/')) maps.push(new URL(req.url()).pathname)
+    })
+    await openOrrery(page)
+    await expect.poll(() => canvas(page).getAttribute('data-orrery-draws')).not.toBeNull()
+    // Maps load only for planets drawn big enough to show them: the home view draws Mars as a dot,
+    // so its map waits. A body joins data-orrery-skins once its map has loaded, a moment after the
+    // request.
+    for (const path of [...maps]) {
+      const body = /planets\/([a-z]+)/.exec(path)?.[1] ?? ''
+      await expect
+        .poll(
+          async () => ((await canvas(page).getAttribute('data-orrery-skins')) ?? '').toLowerCase(),
+          {
+            message: `${path} fetched for a body that never shows its map`,
+          },
+        )
+        .toContain(body)
+    }
+    expect(maps).not.toContain('/textures/planets/mars.webp')
+    await inspect(page, 'Mars')
+    await expect
+      .poll(async () => (await canvas(page).getAttribute('data-orrery-skins')) ?? '')
+      .toContain('Mars')
+    expect(maps).toContain('/textures/planets/mars.webp')
+    await inspect(page, 'Saturn')
+    await expect
+      .poll(async () => (await canvas(page).getAttribute('data-orrery-skins')) ?? '')
+      .toContain('Saturn')
+    expect(maps).toEqual(
+      expect.arrayContaining([
+        '/textures/planets/saturn.webp',
+        '/textures/planets/saturn-rings.webp',
+      ]),
+    )
+    await openDetails(page)
+    await expect(page.getByText('True colour', { exact: true })).toBeVisible()
+    await expect(page.getByText(/Björn Jónsson/).first()).toBeVisible()
   })
 
   test('the Sun falls back to the flat disc, and says so, when NOAA fails', async ({ page }) => {

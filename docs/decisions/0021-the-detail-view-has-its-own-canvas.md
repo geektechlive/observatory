@@ -52,8 +52,10 @@ preload map names one more lazy chunk, the shared GLB loader. One effect on the 
 - `OrreryPage.tsx`: the effect keyed on `detailOpen` that calls `renderer.attach(` and
   `renderer.detach()`.
 - `OrreryRenderer.ts`: `detach()`, and `schedule()` guarded by `this.attached`.
-- `tests/e2e/orrery-detail-view.spec.ts`: the 30-open soak, the textured-GLB soak, the detach
-  check and the abort-on-close check.
+- `tests/e2e/orrery-look-closer.spec.ts`: the textured-GLB leak check, the detach check and the
+  abort-on-close check. (Addendum 2026-12-03, #383: this was `orrery-detail-view.spec.ts` with a
+  30-open soak and a 12-open GLB soak; the flip deleted it and it was rebuilt for the home under
+  this name, with three opens in each leak check. The 30-open soak has no counterpart in the gate.)
 - `scripts/check-bundle.mjs`: `detailViewGzip` and the `*-detail-*` rules.
 - ADR 0020 and `docs/reference/satellite-models.md` for the models themselves.
 

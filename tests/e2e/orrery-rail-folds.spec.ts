@@ -6,10 +6,10 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
-import { openHome } from './homeOpen'
+import { openControls, openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
-import { serveSmallBodies } from './smallBodiesPayload'
+import { COMET_ID, serveSmallBodies } from './smallBodiesPayload'
 import { offlineSun } from './swpc'
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -31,6 +31,37 @@ const fold = (page: Page, name: string) =>
   rail(page)
     .locator('h2')
     .getByRole('button', { name: new RegExp(`^${name}`) })
+
+test('a visitor’s folds are remembered across a reload', async ({ page }) => {
+  await open(page)
+  await fold(page, 'Solar system').click()
+  await fold(page, 'Earth orbit').click()
+  await expect(rail(page).getByRole('switch', { name: 'Starlink' })).toBeVisible()
+  await page.reload()
+  await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
+    timeout: 30_000,
+  })
+  // The Controls panel starts shut after a reload; open it to read the folds.
+  await openControls(page)
+  await expect(fold(page, 'Solar system')).toHaveAttribute('aria-expanded', 'false')
+  await expect(fold(page, 'Earth orbit')).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('a link that switches comets on opens Small bodies and says why', async ({ page }) => {
+  await open(page, `#place=${COMET_ID}`)
+  await expect(fold(page, 'Small bodies')).toHaveAttribute('aria-expanded', 'true')
+  await expect(fold(page, 'Small bodies')).toContainText('1 of 4 on')
+  await expect(
+    rail(page).getByRole('status').filter({ hasText: 'Comets switched on' }),
+  ).toBeVisible()
+  const comets = rail(page).getByRole('switch', { name: 'Comets' })
+  await expect(comets).toHaveAttribute('aria-checked', 'true')
+  await expect(rail(page).locator('[data-just-on]')).toContainText('Comets')
+  // Opening by itself is not the visitor's choice: a fresh visit starts folded again.
+  await page.goto('about:blank')
+  await open(page, '')
+  await expect(fold(page, 'Small bodies')).toHaveAttribute('aria-expanded', 'false')
+})
 
 test('the layer groups fold, say what is on, and the rail is far shorter', async ({ page }) => {
   await open(page)

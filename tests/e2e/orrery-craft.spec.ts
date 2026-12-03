@@ -5,7 +5,8 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
-import { clickRail, openHome } from './homeOpen'
+import { clickRail, openControls, openHome } from './homeOpen'
+import { openDetails, subjectOf, waitForPanel } from './panelHelpers'
 import { offlineSun } from './swpc'
 
 test.beforeEach(async ({ page }) => {
@@ -126,6 +127,36 @@ test.describe('Spacecraft in the orrery (#93)', () => {
     await expect(v1).toHaveAttribute('data-rim', '')
   })
 
+  test('search → panel: light time, Horizons, DSN contact, and its trajectory', async ({
+    page,
+  }) => {
+    await openOrrery(page)
+    await page.getByRole('combobox', { name: /find/i }).fill('voyager 1')
+    await page.getByRole('option', { name: 'Voyager 1' }).click()
+    const panel = await waitForPanel(page)
+    await expect(subjectOf(page, 'Voyager 1')).toBeVisible()
+    await expect(panel.getByText('Light time').first()).toBeVisible()
+    // The source line and the DSN row are in the "Details and sources" fold.
+    await openDetails(page)
+    await expect(panel.getByText('JPL Horizons', { exact: true })).toBeVisible()
+    await expect(panel.getByText(/Canberra, DSS43/).first()).toBeVisible()
+    // A craft in the Beyond stop frames the Heliosphere; the camera has landed on the craft.
+    await expect(canvas(page)).toHaveAttribute('data-orrery-landed', 'naif:-31')
+    // The whole-mission path, split at now: drawn behind and ahead.
+    await expect(canvas(page)).toHaveAttribute('data-orrery-trajectory', /^[1-9]\d*,[1-9]\d*$/)
+  })
+
+  test('DSN contact: a ring on the marker, and "only in contact" leaves just that craft', async ({
+    page,
+  }) => {
+    await openOrrery(page)
+    await clickRail(page, 'Heliosphere')
+    await expect(craftLabel(page, 'Voyager 1')).toHaveAttribute('data-dsn', 'contact')
+    await openControls(page)
+    await page.getByRole('switch', { name: /Only those talking to Earth now \(1\)/ }).click()
+    await expect(canvas(page)).toHaveAttribute('data-orrery-craft', '1')
+  })
+
   test('scrubbing outside the data hides the craft and says so, never extrapolating', async ({
     page,
   }) => {
@@ -150,6 +181,37 @@ test.describe('Spacecraft in the orrery (#93)', () => {
     ).toBeVisible()
   })
 })
+
+/** Heliosphere holds both Voyagers in view, Voyager 2 90 au south included (#93). */
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`Heliosphere frames both Voyagers at ${String(viewport.width)} px (#93)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    await openOrrery(page)
+    await clickRail(page, 'Heliosphere')
+    for (const name of ['Voyager 1', 'Voyager 2']) {
+      const label = craftLabel(page, name)
+      // In view: an ordinary label, not a rim marker.
+      await expect(label).toHaveAttribute('data-rim', '')
+      await expect(label).toBeVisible()
+    }
+    // The approximate heliopause ring is labelled, and goes with the Orbits switch.
+    // On a phone the label would cross the planets, so only the ring is drawn there.
+    const heliopause = page.getByText('Heliopause ≈ 122 au · approx.')
+    if (viewport.width < 900) {
+      await expect(heliopause).toBeHidden()
+      return
+    }
+    await expect(heliopause).toBeVisible()
+    await openControls(page)
+    await page.getByRole('switch', { name: 'Orbits' }).click()
+    await expect(heliopause).toBeHidden()
+  })
+}
 
 for (const width of [375, 700, 1440]) {
   test(`craft loaded, nothing overflows at ${String(width)} px (#93)`, async ({ page }) => {

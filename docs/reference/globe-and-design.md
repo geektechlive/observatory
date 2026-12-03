@@ -96,8 +96,8 @@ draw with them; the home re-points the ones that show.
   read 2026-11-12). MapLibre lists every distinct source credit, so the sentence is not repeated on
   each tile source: an empty GeoJSON source `gibs-credit` carries it, and its invisible
   `gibs-credit-anchor` layer is shown while any GIBS layer is on. Tile sources carry only the
-  product and date. `tests/e2e/map-gibs.spec.ts` checks it shows once and stays clear of the
-  plates.
+  product and date. `tests/e2e/earth-map-layers.spec.ts` checks it shows once with the Rain layer
+  on (the home's only GIBS map layer). Whether it stays clear of the legend is a known gap, #384.
 
 ## Fonts
 

@@ -5,7 +5,8 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
-import { clickRail } from './homeOpen'
+import { clickRail, openHome } from './homeOpen'
+import { openDetails, waitForPanel } from './panelHelpers'
 import { offlineSun } from './swpc'
 
 test.beforeEach(async ({ page }) => {
@@ -112,6 +113,19 @@ test.describe('Orrery (#91)', () => {
     expect(marsX).toBeLessThan(drawerLeft)
   })
 
+  test('search opens the panel on the chosen planet', async ({ page }) => {
+    // `openHome` skips the opening: the shell poster covers the page (and its clicks) until then.
+    await openHome(page, '/#orrery', { controls: false })
+    await page.getByRole('combobox', { name: /find/i }).fill('jup')
+    await page.getByRole('option', { name: 'Jupiter' }).click()
+    const panel = await waitForPanel(page)
+    await expect(panel.getByRole('heading', { name: 'Jupiter' })).toBeVisible()
+    // The method note is in the panel's "Details and sources" fold.
+    await openDetails(page)
+    await expect(panel.getByText(/Kepler approximation/).first()).toBeVisible()
+    await expect(stage(page).locator('canvas')).toHaveAttribute('data-orrery-focus', 'Jupiter')
+  })
+
   test('moving the clock moves the planets', async ({ page }) => {
     await openOrrery(page)
     // Mercury's label is hidden among the inner planets at the opening Heliosphere view.
@@ -138,3 +152,25 @@ test.describe('Orrery (#91)', () => {
     await expect(page.locator('output')).toContainText('-0500-03-15 00:00')
   })
 })
+
+for (const width of [375, 700]) {
+  test.describe(`Orrery on a ${String(width)} px screen (#91)`, () => {
+    test.use({ viewport: { width, height: 844 } })
+
+    test('fits the screen, the corner and the time bar both in view, and the controls open as a sheet', async ({
+      page,
+    }) => {
+      await openHome(page, '/#orrery', { controls: false })
+      const overflowing = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      )
+      expect(overflowing).toBe(false)
+      await expect(page.getByRole('button', { name: 'Now', exact: true })).toBeInViewport()
+      for (const name of ['Following', 'Controls', 'Guide', 'About']) {
+        await expect(page.getByRole('button', { name: new RegExp(name) })).toBeInViewport()
+      }
+      await page.getByRole('button', { name: 'Controls', exact: true }).click()
+      await expect(page.getByRole('switch', { name: 'Orbits' })).toBeVisible()
+    })
+  })
+}

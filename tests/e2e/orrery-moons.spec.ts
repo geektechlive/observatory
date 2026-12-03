@@ -5,7 +5,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
-import { clickRail, openHome } from './homeOpen'
+import { clickRail, openControls, openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { offlineSun } from './swpc'
 
@@ -48,6 +48,20 @@ test.describe('Moons in the orrery (#107)', () => {
     await expect.poll(() => drawnMoons(page)).toEqual(['Callisto', 'Europa', 'Ganymede', 'Io'])
     const labels = page.locator('[data-orrery-page] button[data-kind="moon"]:visible')
     await expect.poll(() => labels.count()).toBeGreaterThanOrEqual(3)
+  })
+
+  test('their orbits are drawn like the planets’, under the Orbits switch', async ({ page }) => {
+    await openOrrery(page)
+    await find(page, 'Jupiter')
+    await expect(canvas(page)).toHaveAttribute('data-orrery-moon-orbits', '4')
+    await openControls(page)
+    await page.getByRole('switch', { name: 'Orbits' }).click()
+    await expect(canvas(page)).toHaveAttribute('data-orrery-moon-orbits', '0')
+    await page.getByRole('switch', { name: 'Orbits' }).click()
+    await expect(canvas(page)).toHaveAttribute('data-orrery-moon-orbits', '4')
+    // Zoomed out, no moons and no moon orbits.
+    await clickRail(page, 'Outer')
+    await expect(canvas(page)).toHaveAttribute('data-orrery-moon-orbits', '0')
   })
 
   test('focusing Mars shows Phobos and Deimos', async ({ page }) => {

@@ -35,7 +35,10 @@ still writes inside its chunk is hidden at the home, `NextHome.module.css`.)
     callbacks and about 1,600 draws.
   - A 1x clock now wakes the renderer once a second with a timer.
   - `e2e/orrery-soak.spec.ts` guards it, through the canvas's `data-orrery-animating`,
-    `-draws`, `-geometries` and `-programs`, and the page's `data-orrery-renders`.
+    `-draws`, `-geometries` and `-programs`, and the page's `data-orrery-renders`. It is not in
+    `pnpm verify` (it skips unless `ORRERY_SOAK=1`: `ORRERY_SOAK=1 pnpm test:e2e
+tests/e2e/orrery-soak.spec.ts`), so run it after a change to the frame loop, a layer or the
+    camera (#383).
 - **The controls (`ControlRail.tsx`) put the ways to move first:** Learn (the guide), Find,
   then View (the presets and the scale), and only then the data switches. View was once
   last, under every switch group, 2,431 px down a 720 px rail at 1440×900 and 2,332 px down
@@ -76,7 +79,8 @@ still writes inside its chunk is hidden at the home, `NextHome.module.css`.)
     the frame never opened and no satellites loaded. Capped, the ring may dip under a tall bar
     on a short stage instead.
   - The phone time bar's buttons are 40 px tall (Now and Play/Pause at least 44 wide, rates
-    at least 40) since #243, on three rows: Now shares the readout's row.
+    at least 40) since #243, on three rows on the classic page (Now shared the readout's row),
+    two at the home (`orrery-timebar.spec.ts` measures 2 at 375 px, 2026-12-03).
 - **Bodies have a minimum on-screen size** (`MIN_PX`), so the scene radii stay small and inside
   their orbits.
 - **Labels** follow `labelOrder`: selected body, then the voice line's subject, then Sun, then
@@ -262,8 +266,9 @@ three.js); `useOrreryLink.ts` is only the guide's apply path.
   the encoding stays) and drops everything else. Without that, `useHashView`'s mount
   canonicalisation wiped the link before the lazy page could read it. `layers=` never reaches the
   orrery (#109).
-- `e2e/orrery-link.spec.ts` checks Voyager 1 on 2012-08-25, a scrub with history unchanged,
-  presets including Earth–Moon, and Earth layer links surviving a trip to the orrery.
+- `e2e/orrery-link.spec.ts` checks an old dated craft link (Voyager 1 on 2012-08-25, by name), a
+  scrub with history unchanged, and a link kept while the bodies fetch fails. A preset or an Earth
+  `layers` link is not an address at the home; the spec's header says where each old case went.
 
 ## The guide (#159)
 

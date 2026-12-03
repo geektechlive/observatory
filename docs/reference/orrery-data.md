@@ -272,8 +272,9 @@ near 15.6. Direction is kept; not to scale beyond GEO, and the inspector says so
   transit time from L1 at that speed, and the next CME's ETA from `useCme` (an arrival time
   only: ENLIL gives no position).
 - Canvas data for e2e: `data-orrery-earth-frame` (0 to 1), `-asteroids`, `-asteroid-path`,
-  `-l1`. `e2e/orrery-neo.spec.ts` mocks the payload along `moonPayload.ts`'s Earth
-  (`neoPayload.ts`); the soak cycles through the Earth–Moon preset.
+  `-l1`. `e2e/orrery-earth-frame.spec.ts` mocks the payload along `moonPayload.ts`'s Earth
+  (`neoPayload.ts`); the soak (`e2e/orrery-soak.spec.ts`, run by hand) cycles through the Earth–Moon
+  preset.
 
 ## Comets and interstellar objects (#99, data half)
 
