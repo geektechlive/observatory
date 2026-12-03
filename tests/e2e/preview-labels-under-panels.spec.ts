@@ -74,52 +74,6 @@ test('expanding the hub with the camera still lays the labels out again', async 
   expect(await labelsUnder(page, hub)).toEqual([])
 })
 
-/** How far the hub is pushed down in the offset case: the Pause motion button's 36 px (#294). */
-const HUB_OFFSET_PX = 36
-
-for (const expandFirst of [false, true]) {
-  test(`a hub that sits lower than usual from the first paint has no label under it, ${expandFirst ? 'expanded' : 'at home'} (#369)`, async ({
-    page,
-  }) => {
-    // The hub is lower from the start, as it was with the Pause motion button under the clock.
-    await page.addInitScript((offset) => {
-      document.addEventListener('DOMContentLoaded', () => {
-        const style = document.createElement('style')
-        style.textContent = `[data-today-hub][data-placement='stage'] { margin-top: ${String(offset)}px !important; }`
-        document.head.append(style)
-      })
-    }, HUB_OFFSET_PX)
-    await offlineSun(page)
-    await serveEarthFeeds(page)
-    await gotoPreview(page)
-    const hub = page.locator('[data-today-hub]')
-    await expect(hub).toBeVisible({ timeout: 60_000 })
-    // Any key holds the drift: from here nothing moves, so no frame is drawn for the hub's sake.
-    await page.keyboard.press('Shift')
-    await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-animating', 'false', {
-      timeout: 30_000,
-    })
-    if (expandFirst) {
-      await hub.getByRole('button', { name: 'Expand' }).click()
-      await expect(hub).toHaveAttribute('data-expanded', '')
-    }
-    await page.waitForTimeout(1200)
-
-    expect(await labelsUnder(page, hub)).toEqual([])
-  })
-}
-
-test('the classic /orrery/ has neither panel, so its labels lay out as before', async ({
-  page,
-}) => {
-  await offlineSun(page)
-  await serveEarthFeeds(page)
-  await page.goto('/orrery/')
-
-  await expect(page.locator(LABELS).first()).toBeVisible({ timeout: 60_000 })
-  await expect(page.locator('[data-today-hub], aside[data-destination]')).toHaveCount(0)
-})
-
 test('no scene label sits under a destination panel', async ({ page }) => {
   await offlineSun(page)
   await serveEarthFeeds(page)

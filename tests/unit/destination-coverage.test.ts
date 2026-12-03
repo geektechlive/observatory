@@ -34,7 +34,7 @@ type Issue = (typeof ISSUES)[number]
 /**
  * Sources that no stop mounts yet, and the issue that will. From the plan's no-data-lost map.
  * Empty since the Today hub (#287) mounted the last two. A new source must be mounted by a tab,
- * or named here against the issue that will, and the flip (#292) needs this empty.
+ * or named here against the issue that will, and the flip (#292) needed this empty; it is.
  */
 const PENDING_SOURCES: Readonly<Record<string, Issue>> = {}
 
@@ -47,24 +47,11 @@ const EXEMPT_PANELS: Readonly<Record<string, string>> = {
   SkyDome: 'the dome SkyViewPanel draws',
   KpSparkline: 'the strip inside GeomagKpPanel',
   SunRegionLayer: 'the region marks SunStage lays over the disc',
-  ExpandButton: 'a control the lens plates share, not data',
   GlassPanel: 'a layout wrapper, not data',
-  GlobeHost:
-    "the classic Earth console's globe; the Earth stop draws its markers on the orrery's own Earth (ADR 0040, option B), so no stop mounts it, and it goes at the flip (#292)",
-  Ticker:
-    "folded into the Today hub's feed (#287): src/next/today/todayFeed.ts reads the ticker's sources and ranks them, so the strip itself goes at the flip (#292)",
-  ConsoleVoice:
-    "folded into the Today hub's feed (#287): the feed writes the same sentences from the same feeds (voice.ts), so the line itself goes at the flip (#292)",
 }
 
 /** The files outside the enumerated folders that are panels all the same. */
-const EXTRA_PANELS = [
-  'orrery/SatBrowser.tsx',
-  'world-map/WorldMap.tsx',
-  'globe/GlobeHost.tsx',
-  'ticker/Ticker.tsx',
-  'consoles/ConsoleVoice.tsx',
-]
+const EXTRA_PANELS = ['orrery/SatBrowser.tsx', 'world-map/WorldMap.tsx']
 
 const COMPONENTS = join(process.cwd(), 'src', 'components')
 const PANEL_DIRS = ['panels', 'stage', 'lens']

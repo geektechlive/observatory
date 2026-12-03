@@ -6,11 +6,12 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { smallBodyCatalog } from '@/components/orrery/catalog'
 import { Inspector } from '@/components/orrery/Inspector'
+import { parseOrreryLink } from '@/components/orrery/orreryLink'
 import { resetFoldMemory } from '@/components/orrery/railFolds'
 import { SmallBodyControls } from '@/components/orrery/SmallBodyControls'
 import type { OrreryRenderer } from '@/components/orrery/three/OrreryRenderer'
@@ -74,9 +75,9 @@ describe('a link by name: focus=pluto (#99 item 8)', () => {
     catalog: readonly { key: string; label: string; available?: boolean }[]
     smallSettled: boolean
   }
+  // Applied through the guide's path, the only way a link reaches the scene since the flip (#292).
   const mount = (hash: string, request: () => void) => {
-    window.history.replaceState(null, '', hash)
-    return renderHook(
+    const view = renderHook(
       (p: Props) => {
         const selected = useOrreryView((s) => s.selected)
         const preset = useOrreryView((s) => s.preset)
@@ -106,6 +107,10 @@ describe('a link by name: focus=pluto (#99 item 8)', () => {
       },
       { initialProps: { catalog: BASE, smallSettled: false } },
     )
+    act(() => {
+      view.result.current(parseOrreryLink(hash))
+    })
+    return view
   }
   beforeEach(() => {
     useOrreryView.setState({ selected: null, preset: null, detail: null })
@@ -113,7 +118,7 @@ describe('a link by name: focus=pluto (#99 item 8)', () => {
 
   it('asks for the lazy data, waits, then selects Pluto', () => {
     const request = vi.fn()
-    const view = mount('#orrery?focus=pluto', request)
+    const view = mount('#focus=pluto', request)
     expect(request).toHaveBeenCalledWith('pluto')
     expect(useOrreryView.getState().selected).toBeNull()
     view.rerender({
@@ -125,7 +130,7 @@ describe('a link by name: focus=pluto (#99 item 8)', () => {
 
   it('never fetches for a name that is not a dwarf planet', () => {
     const request = vi.fn()
-    mount('#orrery?focus=jupiter-trojans', request)
+    mount('#focus=jupiter-trojans', request)
     expect(request).not.toHaveBeenCalled()
   })
 })

@@ -72,3 +72,7 @@ Decided on #282 (evidence in [the spike report](../design-history/orrery-home-20
 ## Addendum 2026-11-30: the night side is drawn on the orrery's Earth, in the same canvas (#296)
 
 The Earth stop's night side (city lights and the terminator) is drawn by the orrery's own Earth skin, in the orrery's one WebGL context, behind `?next=1` ([ADR 0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md), addendum 2026-11-30). It adds no canvas and no hand-over, so this ADR's decision is untouched: the detail view still has its own canvas, and nothing of the Earth stop draws in a second one except Expand's map. The night map (`night-2048.webp`) is a texture on the orrery's context, loaded only while the preview is on and freed when it goes.
+
+## Addendum 2026-12-03: the classic globe renderer is deleted (#292)
+
+The flip removed `GlobeRenderer`, its bloom pass and its host, as the 2026-11-28 addendum said it would. `EarthMarkers` now imports `GlobeLayerObjects` from `layers.ts` directly. The orrery's one WebGL context, the studio close-up's own canvas and Expand's MapLibre map are the only contexts left.

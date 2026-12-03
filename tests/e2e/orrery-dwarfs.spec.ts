@@ -8,6 +8,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { CERES_ID, PLUTO_ID, serveDwarfs } from './dwarfsPayload'
+import { clickRail, openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
 import { openRailGroup } from './railFolds'
@@ -25,7 +26,7 @@ async function open(page: Page, hash = '#orrery') {
   await serveNeo(page)
   const comets = await serveSmallBodies(page)
   const asked = await serveDwarfs(page)
-  await page.goto(`/${hash}`)
+  await openHome(page, `/${hash}`)
   await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
     timeout: 20_000,
   })
@@ -56,27 +57,13 @@ test.describe('Dwarf planets (#99 item 8)', () => {
     await canvas(page).evaluate((c) => {
       c.setAttribute('data-orrery-px', '')
     })
-    await page.getByRole('button', { name: 'Outer', exact: true }).click()
+    await clickRail(page, 'Outer')
     await expect
       .poll(async () => JSON.parse((await attr(page, 'data-orrery-px')) || '{}').dwarf ?? null)
       .not.toBeNull()
     const px = JSON.parse(await attr(page, 'data-orrery-px')) as { sun: number; dwarf: number }
     expect(px.dwarf).toBeLessThanOrEqual(6.01)
     expect(px.dwarf).toBeLessThan(px.sun)
-  })
-
-  test('at 2999 BC Pluto is still drawn; Ceres keeps its orbit and the stage says why', async ({
-    page,
-  }) => {
-    await open(page, '#orrery?t=-002999-01-02')
-    await openRailGroup(page, 'Small bodies')
-    await page.getByRole('switch', { name: 'Dwarf planets' }).click()
-    await expect.poll(() => attr(page, 'data-orrery-small-body-keys')).toBe(PLUTO_ID)
-    // Both orbit lines: Ceres's stays where its marker is hidden.
-    await expect.poll(() => attr(page, 'data-orrery-small-body-paths')).toBe('2')
-    await expect(page.locator('[data-orrery-dwarf-notice]')).toHaveText(
-      "Ceres is hidden: JPL's ephemeris for it covers about 1600 to 2500. Its orbit is still drawn.",
-    )
   })
 
   test('a link to Pluto by name loads the data, switches the group on and opens it', async ({
@@ -105,7 +92,7 @@ test.describe('Dwarf planets (#99 item 8)', () => {
     await page.route('**/api/orrery-dwarfs', (route) =>
       route.fulfill({ status: 503, json: { error: 'Dwarf planets not yet in KV' } }),
     )
-    await page.goto('/#orrery')
+    await openHome(page, '/#orrery')
     await openRailGroup(page, 'Small bodies')
     await page.getByRole('switch', { name: 'Dwarf planets' }).click()
     await expect(

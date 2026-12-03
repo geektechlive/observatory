@@ -49,9 +49,9 @@ export function EarthMarkers({ renderer, tab }: EarthMarkersProps) {
   useEffect(() => {
     let made: EarthMarkerLayer | null = null
     let cancelled = false
-    // The globe's chunk, which holds the marker builder: the same file the classic Earth console
-    // loads, so the classic site fetches nothing it did not.
-    import('@/components/globe/three/GlobeRenderer')
+    // The marker builder, in the Earth stop's own lazy chunk (the classic globe renderer that used to
+    // hold it went at the flip, #292).
+    import('@/components/globe/three/layers')
       .then(({ GlobeLayerObjects, OVERLAY_LAYER }) => {
         if (cancelled) return
         made = new EarthMarkerLayer(

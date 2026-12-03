@@ -1,6 +1,7 @@
-/* ROCI RETROFIT v2: the Instrument. Design tokens.
-   Spec: docs/design-history/roci-retrofit-v2.md. Every shared value lives here;
-   component CSS consumes tokens and never redefines them.
+/* The ROCI v2 tokens (ADR 0005, superseded by ADR 0040 at the flip, #292). The site is look A
+   (src/next/look-a.css); these are what the panels and the orrery page it reuses still draw with,
+   and the home re-points the ones that show (NextHome.module.css, chrome.module.css,
+   earth.module.css). History: docs/design-history/roci-retrofit-v2.md.
 
    Rules (enforced, not aspirational):
    1. Copper is reflective, data is emissive. Nothing is both.
@@ -43,32 +44,23 @@
   --dwarf: oklch(0.8 0.09 345); /* orrery dwarf planets (#99): pale rose, not cyan, not red */
 
   /* Legacy aliases: kept for one release, removed by codemod in Phase 3 */
-  --ink: var(--bone);
   --ink-dim: var(--bone-dim);
   --ink-faint: var(--bone-faint);
   --cyan: var(--signal);
-  --magenta: var(--mcrn);
   --green: var(--terminal);
-  --gold: var(--amber);
-  --warm: oklch(0.62 0.2 30);
-  --orange: oklch(0.72 0.15 50);
 
   /* TYPOGRAPHY */
   --font-display: 'Fraunces', georgia, serif;
-  --font-editorial: var(--font-display);
   --font-body: 'Inter Tight', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --font-stencil: var(--font-mono);
   --font-stencil-weight: 500;
   --font-stencil-tracking: 0.18em;
-  --font-paint:
-    'Special Elite', 'Courier New', monospace; /* hull markings only, never information */
 
   --text-xs: 0.6875rem; /* 11px: the floor */
   --text-sm: 0.8125rem;
   --text-base: clamp(0.9375rem, 0.85rem + 0.4vw, 1.0625rem);
   --text-lg: 1.375rem;
-  --text-display: clamp(2rem, 1rem + 4vw, 4rem);
   --track-engrave: 0.18em;
   --track-label: 0.06em;
 
@@ -112,35 +104,11 @@
     0 8px 24px oklch(0 0 0 / 0.5);
 
   /* FITTINGS: reflective details stamped on plates */
-  --brass-plate-bg: linear-gradient(180deg, oklch(0.55 0.12 60), oklch(0.42 0.1 50));
-  --rivet: radial-gradient(circle at 35% 35%, var(--copper-glow), var(--copper-2));
-  --hazard-stripe: repeating-linear-gradient(45deg, var(--copper) 0 12px, var(--void) 12px 24px);
-  --hazard-stripe-amber: repeating-linear-gradient(
-    45deg,
-    var(--amber) 0 12px,
-    var(--void) 12px 24px
-  );
-
-  /* ATMOSPHERE: the body backdrop. Copper blooms only; structure is never cool (rule 2) */
-  --atmosphere:
-    radial-gradient(ellipse at 80% 0%, oklch(0.55 0.15 45 / 0.2) 0%, transparent 55%),
-    radial-gradient(ellipse at 0% 100%, oklch(0.4 0.1 60 / 0.18) 0%, transparent 50%);
-  --texture-scanlines:
-    repeating-linear-gradient(0deg, transparent 0 3px, oklch(1 0 0 / 0.012) 3px 4px),
-    repeating-linear-gradient(90deg, transparent 0 200px, oklch(0 0 0 / 0.15) 200px 201px),
-    repeating-linear-gradient(0deg, transparent 0 160px, oklch(0 0 0 / 0.18) 160px 161px);
-  --texture-stains:
-    radial-gradient(ellipse 280px 90px at 18% 22%, oklch(0.18 0.04 60 / 0.6) 0%, transparent 70%),
-    radial-gradient(ellipse 200px 70px at 78% 48%, oklch(0.15 0.03 50 / 0.5) 0%, transparent 60%),
-    radial-gradient(ellipse 340px 110px at 45% 76%, oklch(0.2 0.04 60 / 0.45) 0%, transparent 65%),
-    radial-gradient(circle 60px at 88% 12%, oklch(0.55 0.15 45 / 0.18) 0%, transparent 70%);
 
   /* LAYOUT */
-  --ticker-h: 56px;
   --panel-label-h: 28px; /* GlassPanel's heading bar */
   --panel-body-pad: calc(var(--panel-label-h) + var(--space-3)) var(--space-5) var(--space-5);
   --gutter: clamp(24px, 4vw, 48px);
-  --space-gap: 18px;
 
   /* SCALES */
   --space-1: 2px;
@@ -154,12 +122,9 @@
   --radius-tile: var(--radius);
   --radius-panel: var(--radius);
   --radius-hero: var(--radius);
-  --z-base: 0;
-  --z-hud: 10;
   --z-overlay: 100;
   --z-popover: 200;
   --z-modal: 500;
-  --z-skip: 1000;
 
   /* MOTION */
   --duration-fast: 200ms;

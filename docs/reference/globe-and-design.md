@@ -1,9 +1,13 @@
-# Design system, page layout, globe and map
+# Design system, colours, the map and fonts
 
-ROCI v2 "the Instrument" in code: colours, layout, the three.js globe, the MapLibre map and the
-expand lens. The visual spec is
-[design-history/roci-retrofit-v2.md](../design-history/roci-retrofit-v2.md); read it before any
-visual change. Decision: [ADR 0005](../decisions/0005-roci-v2-the-instrument.md).
+The site is look A (`src/next/look-a.css`, [the build spec](../design-history/orrery-home-2026-11/README.md),
+[ADR 0040](../decisions/0040-the-orrery-is-home-and-data-lives-at-destinations.md)). It has been the
+default since the flip on 2026-12-03 (#292). ROCI v2 "the Instrument"
+([design-history/roci-retrofit-v2.md](../design-history/roci-retrofit-v2.md),
+[ADR 0005](../decisions/0005-roci-v2-the-instrument.md)) is history: its dial, console columns, header
+plate, ticker, footer, hull textures, starfield, SVG and WebGL globe and Special Elite are gone. Its
+tokens in `src/styles/tokens.css` stay because the panels and the orrery page the stops reuse still
+draw with them; the home re-points the ones that show.
 
 ## Colours have exactly two sources (#36)
 
@@ -16,53 +20,20 @@ visual change. Decision: [ADR 0005](../decisions/0005-roci-v2-the-instrument.md)
 - `design-lint.json` decides where the colour-literal and 11px type-floor lint applies. Add a
   directory when its reskin lands. Both stylelint and ESLint read it.
 
-## Page layout follows the approved prototype (#63), not the v1 layout
+## Layout, Expand and the globe
 
-- The prototype is `docs/design-history/mockups-v2.html` (Artifact WWKYsvhmPRvs4wyZ9WC1BE).
-- Layout: `HeaderPlate`, then a grid in `App.module.css` of the dial rail, the lens and the
-  console column, with each console's remaining panels below.
-- Each console exports `Lead` and `Rest` (`consoleParts.ts`). `ConsoleVoice` writes the view's
-  one Fraunces sentence from live data (`src/lib/voice.ts`).
-- The globe is sized by `useLensSize`, and `GlobeRenderer.resize()` keeps the one WebGL context.
-- VitalsSpine, BelterHeader and the Station Telemetry plate are gone on purpose.
-- Under 900px the dial is a fixed bottom bar, a deliberate deviation from the prototype:
-  `mobile.spec` needs it in view.
-
-## Expand (#89)
-
-A CSS full-screen lens, not the Fullscreen API (iPhone Safari has element fullscreen for video
-only). `useLensExpand` locks scroll, handles Esc and returns focus, and marks the document
-outside the app root `inert`; `App.tsx` marks its own siblings of the lens `inert`. The page
-rises above the fixed ticker as a whole (it is an isolated stacking context), and the lens above
-the phone's dial bar. Expanded, `globeSizeFor` drops the 760px cap, SunStage keeps the disc's
-share of the stage, and the map takes the screen height. The globe keeps its one canvas
-(`e2e/expand.spec.ts`). A new stage takes `size` from `useLensSize` and gets the button for free.
-
-## The globe
-
-- **WebGL nameplates skip the depth test, so occlusion must run BEFORE the draw (#60).**
-  Satellite and ISS nameplate sprites use `depthTest: false` (otherwise the nearer Earth clips
-  the name), and `updateOcclusion` hides the ones behind the Earth.
-  `GlobeRenderer.syncOcclusion()` runs before every `render`, and plates are created
-  `visible = false`. Running it after the draw, plus App handing over a fresh `[]` at 5 Hz (which
-  rebuilt every plate), made back-side satellites strobe through the Earth. Keep layer props
-  stable (shared empty arrays, `orNone` in GlobeHost), and keep satellites moving in place
-  (`moveSpacecraft`), not rebuilding. Guarded by `globe-renderer.test.ts` (#60 block, incl. a
-  limb-crossing check per drawn pose) and the `data-globe-builds` e2e in `globe-parity.spec.ts`.
-- **Bloom (#50) is high tier only, and `pnpm verify` never draws it.** Headless Playwright runs on
-  SwiftShader, which `gpuTier` calls low tier (sprites); `globe-webgl.spec` asserts that. Any
-  change to `three/bloom.ts` needs a look on a real GPU (recipe in
-  [local-dev.md](../operations/local-dev.md#a-real-gpu-in-playwright)). Never use
-  `UnrealBloomPass.renderToScreen` here: it clears the canvas and copies its input first, which
-  wiped the Earth. `bloom.ts` runs the pass offscreen and adds only the blur. City lights bloom
-  through a depth-writing Earth twin (`earthBloomFragment`), which also keeps far-side glows
-  hidden.
-- **The globe's day and night pictures are credited in the stage's top-left corner (#312).**
-  `GlobeImageryCredit` (NASA Blue Marble, Black Marble from VIIRS, linked to GIBS) sits under
-  Layers beside the launch credit, in the globe's mode only. It is there from first paint, so
-  the WebGL upgrade shifts nothing, which also means the SVG fallback shows it though that globe
-  draws no pictures. `tests/e2e/globe-imagery-credit.spec.ts` checks it at 1440 and 390.
-- Texture loading and preloads: [bundle-and-loading.md](bundle-and-loading.md#earth-textures-85-87).
+- **Layout** is the home's: the orrery fills the page, with the corner chrome, the Today hub and
+  the destination panel over it. Rules and measurements: [orrery.md](orrery.md) ("The Today hub",
+  the stop sections) and the build spec.
+- **Expand** is a CSS full-screen lens, not the Fullscreen API (#89). The destination panel's Expand
+  widens it over the stage (#301, `DestinationFrame.tsx`); the Earth stop's Expand opens the flat map
+  (`WorldMap.tsx`). The classic lens, `useLensExpand` and `useLensSize` went at the flip.
+- **There is no separate globe.** The Earth stop draws its markers on the orrery's own Earth
+  (ADR 0040, option B, `src/next/earth/EarthMarkers.tsx`), built by `GlobeLayerObjects` in
+  `src/components/globe/three/layers.ts`. The classic globe (`Globe`, `GlobeHost`, the SVG
+  fallback, the bezel, `GlobeRenderer`, the bloom pass and its Earth and atmosphere shaders) was
+  deleted at the flip; `layers.ts` and the aurora and Earth-grade shaders stay.
+  [ADR 0021](../decisions/0021-the-detail-view-has-its-own-canvas.md) has the matching addendum.
 
 ## The map
 
@@ -132,6 +103,7 @@ share of the stage, and the map takes the screen height. The globe keeps its one
 
 - Fonts are self-hosted in `public/fonts/` (woff2 latin subset). Do not re-add Google Fonts CDN
   links; the `font-src 'self'` CSP depends on this.
-- **Verify a downloaded font is actually a font**: `special-elite-latin.woff2` shipped for months
-  as a 1.6 KB Google 404 HTML page. Check the magic bytes are `wOF2`
+- **Verify a downloaded font is actually a font**: `special-elite-latin.woff2` (since deleted, with
+  its face and the `--font-paint` token, at the flip) shipped for months as a 1.6 KB Google 404 HTML
+  page. Check the magic bytes are `wOF2`
   (`head -c 4 file | xxd -p` = `774f4632`).

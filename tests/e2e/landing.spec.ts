@@ -1,27 +1,27 @@
 import { expect, test } from '@playwright/test'
 
+import { offlineSun } from './swpc'
+
 test.describe('Landing page', () => {
+  test.beforeEach(async ({ page }) => {
+    await offlineSun(page)
+  })
+
   test('loads and has correct title', async ({ page }) => {
     await page.goto('/')
-    // Starts with the header's <h1> (#110), then the search terms (#181).
-    await expect(page).toHaveTitle(/^Observatory: /)
-  })
-
-  test('status bar is visible', async ({ page }) => {
-    await page.goto('/')
-    const header = page.locator('header[role="banner"]')
-    await expect(header).toBeVisible()
-  })
-
-  test('brand mark is present', async ({ page }) => {
-    await page.goto('/')
-    const header = page.locator('header[role="banner"]')
-    await expect(header.getByRole('heading', { name: /observatory/i })).toBeVisible()
+    // The search terms (#181), and the home's own title since the flip (#292).
+    await expect(page).toHaveTitle(/^Observatory: live 3D orrery/)
   })
 
   test('main content area is present', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('main')).toBeVisible()
+  })
+
+  test('the page has one h1, the name, read by screen readers', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Observatory')
   })
 
   test('skip link is in the DOM', async ({ page }) => {
@@ -30,19 +30,24 @@ test.describe('Landing page', () => {
     await expect(skipLink).toHaveCount(1)
   })
 
-  test('About button opens popover', async ({ page }) => {
+  test('the skip link keeps its anchor in the address instead of rewriting it away', async ({
+    page,
+  }) => {
     await page.goto('/')
-    const aboutBtn = page.getByRole('button', { name: /about/i })
-    await aboutBtn.click()
-    await expect(page.getByRole('dialog')).toBeVisible()
-    await expect(page.getByRole('dialog').getByText('cosmo-tui')).toBeVisible()
+    await page.evaluate(() => {
+      window.location.hash = '#main-content'
+    })
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => window.location.hash)).toBe('#main-content')
   })
 
-  test('About popover closes on Escape', async ({ page }) => {
+  test('About opens from the corner and closes on Escape', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('button', { name: /about/i }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByText('cosmo-tui').first()).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog')).not.toBeVisible()
+    await expect(dialog).not.toBeVisible()
   })
 })

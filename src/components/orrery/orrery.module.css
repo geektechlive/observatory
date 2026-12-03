@@ -22,6 +22,26 @@
   margin: 0;
 }
 
+/* The orrery's one human sentence and its source line. The home hides the whole strip
+   (NextHome.module.css), so these only style the markup the page still renders. */
+.voice {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 1.45rem;
+  line-height: 1.3;
+  color: var(--bone);
+  text-wrap: balance;
+  min-height: calc(2 * 1.3 * 1.45rem);
+}
+
+.voiceSub {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--bone-faint);
+  letter-spacing: var(--track-label);
+}
+
 .rail {
   grid-area: rail;
   display: flex;

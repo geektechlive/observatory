@@ -11,7 +11,6 @@ import { offlineSun } from './swpc'
 
 test.setTimeout(120_000)
 
-const canvas = (page: Page) => page.locator('canvas[data-orrery-webgl]')
 const panel = (page: Page) => page.locator('aside[data-destination]')
 const body = (page: Page) => panel(page).getByRole('tabpanel')
 const hash = (page: Page) => page.evaluate(() => window.location.hash)
@@ -204,58 +203,5 @@ test.describe('the Sun stop on a phone (390 px)', () => {
     await panel(page).getByRole('tab', { name: 'Imagery' }).focus()
     await expect(panel(page).getByRole('tab', { name: 'Imagery' })).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  })
-})
-
-test.describe('everyone else sees what they saw', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
-
-  const STOP_CHUNKS = /\/assets\/(SunNowTab|WindTab|ForecastTab|ImageryTab|restPanels|RecentKp)-/
-
-  test('the classic /orrery/ has no destination panel and loads none of the Sun stop', async ({
-    page,
-  }) => {
-    const chunks: string[] = []
-    page.on('request', (req) => {
-      if (STOP_CHUNKS.test(req.url())) chunks.push(req.url())
-    })
-    await offlineSun(page)
-    await serveSunFeeds(page)
-    await page.goto('/orrery/#focus=Sun')
-    await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Sun', { timeout: 60_000 })
-    await expect(panel(page)).toHaveCount(0)
-    expect(chunks).toEqual([])
-  })
-
-  test('the classic /sun/ is the console it was, with the old lists and no extra files', async ({
-    page,
-  }) => {
-    const chunks: string[] = []
-    page.on('request', (req) => {
-      if (STOP_CHUNKS.test(req.url())) chunks.push(req.url())
-    })
-    await offlineSun(page)
-    await serveSunFeeds(page)
-    await page.goto('/sun/')
-    await expect(page.getByText(/^Test alert number/)).toHaveCount(6, { timeout: 30_000 })
-    await expect(page.getByText(/^Class M\d\.0/)).toHaveCount(4)
-    const regions = page.getByRole('table', { name: 'Active regions' })
-    await expect(regions).toBeVisible()
-    await expect(regions.getByRole('columnheader', { name: 'Spot class' })).toHaveCount(0)
-    await expect(panel(page)).toHaveCount(0)
-    expect(chunks).toEqual([])
-  })
-
-  test('/ without the flag is the default site, with none of the preview', async ({ page }) => {
-    const preview: string[] = []
-    page.on('request', (req) => {
-      if (/\/assets\/(NextHome|SunNowTab|WindTab)-/.test(req.url())) preview.push(req.url())
-    })
-    await offlineSun(page)
-    await serveSunFeeds(page)
-    await page.goto('/')
-    await expect(page.locator('[data-preview-home]')).toHaveCount(0)
-    await expect(panel(page)).toHaveCount(0)
-    expect(preview).toEqual([])
   })
 })

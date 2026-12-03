@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 
+import { openEarthMap } from './homeOpen'
+
 test.describe('World map', () => {
   test('map container is present in the DOM after switching to Map mode', async ({ page }) => {
-    await page.goto('/')
-    // Globe is the default view — switch to flat map first
-    await page.getByRole('button', { name: 'Map', exact: true }).click()
+    await openEarthMap(page)
     // MapLibre renders into a div with class maplibregl-map
     const map = page.locator('.maplibregl-map')
     await expect(map).toHaveCount(1, { timeout: 15_000 })
@@ -14,8 +14,7 @@ test.describe('World map', () => {
     // v1 graded the map with filter: sepia() on the container plus a copper ::after
     // overlay, which shifted every data layer's colour. The basemap is now rethemed
     // layer by layer, so nothing between the canvas and the screen may recolour it.
-    await page.goto('/')
-    await page.getByRole('button', { name: 'Map', exact: true }).click()
+    await openEarthMap(page)
     const canvas = page.locator('.maplibregl-canvas')
     await expect(canvas).toBeVisible({ timeout: 15_000 })
     const recolouring = await canvas.evaluate((el) => {
@@ -35,15 +34,5 @@ test.describe('World map', () => {
       return found
     })
     expect(recolouring).toEqual([])
-  })
-
-  test('globe renders on the default view', async ({ page }) => {
-    await page.goto('/')
-    // Globe is the default view. It is role="group", not role="img": the globe
-    // holds focusable event and quake markers, and role="img" would hide those
-    // descendants from assistive tech.
-    await expect(page.getByRole('group', { name: /Orthographic globe/ })).toBeVisible({
-      timeout: 10_000,
-    })
   })
 })

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -140,11 +140,6 @@ describe('the shells share the home card (#292)', () => {
         meta(indexHtml, 'property', 'og:image:alt'),
       )
     }
-  })
-
-  it('the old per-view cards are gone', () => {
-    expect(existsSync(join(ROOT, 'public', 'og-orrery.png'))).toBe(false)
-    expect(existsSync(join(ROOT, 'public', 'og-image.png'))).toBe(false)
   })
 })
 

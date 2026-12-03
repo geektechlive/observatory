@@ -1,7 +1,0 @@
-/* Atmosphere: copper blooms over the void (the --atmosphere token). The old signal-blue
-   bloom is gone: cyan is telemetry, never structure. Star dots are the StarField canvas. */
-body {
-  background-color: var(--void);
-  background-attachment: fixed;
-  background-image: var(--atmosphere);
-}

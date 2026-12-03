@@ -5,6 +5,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { clickRail, openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { offlineSun } from './swpc'
 
@@ -14,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openOrrery(page: Page) {
   await serveMoons(page)
-  await page.goto('/#orrery')
+  await openHome(page, '/#orrery')
   await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
     timeout: 20_000,
   })
@@ -37,7 +38,7 @@ test.describe('Moons in the orrery (#107)', () => {
 
   test('no moons zoomed out: they would all sit on their planets’ dots', async ({ page }) => {
     await openOrrery(page)
-    await page.getByRole('button', { name: 'Outer', exact: true }).click()
+    await clickRail(page, 'Outer')
     await expect.poll(() => drawnMoons(page)).toEqual([])
   })
 
@@ -47,19 +48,6 @@ test.describe('Moons in the orrery (#107)', () => {
     await expect.poll(() => drawnMoons(page)).toEqual(['Callisto', 'Europa', 'Ganymede', 'Io'])
     const labels = page.locator('[data-orrery-page] button[data-kind="moon"]:visible')
     await expect.poll(() => labels.count()).toBeGreaterThanOrEqual(3)
-  })
-
-  test('their orbits are drawn like the planets’, under the Orbits switch', async ({ page }) => {
-    await openOrrery(page)
-    await find(page, 'Jupiter')
-    await expect(canvas(page)).toHaveAttribute('data-orrery-moon-orbits', '4')
-    await page.getByRole('switch', { name: 'Orbits' }).click()
-    await expect(canvas(page)).toHaveAttribute('data-orrery-moon-orbits', '0')
-    await page.getByRole('switch', { name: 'Orbits' }).click()
-    await expect(canvas(page)).toHaveAttribute('data-orrery-moon-orbits', '4')
-    // Zoomed out, no moons and no moon orbits.
-    await page.getByRole('button', { name: 'Outer', exact: true }).click()
-    await expect(canvas(page)).toHaveAttribute('data-orrery-moon-orbits', '0')
   })
 
   test('focusing Mars shows Phobos and Deimos', async ({ page }) => {

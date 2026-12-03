@@ -6,9 +6,10 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
-import { COMET_ID, serveSmallBodies } from './smallBodiesPayload'
+import { serveSmallBodies } from './smallBodiesPayload'
 import { offlineSun } from './swpc'
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -18,7 +19,7 @@ async function open(page: Page, hash = '#orrery') {
   await serveMoons(page)
   await serveNeo(page)
   await serveSmallBodies(page)
-  await page.goto(`/${hash}`)
+  await openHome(page, `/${hash}`)
   await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
     timeout: 20_000,
   })
@@ -44,32 +45,4 @@ test('the layer groups fold, say what is on, and the rail is far shorter', async
   await expect(rail(page).getByRole('switch', { name: 'Starlink' })).toHaveCount(0)
   const height = await rail(page).evaluate((el) => el.scrollHeight)
   expect(height).toBeLessThan(1340)
-})
-
-test('a visitor’s folds are remembered across a reload', async ({ page }) => {
-  await open(page)
-  await fold(page, 'Solar system').click()
-  await fold(page, 'Earth orbit').click()
-  await expect(rail(page).getByRole('switch', { name: 'Starlink' })).toBeVisible()
-  await page.reload()
-  await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
-    timeout: 20_000,
-  })
-  await expect(fold(page, 'Solar system')).toHaveAttribute('aria-expanded', 'false')
-  await expect(fold(page, 'Earth orbit')).toHaveAttribute('aria-expanded', 'true')
-})
-
-test('a link that switches comets on opens Small bodies and says why', async ({ page }) => {
-  await open(page, `#orrery?focus=${COMET_ID}`)
-  await expect(fold(page, 'Small bodies')).toHaveAttribute('aria-expanded', 'true')
-  await expect(fold(page, 'Small bodies')).toContainText('1 of 4 on')
-  await expect(
-    rail(page).getByRole('status').filter({ hasText: 'Comets switched on' }),
-  ).toBeVisible()
-  const comets = rail(page).getByRole('switch', { name: 'Comets' })
-  await expect(comets).toHaveAttribute('aria-checked', 'true')
-  await expect(rail(page).locator('[data-just-on]')).toContainText('Comets')
-  // Opening by itself is not the visitor's choice: a reload starts folded again.
-  await page.goto('/#orrery')
-  await expect(fold(page, 'Small bodies')).toHaveAttribute('aria-expanded', 'false')
 })

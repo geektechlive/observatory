@@ -3,13 +3,11 @@
  * 21 modules, loading/unavailable/empty states into more than 20, and panel
  * labels rendered as spans, leaving screen-reader heading navigation empty.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import { Chip } from '@/components/ui/Chip'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Label } from '@/components/ui/Label'
-import { Overlay } from '@/components/ui/Overlay'
 import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { StencilLabel } from '@/components/ui/StencilLabel'
@@ -71,39 +69,6 @@ describe('PanelState', () => {
   it('renders an empty state with its message', () => {
     render(<PanelState kind="empty" detail="No flares in the last 24 hours" />)
     expect(screen.getByRole('status').textContent).toMatch(/No flares/)
-  })
-})
-
-describe('Overlay', () => {
-  it('renders a tooltip with the tooltip role', () => {
-    render(<Overlay kind="tooltip">Wildfire at 35.4°, -118.6°</Overlay>)
-    expect(screen.getByRole('tooltip').textContent).toMatch(/Wildfire/)
-  })
-
-  it('positions with left/top when given coordinates', () => {
-    render(
-      <Overlay kind="tooltip" x={12} y={34}>
-        x
-      </Overlay>,
-    )
-    const el = screen.getByRole('tooltip')
-    expect(el.style.left).toBe('12px')
-    expect(el.style.top).toBe('34px')
-  })
-})
-
-describe('Chip', () => {
-  it('is a pressed-state button that reports clicks', () => {
-    const onClick = vi.fn()
-    render(
-      <Chip pressed={false} onClick={onClick}>
-        Fires
-      </Chip>,
-    )
-    const button = screen.getByRole('button', { name: 'Fires' })
-    expect(button.getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(button)
-    expect(onClick).toHaveBeenCalledOnce()
   })
 })
 

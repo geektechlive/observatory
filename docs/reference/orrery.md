@@ -8,10 +8,10 @@ in [satellites.md](satellites.md), loading and bundle budgets in
 
 ## A whole page, not a lens (#91)
 
-`view === 'orrery'` renders a lazy `OrreryPage` instead of the lens and console columns. The
-ticker and footer step aside, and `.page[data-view='orrery']` zeroes `--ticker-h` so the phone
-dial bar sits on the bottom edge. `CONSOLE_PARTS` and `ConsoleVoice` take `ConsoleColumnView`;
-the orrery writes its own voice line inside its chunk, from the planet math.
+Since the flip (#292) `OrreryPage` is the page: `NextHome` mounts it lazily on every path, with the
+stop panels over it. (Before the flip `view === 'orrery'` rendered it instead of the lens and console
+columns, behind a dial; the dial, the ticker and `ConsoleVoice` are gone. The voice line the page
+still writes inside its chunk is hidden at the home, `NextHome.module.css`.)
 
 - **Its renderer** (`src/components/orrery/three/OrreryRenderer.ts`) has its own WebGL context,
   created once for the page's lifetime like the globe's. It draws on demand.

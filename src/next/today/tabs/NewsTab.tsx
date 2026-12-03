@@ -8,7 +8,7 @@ import { TodayContext } from '../todayContext'
 
 // From the classic Orbit console's own lazy chunk, which re-exports the panel (as LaunchesTab does).
 const SpaceNewsPanel = lazy(() =>
-  import('@/components/consoles/OrbitConsoleRest').then((m) => ({ default: m.SpaceNewsPanel })),
+  import('@/next/chunks/orbitPanels').then((m) => ({ default: m.SpaceNewsPanel })),
 )
 
 /**

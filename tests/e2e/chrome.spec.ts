@@ -234,16 +234,13 @@ test.describe('at 1440 px', () => {
     await expect(panel(page)).toBeVisible()
   })
 
-  test('the footer carries the credits and the way out of the preview', async ({ page }) => {
+  test('the footer carries the credits and no preview badge', async ({ page }) => {
     await open(page)
     const credits = page.locator('[data-credits]')
     await expect(credits.getByRole('link', { name: 'cosmo-tui' })).toBeVisible()
     await expect(credits).toContainText('Data from NASA')
     await expect(credits).toContainText('Built by Chris Favero')
-    await expect(credits.getByRole('link', { name: 'Leave preview' })).toHaveAttribute(
-      'href',
-      '/?next=0',
-    )
+    await expect(credits.getByText('Leave preview')).toHaveCount(0)
     await credits.getByRole('button', { name: 'Sources' }).click()
     await expect(page.getByRole('dialog', { name: 'About' })).toBeVisible()
   })
@@ -346,22 +343,5 @@ test.describe('at 320 px, the narrowest phone', () => {
       (clock?.y ?? 0) + (clock?.height ?? 0),
     )
     expect(badge?.y ?? 0).toBeGreaterThanOrEqual(lowest - 1)
-  })
-})
-
-test.describe('the classic pages keep their frame', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
-
-  test('/orrery/ still has its rail with Find and Guide in it, and no corner chrome', async ({
-    page,
-  }) => {
-    await offlineSun(page)
-    await page.goto('/orrery/')
-    const rail = page.getByRole('region', { name: 'Orrery controls' })
-    await expect(rail).toBeVisible({ timeout: 60_000 })
-    await expect(rail.getByRole('combobox', { name: 'Find a body' })).toBeVisible()
-    await expect(rail.getByRole('heading', { name: 'Learn' })).toBeVisible()
-    await expect(page.locator('[data-chrome]')).toHaveCount(0)
-    await expect(page.locator('[data-credits]')).toHaveCount(0)
   })
 })

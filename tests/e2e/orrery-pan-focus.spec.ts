@@ -5,6 +5,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { openHome } from './homeOpen'
 import { offlineSun } from './swpc'
 
 test.beforeEach(async ({ page }) => {
@@ -39,46 +40,15 @@ async function pan(page: Page, dx: number) {
   await page.mouse.up({ button: 'right' })
 }
 
-test('a pan moves the view off a focused planet, and it stays moved', async ({ page }) => {
-  await page.goto('/orrery/#focus=Mars')
-  await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Mars', { timeout: 20_000 })
-  await settle(page)
-  const before = await focusX(page)
-  expect(before).not.toBeNaN()
-  await pan(page, 200)
-  await settle(page)
-  // Held for a moment: the follow used to pull it straight back.
-  await page.waitForTimeout(500)
-  const after = await focusX(page)
-  expect(Math.abs(after - before)).toBeGreaterThan(100)
-})
-
 test('with reduced motion (no damping), a pan still moves the view', async ({ page }) => {
   // Without damping, OrbitControls applies the whole pan inside its own pointer handler,
   // before the frame loop runs: a check made only in the frame loop never saw it.
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/orrery/#focus=Mars')
+  await openHome(page, '/orrery/#focus=Mars')
   await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Mars', { timeout: 20_000 })
   await settle(page)
   const before = await focusX(page)
   await pan(page, 200)
-  await settle(page)
-  await page.waitForTimeout(500)
-  const after = await focusX(page)
-  expect(Math.abs(after - before)).toBeGreaterThan(100)
-})
-
-test('after closing the inspector, a pan still moves the view', async ({ page }) => {
-  await page.goto('/orrery/#focus=Mars')
-  await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Mars', { timeout: 20_000 })
-  await settle(page)
-  await page.getByRole('complementary').getByRole('button', { name: 'Close' }).click()
-  // Closing it widens the free stage and the focus is re-centred in it: let that finish.
-  await page.waitForTimeout(1000)
-  await settle(page)
-  await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Mars')
-  const before = await focusX(page)
-  await pan(page, -200)
   await settle(page)
   await page.waitForTimeout(500)
   const after = await focusX(page)

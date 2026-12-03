@@ -170,22 +170,3 @@ test.describe('without reduced motion the return is a flight', () => {
     expect(partWay(travelled, fromStart)).toBeGreaterThan(0)
   })
 })
-
-test.describe('the classic /orrery/ keeps its camera on Close', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
-
-  test('Close on the inspector leaves the camera on the object', async ({ page }) => {
-    await offlineSun(page)
-    await serveNearFeeds(page)
-    await page.goto('/orrery/#focus=Mars')
-    await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-focus', 'Mars', {
-      timeout: 60_000,
-    })
-    await page.getByRole('button', { name: 'Close', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Mars', exact: true })).toHaveCount(0)
-    await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-animating', 'false', {
-      timeout: 30_000,
-    })
-    await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-focus', 'Mars')
-  })
-})

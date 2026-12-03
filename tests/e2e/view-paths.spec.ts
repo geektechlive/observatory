@@ -1,149 +1,122 @@
 /**
- * Views are paths (ADR 0036, #232): /orrery/, /sun/, /sky/ and /orbit/ each open their view,
- * an old `/#orrery?…` link is rewritten to the new form, the dial is a row of links, and the
- * tab title follows the view. /api/orrery-bodies is mocked with Voyager 1, like orrery-link.
+ * Old paths are the new home (ADR 0036 and 0040, the flip #292). `/sun/`, `/sky/`, `/orbit/`,
+ * `/orrery/` and their hashes are rewritten in place to the stop they name, the page is the home
+ * (no dial, no console), and the served shells still carry their own title and canonical for a
+ * crawler that reads only the HTML. The route map is unit-tested row by row (`route-map.test.ts`);
+ * this drives the real pages.
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { gotoPreview } from './openingPayload'
+import { serveOrbitFeeds } from './orbitPayload'
 import { offlineSun } from './swpc'
-import { voyager1 } from './voyagerPayload'
 
-async function mockBodies(page: Page) {
-  await offlineSun(page)
-  await page.route('**/api/orrery-bodies', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        generatedAt: new Date().toISOString(),
-        coarseFetchedAt: new Date().toISOString(),
-        frame: 'ecliptic-J2000',
-        center: 'Sun',
-        timeScale: 'TDB',
-        units: { position: 'au', velocity: 'au/day' },
-        sourceType: 'ephemeris',
-        provider: 'jpl-horizons',
-        bodies: [voyager1()],
-        missing: [],
-      }),
-    }),
-  )
-}
+test.use({ viewport: { width: 1440, height: 900 } })
+test.setTimeout(120_000)
 
 const where = (page: Page) => page.evaluate(() => window.location.pathname + window.location.hash)
-const orreryReady = (page: Page) =>
-  expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
-    timeout: 15_000,
-  })
+const panel = (page: Page) => page.locator('aside[data-destination]')
 
-test.describe('views are paths (ADR 0036)', () => {
-  test('/orrery/ opens the orrery, titled for it', async ({ page }) => {
-    await mockBodies(page)
-    await page.goto('/orrery/')
-    await orreryReady(page)
-    await expect(page.getByRole('tab', { name: /ORRERY/ })).toHaveAttribute('aria-selected', 'true')
-    await expect(page).toHaveTitle(/^Orrery: 3D solar system with live spacecraft/)
-    expect(await where(page)).toBe('/orrery/')
-  })
+async function open(page: Page, url: string): Promise<void> {
+  await offlineSun(page)
+  const orbit = url.startsWith('/orbit/')
+  if (orbit) await serveOrbitFeeds(page, { history: false })
+  await gotoPreview(page, { url, craft: !orbit })
+}
 
-  test('an old /#orrery?focus=jupiter link lands on /orrery/#focus=Jupiter, Jupiter focused', async ({
+test.describe('every old path arrives at its stop (ADR 0036, 0040)', () => {
+  const ARRIVALS: ReadonlyArray<{
+    from: string
+    to: RegExp
+    heading?: string
+    stopId?: string
+    tab: string
+  }> = [
+    { from: '/sun/', to: /^\/#place=sun/, heading: 'Sun', tab: 'Now' },
+    { from: '/orrery/#focus=Mars', to: /^\/#place=mars/, heading: 'Mars', tab: 'Now' },
+    {
+      from: '/sky/#target=sbc:20000004&t=2026-11-14T22:00:00Z',
+      to: /place=earth&tab=tonight/,
+      heading: 'Earth',
+      tab: "Tonight's sky",
+    },
+    { from: '/sky/', to: /^\/#place=earth&tab=tonight/, heading: 'Earth', tab: "Tonight's sky" },
+    {
+      from: '/orbit/#layers=satellites',
+      to: /^\/#place=sat:25544&tab=satellites/,
+      stopId: 'earth-orbit',
+      tab: 'Satellites',
+    },
+    { from: '/#sun', to: /^\/#place=sun/, heading: 'Sun', tab: 'Now' },
+    { from: '/#orrery?focus=Mars', to: /^\/#place=mars/, heading: 'Mars', tab: 'Now' },
+  ]
+
+  for (const a of ARRIVALS) {
+    test(`${a.from} is rewritten in place and opens ${a.heading ?? a.stopId}, ${a.tab}`, async ({
+      page,
+    }) => {
+      await open(page, a.from)
+      if (a.stopId !== undefined) {
+        await expect(panel(page)).toHaveAttribute('data-stop', a.stopId, { timeout: 60_000 })
+      } else if (a.heading !== undefined) {
+        await expect(
+          panel(page).getByRole('heading', { name: a.heading, exact: true }),
+        ).toBeVisible({ timeout: 60_000 })
+      }
+      await expect(panel(page).getByRole('tab', { name: a.tab, selected: true })).toBeVisible()
+      await expect.poll(() => where(page)).toMatch(a.to)
+      // The home, not a console: no dial, no header plate.
+      await expect(page.locator('[data-preview-home]')).toBeVisible()
+      await expect(page.getByRole('tablist', { name: 'Observatory console' })).toHaveCount(0)
+      await expect(page.locator('header[role="banner"]')).toHaveCount(0)
+      expect(new URL(page.url()).pathname).toBe('/')
+    })
+  }
+
+  test('?next=1 and ?next=0 in an old link are ignored and neither brings back the classic site', async ({
     page,
   }) => {
-    await mockBodies(page)
-    await page.goto('/#orrery?focus=jupiter')
-    await orreryReady(page)
-    await expect.poll(() => where(page)).toMatch(/^\/orrery\/#focus=Jupiter$/)
-    await expect(page.locator('canvas[data-orrery-webgl]')).toHaveAttribute(
-      'data-orrery-focus',
-      'Jupiter',
-    )
+    for (const flag of ['1', '0']) {
+      await open(page, `/orrery/?next=${flag}#focus=Mars`)
+      await expect(panel(page).getByRole('heading', { name: 'Mars', exact: true })).toBeVisible({
+        timeout: 60_000,
+      })
+      await expect(page.locator('[data-preview-home]')).toBeVisible()
+      await expect(page.locator('#console-tab-earth')).toHaveCount(0)
+    }
   })
 
-  test('an old #sun link opens the Sun at /sun/', async ({ page }) => {
-    await page.goto('/#sun')
-    await expect(page.getByRole('tab', { name: /SUN/ })).toHaveAttribute('aria-selected', 'true')
-    expect(await where(page)).toBe('/sun/')
-  })
-
-  test('the dial is links to the five paths; a click navigates in the app and sets the title', async ({
-    page,
-  }) => {
-    await page.goto('/')
-    const tabs = page.getByRole('tab')
-    await expect(tabs).toHaveCount(5)
-    const hrefs = await tabs.evaluateAll((els) => els.map((el) => el.getAttribute('href')))
-    expect(hrefs).toEqual(['/', '/orrery/', '/sun/', '/sky/', '/orbit/'])
-
+  test('a hand-typed old hash is routed too, without a new page load', async ({ page }) => {
+    await open(page, '/')
     let loads = 0
     page.on('load', () => {
       loads += 1
     })
-    await page.getByRole('tab', { name: /SUN/ }).click()
-    await expect.poll(() => where(page)).toBe('/sun/')
-    await expect(page).toHaveTitle(/^Sun: live space weather/)
-    await page.getByRole('tab', { name: /SKY/ }).click()
-    await expect.poll(() => where(page)).toBe('/sky/')
-    await expect(page).toHaveTitle(/^Sky: tonight/)
+    await page.evaluate(() => {
+      window.location.hash = '#sun'
+    })
+    await expect.poll(() => where(page)).toMatch(/^\/#place=sun/)
+    await expect(panel(page).getByRole('heading', { name: 'Sun', exact: true })).toBeVisible({
+      timeout: 60_000,
+    })
     expect(loads).toBe(0)
-  })
-
-  test('the header subtitle follows the view', async ({ page }) => {
-    await page.goto('/')
-    const subtitle = page.getByRole('banner').getByText('Earth watch, live NASA and NOAA feeds')
-    await expect(subtitle).toBeVisible()
-    await page.getByRole('tab', { name: /SUN/ }).click()
-    await expect(
-      page.getByRole('banner').getByText('The Sun today, live from NASA and NOAA'),
-    ).toBeVisible()
-  })
-
-  test('the back button returns to the previous view', async ({ page }) => {
-    await page.goto('/')
-    await page.getByRole('tab', { name: /SUN/ }).click()
-    await expect.poll(() => where(page)).toBe('/sun/')
-    await page.getByRole('tab', { name: /ORBIT/ }).click()
-    await expect.poll(() => where(page)).toMatch(/^\/orbit\//)
-    await page.goBack()
-    await expect.poll(() => where(page)).toBe('/sun/')
-    await expect(page.getByRole('tab', { name: /SUN/ })).toHaveAttribute('aria-selected', 'true')
-    await page.goBack()
-    await expect(page.getByRole('tab', { name: /EARTH/ })).toHaveAttribute('aria-selected', 'true')
-    await expect(page).toHaveTitle(/^Observatory: live ISS tracker/)
-  })
-
-  test('the arrow keys move between views, one history entry each', async ({ page }) => {
-    await page.goto('/')
-    const before = await page.evaluate(() => window.history.length)
-    await page.getByRole('tab', { name: /EARTH/ }).focus()
-    await page.keyboard.press('ArrowRight')
-    await expect.poll(() => where(page)).toMatch(/^\/orrery\//)
-    expect(await page.evaluate(() => window.history.length)).toBe(before + 1)
-  })
-
-  test('a modified click is left to the browser: it opens a new tab', async ({ page, context }) => {
-    await page.goto('/')
-    const opened = context.waitForEvent('page')
-    await page.getByRole('tab', { name: /SUN/ }).click({ modifiers: ['ControlOrMeta'] })
-    const tab = await opened
-    await expect.poll(() => tab.url()).toContain('/sun/')
-    expect(await where(page)).toMatch(/^\/(#layers=.*)?$/)
   })
 })
 
 test.describe('each shell answers its own address', () => {
-  for (const [path, title] of [
-    ['/orrery/', /^Orrery:/],
-    ['/sun/', /^Sun:/],
-    ['/sky/', /^Sky:/],
-    ['/orbit/', /^Orbit:/],
+  for (const [path, title, canonical] of [
+    ['/orrery/', /^Observatory: /, '/'],
+    ['/sun/', /^Sun:/, '/sun/'],
+    ['/sky/', /^Sky:/, '/sky/'],
+    ['/orbit/', /^Orbit:/, '/orbit/'],
   ] as const) {
-    test(`${path} has its own title and canonical in the served HTML`, async ({ request }) => {
+    test(`${path} has its title and canonical in the served HTML`, async ({ request }) => {
       const res = await request.get(path)
       expect(res.status()).toBe(200)
       const html = await res.text()
       expect(/<title>([^<]*)<\/title>/.exec(html)?.[1]).toMatch(title)
       expect(html).toContain(
-        `<link rel="canonical" href="https://observatory.geektechlive.com${path}" />`,
+        `<link rel="canonical" href="https://observatory.geektechlive.com${canonical}" />`,
       )
       expect(html).toContain('<noscript>')
     })
@@ -157,6 +130,8 @@ test.describe('each shell answers its own address', () => {
     )
     const sitemap = await request.get('/sitemap.xml')
     expect(sitemap.headers()['content-type']).toMatch(/xml/)
+    const text = await sitemap.text()
+    expect(text).not.toContain('/orrery/')
     const llms = await request.get('/llms.txt')
     expect(llms.headers()['content-type']).not.toContain('text/html')
   })

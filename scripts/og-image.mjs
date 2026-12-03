@@ -131,7 +131,11 @@ try {
     throw new Error(`the card is ${String(png.length)} bytes, over ${String(MAX_BYTES)}`)
   }
   writeFileSync(CARD.out, png)
-  console.log(`wrote ${CARD.out} (${String(png.length)} bytes); captures in ${dir}`)
+  // Published share URLs must keep answering (#292): the old card paths serve the same bytes.
+  for (const name of ['og-image.png', 'og-orrery.png']) {
+    writeFileSync(join(ROOT, 'public', name), png)
+  }
+  console.log(`wrote ${CARD.out} and its two old-path copies (${String(png.length)} bytes); captures in ${dir}`)
 } finally {
   await browser.close()
 }

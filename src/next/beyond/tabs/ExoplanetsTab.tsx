@@ -1,5 +1,5 @@
-import { ExoplanetPanel } from '@/components/consoles/SkyConsoleRest'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
+import { ExoplanetPanel } from '@/next/chunks/skyPanels'
 
 import earth from '../../earth/earth.module.css'
 import { Plate } from '../../earth/Plate'

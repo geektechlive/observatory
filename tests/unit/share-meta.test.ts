@@ -30,6 +30,21 @@ describe('share image (#110, the home’s card since the flip, #292)', () => {
   })
 })
 
+// Every share-card URL ever published keeps answering with the home's card (#292): old shares'
+// cached metadata, search and social caches still name /og-image.png and /og-orrery.png. The tags
+// name og-next.png, a new URL, so a platform that caches by URL fetches the new card for new shares;
+// the other two are byte copies of it.
+describe('every published share-card path serves the home card (#292)', () => {
+  const card = readFileSync(IMAGE)
+  for (const name of ['og-next.png', 'og-image.png', 'og-orrery.png']) {
+    it(`public/${name} exists and is the home card, byte for byte`, () => {
+      const file = join(ROOT, 'public', name)
+      expect(statSync(file).size).toBeLessThan(MAX_BYTES)
+      expect(readFileSync(file).equals(card)).toBe(true)
+    })
+  }
+})
+
 describe('share meta tags (#110)', () => {
   it('og and twitter point at the same image, with its size and type', () => {
     const url = 'https://observatory.geektechlive.com/og-next.png'

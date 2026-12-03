@@ -75,7 +75,7 @@ describe('legacyTarget: every old form goes to the home (#292)', () => {
   it.each([
     ['/', '#orrery?t=2012-08-25&focus=Mars', '/#t=2012-08-25&place=mars'],
     ['/', '#/orrery?focus=jupiter', '/#place=jupiter'],
-    ['/', '#orrery', null],
+    ['/', '#orrery', '/'],
     ['/', '#earth?layers=iss', '/#place=earth-orbit&tab=now'],
     [
       '/',

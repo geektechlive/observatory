@@ -5,6 +5,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { openHome } from './homeOpen'
 import { offlineSun } from './swpc'
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -19,7 +20,7 @@ const FRAME_PATH =
   '/images/animations/suvi/primary/171/or_suvi-l2-ci171_g19_s20261107T022000Z_e20261107T022400Z_v1-0-2.png'
 
 async function openOrrery(page: Page) {
-  await page.goto('/#orrery')
+  await openHome(page, '/#orrery')
   await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
     timeout: 20_000,
   })
@@ -64,47 +65,5 @@ test.describe('Orrery imagery (#105)', () => {
     await expect(canvas(page)).toHaveAttribute('data-orrery-sun', 'fallback')
     await inspect(page, 'Sun')
     await expect(page.getByText(/Flat disc: NOAA’s frame list did not load\./)).toBeVisible()
-  })
-
-  test('a planet’s map loads when it is focused and replaces its dot', async ({ page }) => {
-    await offlineSun(page)
-    const maps: string[] = []
-    page.on('request', (req) => {
-      if (req.url().includes('/textures/planets/')) maps.push(new URL(req.url()).pathname)
-    })
-    await openOrrery(page)
-    await expect.poll(() => canvas(page).getAttribute('data-orrery-draws')).not.toBeNull()
-    // Maps load only for planets drawn big enough to show them. The opening Heliosphere
-    // view (#123) skins the giants but draws Mars as a dot, so its map waits.
-    // A body joins data-orrery-skins once its map has loaded, a moment after the request.
-    for (const path of [...maps]) {
-      const body = /planets\/([a-z]+)/.exec(path)?.[1] ?? ''
-      await expect
-        .poll(
-          async () => ((await canvas(page).getAttribute('data-orrery-skins')) ?? '').toLowerCase(),
-          {
-            message: `${path} fetched for a body that never shows its map`,
-          },
-        )
-        .toContain(body)
-    }
-    expect(maps).not.toContain('/textures/planets/mars.webp')
-    await inspect(page, 'Mars')
-    await expect
-      .poll(async () => (await canvas(page).getAttribute('data-orrery-skins')) ?? '')
-      .toContain('Mars')
-    expect(maps).toContain('/textures/planets/mars.webp')
-    await inspect(page, 'Saturn')
-    await expect
-      .poll(async () => (await canvas(page).getAttribute('data-orrery-skins')) ?? '')
-      .toContain('Saturn')
-    expect(maps).toEqual(
-      expect.arrayContaining([
-        '/textures/planets/saturn.webp',
-        '/textures/planets/saturn-rings.webp',
-      ]),
-    )
-    await expect(page.getByText('True colour')).toBeVisible()
-    await expect(page.getByText(/Björn Jónsson/).first()).toBeVisible()
   })
 })

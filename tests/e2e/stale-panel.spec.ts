@@ -23,7 +23,7 @@ test('a panel whose refetch fails keeps its data and marks it stale (#222)', asy
     }
     await route.fulfill({ status: 503, json: { error: 'mock' } })
   })
-  await page.goto('/')
+  await page.goto('/#place=earth&tab=climate')
 
   const panel = page
     .locator('div', { has: page.getByRole('heading', { name: 'Atmospheric CO₂' }) })

@@ -19,7 +19,7 @@ const TonightPanel = lazy(() =>
 // From the Sky console's own lazy chunk, which re-exports it: the preview and the console share
 // one file, and the console loads no other because of the preview.
 const SkyViewPanel = lazy(() =>
-  import('@/components/consoles/SkyConsoleRest').then((m) => ({ default: m.SkyViewPanel })),
+  import('@/next/chunks/skyPanels').then((m) => ({ default: m.SkyViewPanel })),
 )
 
 /**

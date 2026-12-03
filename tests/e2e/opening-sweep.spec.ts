@@ -141,24 +141,6 @@ test('reduced motion turned on mid-sweep cuts it, and the drift stays off', asyn
   })
 })
 
-test('a key before it starts means it never plays', async ({ page }) => {
-  await offlineSun(page)
-  await serveOpeningCraft(page)
-  // Hold the orrery's code back so the poster is up, and press a key under it.
-  await page.route('**/assets/OrreryPage-*.js', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 2500))
-    await route.continue()
-  })
-  await page.goto('/?next=1')
-  await expect(poster(page)).toBeVisible()
-  await page.keyboard.press('a')
-  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-sweep', 'skipped', {
-    timeout: 60_000,
-  })
-  await expect(hud(page)).toHaveCount(0)
-  await expect(poster(page)).toHaveCount(0)
-})
-
 test('reduced motion skips the sweep', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await openPreview(page)
@@ -185,28 +167,6 @@ test.describe('with no sweep to play the poster does not wait for the craft data
       },
     })
     await page.goto('/?next=1')
-    // The renderer is up; the poster goes within moments of that, not when the feed answers (the
-    // sweep's own wait for craft data is up to 8 s).
-    await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
-      timeout: 30_000,
-    })
-    await expect(poster(page)).toHaveCount(0, { timeout: 3000 })
-    await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-sweep', 'skipped')
-    expect(answered).toBe(false)
-  })
-
-  test('a key under the poster: it lifts at ready, before the feed answers', async ({ page }) => {
-    await offlineSun(page)
-    let answered = false
-    await serveOpeningCraft(page, {
-      delayMs: SLOW_FEED_MS,
-      onAnswer: () => {
-        answered = true
-      },
-    })
-    await page.goto('/?next=1')
-    await expect(poster(page)).toBeVisible()
-    await page.keyboard.press('a')
     // The renderer is up; the poster goes within moments of that, not when the feed answers (the
     // sweep's own wait for craft data is up to 8 s).
     await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
@@ -303,31 +263,5 @@ test.describe('the poster never covers a failure', () => {
       timeout: 30_000,
     })
     await expect(hud(page)).toHaveCount(0)
-  })
-})
-
-test.describe('default visitors see none of it', () => {
-  test('/orrery/?next=0 has no sweep and no poster', async ({ page }) => {
-    await offlineSun(page)
-    await serveOpeningCraft(page)
-    await page.goto('/orrery/?next=0')
-    await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-lines', 'classic', {
-      timeout: 60_000,
-    })
-    await expect(orreryCanvas(page)).not.toHaveAttribute('data-orrery-sweep', /.*/)
-    await expect(page.locator('[data-orrery-page]')).not.toHaveAttribute('data-opening', /.*/)
-    await expect(poster(page)).toHaveCount(0)
-    await expect(hud(page)).toHaveCount(0)
-  })
-
-  test('default / has no poster, no readout and no sweep', async ({ page }) => {
-    await offlineSun(page)
-    await page.goto('/?next=0')
-    await expect(page.locator('main').first()).toBeVisible()
-    await page.waitForTimeout(1500)
-    await expect(poster(page)).toHaveCount(0)
-    await expect(hud(page)).toHaveCount(0)
-    await expect(page.locator('[data-orrery-sweep]')).toHaveCount(0)
-    await expect(page.locator('[data-preview-home]')).toHaveCount(0)
   })
 })

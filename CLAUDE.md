@@ -3,7 +3,7 @@
 > See /Users/chrisfavero/Source/CLAUDE.md for global conventions.
 > **Decisions → [`docs/decisions/`](docs/decisions/README.md).** Settled choices and why; read before re-proposing anything they cover. A new decision gets an ADR in the same change (template `0000-template.md`). ADRs are **public**: no secrets, account or zone IDs, email addresses or personal details (ADR 0016).
 > **Details, measurements, history → [`docs/`](docs/README.md)**, by area. This file holds only rules, one-line gotchas and pointers (ADR 0015). Never add history or numbers here; add them to the reference doc and, if needed, a one-line rule here. `tests/unit/claude-md-size.test.ts` fails past 20 KB.
-> **Visual change → read [`docs/design-history/orrery-home-2026-11/README.md`](docs/design-history/orrery-home-2026-11/README.md) first** (the redesign, ADR 0040, built behind `?next=1` until the flip, #292). The default site keeps ROCI v2 ([`roci-retrofit-v2.md`](docs/design-history/roci-retrofit-v2.md), ADR 0005) until then. The old "Glass / Luxury Futurist" direction is history only.
+> **Visual change → read [`docs/design-history/orrery-home-2026-11/README.md`](docs/design-history/orrery-home-2026-11/README.md) first** (the redesign, ADR 0040, the site since the flip on 2026-12-03, #292). Look A (`src/next/look-a.css`) is the one look. ROCI v2 ([`roci-retrofit-v2.md`](docs/design-history/roci-retrofit-v2.md), ADR 0005) is history; its tokens in `src/styles/tokens.css` remain only as what the reused panels draw with.
 
 NASA live-data dashboard at observatory.geektechlive.com, a TypeScript web port of cosmo-tui, with a full-page 3D orrery.
 
@@ -19,7 +19,7 @@ Vite 8 + React 19 + TypeScript 7 strict (6 for lint only, ADR 0006) · Cloudflar
 - `pnpm typecheck`: `tsc` (TS 7).
 - **Tests run one at a time on this machine (ADR 0027).** `verify`, `test:unit`, `test:coverage` and `test:e2e` share a lock across all worktrees, with a cool-down after long runs; the runners refuse to start outside it. Run single files as `pnpm test:unit <file>` / `pnpm test:e2e <spec>`, never `pnpm exec vitest|playwright`.
 - `pnpm verify`: **the gate before every merge to `main`**: lint, typecheck, unit tests with coverage thresholds, build with `check-bundle`, e2e, `pnpm audit --audit-level=high`. There is no CI (ADR 0001).
-- `node scripts/og-image.mjs [baseURL] [earth|orrery]`: regenerate the share cards ([docs/operations/share-card.md](docs/operations/share-card.md)).
+- `node scripts/og-image.mjs [baseURL]`: regenerate the share card ([docs/operations/share-card.md](docs/operations/share-card.md)).
 - More: [docs/operations/local-dev.md](docs/operations/local-dev.md) (secrets, JPL queue locally, real-GPU Playwright).
 
 ## Free-plan rules (hard constraint, ADR 0002)
@@ -54,39 +54,35 @@ Details: [docs/reference/data-feeds-and-monitoring.md](docs/reference/data-feeds
 
 Details: [docs/reference/bundle-and-loading.md](docs/reference/bundle-and-loading.md). Performance is at its floor: no further slow-phone squeezing unless real-visitor data shows a problem (ADR 0017).
 
-- **The preview home loads in a fixed order:** `main.tsx` starts `/api/orrery-bodies` with the chunk prefetch (through `orreryBodiesQuery`, the one query definition the hook shares), and the close approaches and live Sun image wait for the poster to lift (`OrreryPage`'s `deferExtras`). A new feed the first frame does not need joins the held group; never hold what the lift waits for.
+- **The home loads in a fixed order:** `main.tsx` starts `/api/orrery-bodies` with the chunk prefetch (through `orreryBodiesQuery`, the one query definition the hook shares), and the close approaches and live Sun image wait for the poster to lift (`OrreryPage`'s `deferExtras`). A new feed the first frame does not need joins the held group; never hold what the lift waits for.
 - `check-bundle` budgets are tripwires. Raise a **lazy** chunk's budget in the upgrade commit that grows it, with the delta in the message; **flag a first-load (`entry-gzip`) rise to the owner** (ADR 0007).
-- New below-the-fold console panels go in a `Rest` file, not `Lead`. A new lead panel needs a `reserve` class (no layout shift, #169).
+- **A panel a stop tab mounts is a shared file in `src/components/panels/`, imported only through its group's module in `src/next/chunks/` (`earthPanels`, `sunPanels`, `skyPanels`, `orbitPanels`) or lazily**, so each group stays one lazy chunk. A panel in the first load needs a `reserve` class (no layout shift, #169). Check `ls dist/assets` before and after a change that moves an import.
 - **Never import `@/lib/orbit/propagate` statically from first-load code** (`entry-has-no-sgp4`).
 - **Keep orrery code out of `orreryPrefetch.ts`** and out of modules the entry imports (Space-Track hooks, `useSatelliteFacts.ts`, `satcatWords.ts`).
 - **The satellite renderer never imports `satField.ts` or the API client.** The orrery renderer reads the clock through `ClockReader`, never the store.
 - **No zod unions in client schemas** (they pull union code into the first load).
 - `vite.config.ts`'s `vendor`/`app` `codeSplitting` groups keep the first load at 3 files; `vite-chunking.test.ts` pins them. Don't remove them.
-- `orrery-preload.json` stays outside `/assets/` (that path is cached immutable).
 - **Never preload the 4096 Earth textures**; texture preloads carry `crossorigin`.
-- **A preview tab that reuses a console panel never edits one that is in the first load** (`SeismicPanel`, `NwsAlertsPanel`, `SunMoonPanel`, `GlassPanel`, and the Sun stop's `SunStage`, `SolarActivityPanel`, `SolarWindPanel`, `GeomagPanel`). Wrap it (`src/next/earth/Plate.tsx`) and add a supplement beside it. Never import from a lazy chunk a symbol the entry does not use. Reach a classic lazy chunk's module through that chunk's own re-export (`EarthConsoleRest`, `SkyConsoleRest`, `SunConsoleRest`, and `GlobeRenderer` for `GlobeLayerObjects`), never a second importer, or the classic site fetches an extra file. Measurements: [the Earth stop](docs/reference/orrery.md).
-- **A preview stop is claimed by scene keys, and its arrival is one entry in `src/next/destination/arrivals.ts`** (`OrreryRenderer.setArrival`: a radius in px or a frame). Never add a per-body seam to the renderer. Keys are spelled out in `placeKeys.ts` (pinned to the craft table by a test), and the Sky console's lazy panels (`AsteroidTable`, `FireballList`, `ExoplanetPanel`) come through `SkyConsoleRest`'s re-export; `SentryPanel` is in the first load, so compose it.
-- **Preview code outside the orrery's own chunk imports no `satView`, `SatBrowser` or other orrery module by value** (`src/next/orbit/orbitPlace.ts` spells the `sat:` prefix out; the page hands the lazy browser over). One import split four shared chunks onto the classic `/orrery/` (#284). Check `ls dist/assets` before and after a preview change.
+- **Reused panels are plain shared files:** edit them like any code. Wrap one (`src/next/earth/Plate.tsx`) only to change what it shows at a stop. Never import from a lazy chunk a symbol the entry does not use.
+- **A stop is claimed by scene keys, and its arrival is one entry in `src/next/destination/arrivals.ts`** (`OrreryRenderer.setArrival`: a radius in px or a frame). Never add a per-body seam to the renderer. Keys are spelled out in `placeKeys.ts` (pinned to the craft table by a test); `SentryPanel` is in the first load, so compose it.
+- **Home code outside the orrery's own chunk imports no `satView`, `SatBrowser` or other orrery module by value** (`src/next/orbit/orbitPlace.ts` spells the `sat:` prefix out; the page hands the lazy browser over). One import split four shared chunks (#284). Check `ls dist/assets` before and after.
 
 ## Gotchas
 
-- **Views are paths (ADR 0036):** `/`, `/orrery/`, `/sun/`, `/sky/`, `/orbit/`; a view's own state is the hash without the view name (`/orrery/#focus=Mars`). Read and write the address only through `src/lib/viewRoute.ts`. A new view needs a row in `src/lib/viewMeta.ts` (no imports; `scripts/view-shells.mjs` runs it in Node) and its copy in the script. The build writes `dist/<view>/index.html`; `public/404.html` turns off Pages' SPA fallback.
+- **Every path is the home (ADR 0036, 0040 addendum 2026-12-03):** `/`, `/orrery/`, `/sun/`, `/sky/`, `/orbit/` and the old `#orrery?focus=…` hashes are rewritten in place to their stop (`#place=mars`, `#place=sun`, `#place=earth&tab=tonight`) by the route map (`src/lib/routeMap.ts`, pinned by `route-map.test.ts`). Read and write the address only through `src/lib/viewRoute.ts`. A new view needs a row in `src/lib/viewMeta.ts` (no imports; `scripts/view-shells.mjs` runs it in Node) and its copy in the script. The build writes `dist/<view>/index.html`; `/orrery/` canonicals to `/`; `public/404.html` turns off Pages' SPA fallback. `?next=1` and `?next=0` are ignored: there is no switch.
 - CSS modules use `localsConvention: 'camelCase'`: class names in `.module.css` must be camelCase.
 - `exactOptionalPropertyTypes` + `noUncheckedIndexedAccess`: CSS module lookups are `string | undefined`; use `?? ''` and `?: string | undefined` in props.
 - Stylelint disables `color-function-notation`, `property-no-vendor-prefix`, `selector-class-pattern` on purpose (see `stylelint.config.js`).
 - **`@keyframes`:** an empty line between each keyframe selector (`rule-empty-line-before`) and kebab-case names (`keyframes-name-pattern`).
 - **Colours have two sources:** `src/styles/tokens.css` and `src/lib/palette.ts` (hex, because MapLibre rejects `oklch()`). `src/styles/palette.css` is generated: regenerate with `pnpm test:unit tests/unit/palette.test.ts -u`, never hand-edit. Severity thresholds live in `src/lib/severity.ts` only. `design-lint.json` scopes the colour and 11px type-floor lint.
 - Cyan is spacecraft and telemetry only; MCRN red is hazard only.
-- Layout follows the approved prototype (#63, `docs/design-history/mockups-v2.html`); under 900px the dial is a fixed bottom bar on purpose.
 - **maplibre-gl 6 needs `setWorkerUrl` wired by hand** (`WorldMap.tsx`), or every vector layer dies silently behind an HTTP 200.
 - **Credits that sources' terms require are licence terms:** the map's attribution control stays `compact: false`, a new map source with credit terms sets `attribution`, and a panel shows a credit its source asks for (#179).
 - **Never grade the map with a CSS `filter`**: `src/lib/basemap.ts` repaints CARTO's layers.
-- **Globe nameplates: occlusion runs BEFORE the draw** (`syncOcclusion`, #60). Keep layer props stable (shared empty arrays).
-- **Bloom is high tier only and `pnpm verify` never draws it.** A change to `three/bloom.ts` needs a real-GPU look. Never use `UnrealBloomPass.renderToScreen`.
 - **The opening poster in the shell (#332) is written by the build, never put in source `index.html`:** `renderHome` (`scripts/view-shells.mjs`) adds it to `dist/index.html` only when `ALL_VIEWS_ARE_HOME` is true, from `src/next/opening/shellPoster.ts` (no imports, hex CSS, a function so the lazy chunk drops it). `OpeningLayer` adopts the node; do not draw a second one.
-- `?next=1` previews the redesign at `/` only (`src/lib/previewFlag.ts`, ADR 0040).
-- **The Today hub (#287, `src/next/today/`):** the feed's rules are `todayFeed.ts` (pure; ranked, UTC-correct, feed text is untrusted and renders as text). The news pulse and the DSN lines are one scene layer through `OrreryRenderer.setSceneLayer`: the layer answers "animating" and never requests a frame, the pulse is the only loop (off in reduced motion and a hidden tab), and the lines draw only at LIVE. A source the hub reads must already be in the first load: a hook only a lazy console uses splits into a chunk the classic page fetches (`useSwpcAlerts` did), so re-export it from `OrbitConsoleRest` or `SkyConsoleRest`.
-- Expand is a CSS full-screen lens, not the Fullscreen API (#89). A new stage takes `size` from `useLensSize`.
+- **The opening poster is also drawn lazily** (`OpeningLayer`) for the `/sun/`, `/sky/` and `/orbit/` shells, which carry none.
+- **The Today hub (#287, `src/next/today/`):** the feed's rules are `todayFeed.ts` (pure; ranked, UTC-correct, feed text is untrusted and renders as text). The news pulse and the DSN lines are one scene layer through `OrreryRenderer.setSceneLayer`: the layer answers "animating" and never requests a frame, the pulse is the only loop (off in reduced motion and a hidden tab), and the lines draw only at LIVE. A source the hub reads must already be in the first load, or its hook splits into a chunk of its own (`useSwpcAlerts` did).
+- Expand is a CSS full-screen lens, not the Fullscreen API (#89).
 - **The orrery's renderer: `schedule()` is the only place a frame is requested** (#91 frame-loop leak).
 - **No `'wasm-unsafe-eval'` in the CSP**: SGP4 runs in JS only (`check-bundle`'s `no-wasm`), and craft models are Draco-decoded at build time (ADR 0011).
 - Craft silhouettes are our own paths: **never an agency logo or insignia.** Imagery credits live in `src/lib/orrery/imagery.ts` and `craftModels.ts`.

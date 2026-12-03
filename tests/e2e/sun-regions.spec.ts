@@ -55,10 +55,12 @@ async function routeFeeds(page: Page) {
 test.describe('Sun view: active regions (#210)', () => {
   test.beforeEach(async ({ page }) => {
     await routeFeeds(page)
-    await page.goto('/#sun')
+    await page.goto('/#place=sun')
   })
 
   test("the panel shows SWPC's flare odds and its numbered regions, credited", async ({ page }) => {
+    // Flare odds and the regions table are the Sun stop's Forecast tab.
+    await page.goto('/#place=sun&tab=forecast')
     const odds = page.getByRole('list', { name: 'Flare odds for 12 Nov' })
     await odds.scrollIntoViewIfNeeded()
     await expect(odds.getByText('45%')).toBeVisible()
@@ -69,17 +71,5 @@ test.describe('Sun view: active regions (#210)', () => {
       'href',
       'https://www.spaceweather.gov/products/solar-region-summary',
     )
-  })
-
-  test('the disc carries a mark per region, and the Regions switch hides them', async ({
-    page,
-  }) => {
-    const marks = page.locator('[data-region]')
-    await expect(marks).toHaveCount(8)
-    await expect(page.locator('[data-region="4566"]')).toBeVisible()
-    const toggle = page.getByRole('button', { name: 'Regions' })
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    await expect(marks).toHaveCount(0)
   })
 })

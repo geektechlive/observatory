@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { openEarthMap } from './homeOpen'
+
 /**
  * Characterization guard for the MapLibre integration.
  *
@@ -63,8 +65,7 @@ test.describe('Map health', () => {
       }),
     )
 
-    await page.goto('/')
-    await page.getByRole('button', { name: 'Map', exact: true }).click()
+    await openEarthMap(page)
 
     // The canvas exists as soon as the Map is constructed, so on its own it is
     // not evidence the style resolved. The attribution control is only rendered

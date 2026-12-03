@@ -43,19 +43,6 @@ async function sweptIn(page: Page, ms: number): Promise<number> {
   return Math.abs(wrap(b - a)) / ((Date.now() - t0) / 1000)
 }
 
-test('the default /orrery/ keeps the classic flight and never drifts', async ({ page }) => {
-  await offlineSun(page)
-  await page.goto('/orrery/')
-  await expect(canvas(page)).toHaveAttribute('data-orrery-flight-style', 'classic', {
-    timeout: 60_000,
-  })
-  await expect(canvas(page)).toHaveAttribute('data-orrery-drift', 'off')
-  // The pause-motion report is the preview's alone (#294): the classic canvas has no such attribute.
-  await expect(canvas(page)).not.toHaveAttribute('data-orrery-motion-paused', /.*/)
-  await expect(canvas(page)).toHaveAttribute('data-orrery-animating', 'false', { timeout: 30_000 })
-  await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'false')
-})
-
 test('/?next=1 is the ship style and drifts at home at about 1.2 degrees a second', async ({
   page,
 }) => {

@@ -6,6 +6,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
 import { serveSats } from './satPayload'
@@ -21,7 +22,7 @@ async function openOrrery(page: Page, hash = '#orrery') {
   await serveMoons(page)
   await serveNeo(page)
   await serveSats(page)
-  await page.goto(`/${hash}`)
+  await openHome(page, `/${hash}`)
   await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
     timeout: 20_000,
   })
@@ -42,28 +43,6 @@ test('the ISS has a Look closer view that loads its NASA model', async ({ page }
   await expect(view).toHaveAttribute('data-detail-status', 'ready', { timeout: 20_000 })
   await expect(view.getByRole('status')).toHaveText('Model ready')
   await expect(view.locator('[data-detail-credit]')).toContainText('NASA/Michael D. Carbajal')
-})
-
-/** Opens a satellite by its link, then Look closer, and waits for the model to load. */
-async function lookCloser(page: Page, id: string, name: string) {
-  await openOrrery(page, `#orrery?focus=sat:${id}`)
-  await expect(page.getByRole('complementary').getByRole('heading', { name })).toBeVisible()
-  await page.getByRole('button', { name: 'Look closer' }).click()
-  const view = page.locator('[data-detail-view]')
-  await expect(view).toHaveAttribute('data-detail-status', 'ready', { timeout: 20_000 })
-  return view
-}
-
-test('a Planet Flock satellite shows the NASA CubeSat as a labelled stand-in', async ({ page }) => {
-  const view = await lookCloser(page, '43037', 'FLOCK 4A-1')
-  await expect(view).toContainText('not the exact shape of FLOCK 4A-1')
-  await expect(view.locator('[data-detail-credit]')).toContainText('NASA/Christopher R. Meaney')
-})
-
-test('another active satellite shows the generic bus as a labelled stand-in', async ({ page }) => {
-  const view = await lookCloser(page, '43000', 'OTHER-1')
-  await expect(view).toContainText('not the exact shape of OTHER-1')
-  await expect(view.locator('[data-detail-credit]')).toContainText('NASA/Ames Research Center')
 })
 
 test('a Starlink satellite has no Look closer button', async ({ page }) => {
@@ -144,16 +123,4 @@ test('a satellite with only a family stand-in stays a dot in the scene', async (
   // Look closer still has the stand-in, with its note; the inspector shows no Shape row.
   await expect(page.getByRole('button', { name: 'Look closer' })).toBeVisible()
   await expect(page.getByRole('complementary')).not.toContainText('Its own model')
-})
-
-test('a Starlink satellite stays a dot, and closing the inspector frees the model', async ({
-  page,
-}) => {
-  await chooseInScene(page, '44000', 'STARLINK-1')
-  await page.waitForTimeout(500)
-  expect(await satModel(page)).toBe('')
-  await page.goto('/#orrery?focus=sat:25544')
-  await expect.poll(() => satModel(page), { timeout: 20_000 }).toBe('model:sat:25544')
-  await page.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect.poll(() => satModel(page)).toBe('')
 })

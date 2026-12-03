@@ -9,9 +9,9 @@ enforces, and what was measured. Decision on how far to go:
 The `entry-gzip` budget is first-load JavaScript: the entry plus every chunk `index.html`
 modulepreloads. Lazy-loading part of the app makes Vite split the code it shares with the entry
 into a chunk the entry imports statically, so measuring the entry file alone under-reported by
-about 40 kB. The console `Rest` panels (`*ConsoleRest.tsx`) and the SVG globe's land data
-(`markers/landRings.ts`) load lazily. A new below-the-fold panel goes in a `Rest` file, not a
-`Lead` one.
+about 40 kB. Since the flip (#292) the entry is small (see "Baseline after the flip" below) and the stops'
+panels load lazily, in groups: `src/next/chunks/{earth,sun,sky,orbit}Panels.ts` re-export each group so
+it stays one chunk. Import a stop panel from its group's module, never from its own file.
 
 Budgets for lazy chunks are tripwires for accidental growth: a deliberate upgrade that pushes
 one over raises it in the same commit, with the measured delta in the message. Only a rise in
@@ -381,3 +381,20 @@ Cloudflare Web Analytics (RUM) through GraphQL: `rumWebVitalsEventsAdaptiveGroup
 `rumPerformanceEventsAdaptiveGroups`, filtered on `requestHost:
 "observatory.geektechlive.com"`, values in microseconds. The owner prefers Cloudflare's free tools
 over Lighthouse.
+
+## Baseline after the flip (#292, 2026-12-03)
+
+Local builds of the flip's parent and of the flip, gzip -9 of each file (`node scripts/check-bundle.mjs` rounds to 0.1 kB; these are bytes).
+
+| First load                      | Before the flip | After the flip |
+| ------------------------------- | --------------- | -------------- |
+| `index-*.js`                    | 53,020 B        | 8,080 B        |
+| `vendor-*.js`                   | 103,845 B       | 103,844 B      |
+| `rolldown-runtime-*.js`         | 450 B           | 450 B          |
+| JavaScript total (`entry-gzip`) | 157,315 B       | 112,374 B      |
+| `index-*.css`                   | 11,467 B        | 2,619 B        |
+| Files in `dist/assets`          | 99              | 142            |
+
+- **Why the entry shrank.** `main.tsx` renders only the lazy home. The dial, header plate, ticker, footer, the feeds' hooks and the shared UI the classic page imported statically now sit in lazy chunks, which the home loads behind the poster. The extra files are those shared chunks (`useIss`, `useAurora`, `Readout`, `panelView`, `severity` and so on) plus the four `*Panels` groups.
+- **Gone:** `EarthConsoleRest`, `OrbitConsoleRest`, `SkyConsoleRest`, `SunConsoleRest`, `GlobeRenderer`, `land-110m` and `src`. No `check-bundle` budget was changed; `first-load-no-chain` passes.
+- **Not measured here:** first paint and the first 3D frame (`node scripts/perf-home.mjs slow4g 5` on production, #290). The earlier "Preview home" tables above are history: the preview's own cost went when the switch did.

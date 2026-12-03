@@ -5,6 +5,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { clickRail, openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { offlineSun } from './swpc'
 
@@ -51,7 +52,7 @@ async function readoutYear(page: Page): Promise<number> {
 async function open(page: Page) {
   await wrapRaf(page)
   await serveMoons(page)
-  await page.goto('/#orrery')
+  await openHome(page, '/#orrery')
   await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
     timeout: 20_000,
   })
@@ -68,7 +69,7 @@ test('1 yr/s advances the readout by about a year a second', async ({ page }) =>
   const running = Date.now()
   await page.waitForTimeout(3000)
   const pausing = Date.now()
-  await page.getByRole('button', { name: 'Pause' }).click()
+  await page.getByRole('button', { name: 'Pause', exact: true }).click()
   const stopped = Date.now()
   const years = (await readoutYear(page)) - before
   expect(years).toBeGreaterThan(((pausing - running) / 1000) * 0.9)
@@ -79,7 +80,7 @@ test('ten seconds at 1 yr/s leave loops, draws and GPU objects flat, and say wha
   page,
 }) => {
   await open(page)
-  await page.getByRole('button', { name: 'Outer', exact: true }).click()
+  await clickRail(page, 'Outer')
   await page.waitForTimeout(800)
   const base = {
     geometries: await stat(page, 'geometries'),
@@ -97,7 +98,7 @@ test('ten seconds at 1 yr/s leave loops, draws and GPU objects flat, and say wha
   expect(await stat(page, 'geometries')).toBeLessThanOrEqual(base.geometries + 2)
   expect(await stat(page, 'programs')).toBe(base.programs)
   // Paused, the loop stops.
-  await page.getByRole('button', { name: 'Pause' }).click()
+  await page.getByRole('button', { name: 'Pause', exact: true }).click()
   await expect(canvas(page)).toHaveAttribute('data-orrery-animating', 'false')
   const drawsBefore = await stat(page, 'draws')
   await page.waitForTimeout(1500)

@@ -19,10 +19,8 @@ export const withOrreryMark = (hash: string): string =>
   hash + (openedByOrrery() ? OPENED_BY_ORRERY : '')
 
 /**
- * The sky link followed in the home address (preview only, #283): `snapshot` returns the hash with
- * the orrery's mark and `parse` turns it into the link; both module-level, so the store is stable.
- * The Sky console has its own copy of this in `useSkyLink.ts`, kept out of here so the classic
- * pages load none of the preview.
+ * The sky link followed in the home address (#283): `snapshot` returns the hash with the orrery's
+ * mark and `parse` turns it into the link; both module-level, so the store is stable.
  */
 export function useSkyLinkFrom(
   snapshot: () => string,

@@ -1,14 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { openEarthMap } from './homeOpen'
 import { coveredPoints, serveCartoStyle } from './mapCredit'
 
 // The CARTO / OpenStreetMap credit is a licence requirement. #94: MapLibre added its
 // default credits control on top of ours, and the ISS plate covered both.
 
-async function openMap(page: Page) {
+async function openMap(page: Page, tab = 'quakes') {
   await serveCartoStyle(page)
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Map', exact: true }).click()
+  await openEarthMap(page, undefined, tab)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: 15_000 })
 }
 
@@ -30,16 +30,6 @@ for (const viewport of [
     expect(await coveredPoints(page)).toEqual([])
   })
 }
-
-test('the credit stays uncovered with the map expanded (#94)', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await openMap(page)
-  await page.getByRole('button', { name: 'Expand view' }).click()
-  const credits = page.locator('.maplibregl-ctrl-attrib')
-  await expect(credits).toHaveCount(1)
-  await expect(credits).toContainText('CARTO', { timeout: 15_000 })
-  expect(await coveredPoints(page)).toEqual([])
-})
 
 // CARTO's terms: the credit must be "Visible on the map, legible, in any corner. Not hidden,
 // faded or behind a click" (carto.com/attributions, read 2026-11-08). MapLibre's compact
@@ -68,11 +58,10 @@ for (const { layer, credit } of [
 ]) {
   test(`switching on ${layer} adds ${credit} to the credit line (#179)`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await openMap(page)
+    await openMap(page, 'hazards')
     const text = page.locator('.maplibregl-ctrl-attrib-inner')
     await expect(text).toContainText('CARTO', { timeout: 15_000 })
     await expect(text).not.toContainText(credit)
-    await page.getByRole('button', { name: /Layers/ }).click()
     await page.getByRole('switch', { name: layer }).click()
     await expect(text).toContainText(credit)
   })

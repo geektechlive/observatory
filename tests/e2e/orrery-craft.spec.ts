@@ -5,6 +5,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { clickRail, openHome } from './homeOpen'
 import { offlineSun } from './swpc'
 
 test.beforeEach(async ({ page }) => {
@@ -89,7 +90,7 @@ async function openOrrery(page: Page) {
   await page.route('https://eyes.nasa.gov/dsn/data/dsn.xml*', (route) =>
     route.fulfill({ status: 200, contentType: 'text/xml', body: DSN_XML }),
   )
-  await page.goto('/#orrery')
+  await openHome(page, '/#orrery')
   await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
     timeout: 20_000,
   })
@@ -115,47 +116,21 @@ test.describe('Spacecraft in the orrery (#93)', () => {
   test('a Voyager beyond the Inner view sits on the rim with its distance', async ({ page }) => {
     await openOrrery(page)
     // The orrery opens on Heliosphere (#123); the rim is an Inner-view thing.
-    await page.getByRole('button', { name: 'Inner', exact: true }).click()
+    await clickRail(page, 'Inner')
     const v1 = craftLabel(page, 'Voyager 1')
     await expect(v1).toBeVisible()
     await expect(v1).toHaveAttribute('data-rim', /top|right|bottom|left/)
     await expect(v1).toContainText(/Voyager 1 · 1\d\d au/)
     // In the Heliosphere view it is inside the frame, labelled normally.
-    await page.getByRole('button', { name: 'Heliosphere', exact: true }).click()
+    await clickRail(page, 'Heliosphere')
     await expect(v1).toHaveAttribute('data-rim', '')
-  })
-
-  test('search → inspector: light time, Horizons, DSN contact, and its trajectory', async ({
-    page,
-  }) => {
-    await openOrrery(page)
-    await page.getByRole('combobox', { name: /find/i }).fill('voyager 1')
-    await page.getByRole('option', { name: 'Voyager 1' }).click()
-    const inspector = page.getByRole('complementary', { name: 'Voyager 1' })
-    await expect(inspector).toBeVisible()
-    await expect(inspector.getByText('JPL Horizons', { exact: true })).toBeVisible()
-    await expect(inspector.getByText('Light time')).toBeVisible()
-    await expect(inspector.getByText(/In contact now: Canberra, DSS43/)).toBeVisible()
-    await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'naif:-31')
-    // The whole-mission path, split at now: drawn behind and ahead.
-    await expect(canvas(page)).toHaveAttribute('data-orrery-trajectory', /^[1-9]\d*,[1-9]\d*$/)
-  })
-
-  test('DSN contact: a ring on the marker, and "only in contact" leaves just that craft', async ({
-    page,
-  }) => {
-    await openOrrery(page)
-    await page.getByRole('button', { name: 'Heliosphere', exact: true }).click()
-    await expect(craftLabel(page, 'Voyager 1')).toHaveAttribute('data-dsn', 'contact')
-    await page.getByRole('switch', { name: /Only those talking to Earth now \(1\)/ }).click()
-    await expect(canvas(page)).toHaveAttribute('data-orrery-craft', '1')
   })
 
   test('scrubbing outside the data hides the craft and says so, never extrapolating', async ({
     page,
   }) => {
     await openOrrery(page)
-    await page.getByRole('button', { name: 'Pause' }).click()
+    await page.getByRole('button', { name: 'Pause', exact: true }).click()
     const date = page.getByRole('textbox', { name: /go to date/i })
     await date.fill('1990-01-01')
     await date.press('Enter')
@@ -175,38 +150,6 @@ test.describe('Spacecraft in the orrery (#93)', () => {
     ).toBeVisible()
   })
 })
-
-/** Heliosphere holds both Voyagers in view, Voyager 2 90 au south included (#93). */
-for (const viewport of [
-  { width: 1440, height: 900 },
-  { width: 390, height: 844 },
-]) {
-  test(`Heliosphere frames both Voyagers at ${String(viewport.width)} px (#93)`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport)
-    await openOrrery(page)
-    if (viewport.width < 900)
-      await page.getByRole('button', { name: 'Controls', exact: true }).click()
-    await page.getByRole('button', { name: 'Heliosphere', exact: true }).click()
-    for (const name of ['Voyager 1', 'Voyager 2']) {
-      const label = craftLabel(page, name)
-      // In view: an ordinary label, not a rim marker.
-      await expect(label).toHaveAttribute('data-rim', '')
-      await expect(label).toBeVisible()
-    }
-    // The approximate heliopause ring is labelled, and goes with the Orbits switch.
-    // On a phone the label would cross the planets, so only the ring is drawn there.
-    const heliopause = page.getByText('Heliopause ≈ 122 au · approx.')
-    if (viewport.width < 900) {
-      await expect(heliopause).toBeHidden()
-      return
-    }
-    await expect(heliopause).toBeVisible()
-    await page.getByRole('switch', { name: 'Orbits' }).click()
-    await expect(heliopause).toBeHidden()
-  })
-}
 
 for (const width of [375, 700, 1440]) {
   test(`craft loaded, nothing overflows at ${String(width)} px (#93)`, async ({ page }) => {

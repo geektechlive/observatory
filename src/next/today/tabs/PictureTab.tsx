@@ -7,7 +7,7 @@ import { Plate } from '../../earth/Plate'
 
 // From the classic Sky console's own lazy chunk, which re-exports the card (as LaunchesTab does).
 const ApodCard = lazy(() =>
-  import('@/components/consoles/SkyConsoleRest').then((m) => ({ default: m.ApodCard })),
+  import('@/next/chunks/skyPanels').then((m) => ({ default: m.ApodCard })),
 )
 
 /**

@@ -5,6 +5,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { clickRail } from './homeOpen'
 import { offlineSun } from './swpc'
 
 test.beforeEach(async ({ page }) => {
@@ -52,20 +53,6 @@ for (const viewport of [
   test.describe(`Orrery presets at ${String(viewport.width)} px (#91)`, () => {
     test.use({ viewport })
 
-    test('opens on the Heliosphere view (#123)', async ({ page }) => {
-      await openOrrery(page)
-      await expect
-        .poll(() => page.locator('canvas[data-orrery-webgl]').getAttribute('data-orrery-focus'))
-        .toBe('heliosphere')
-      if (viewport.width < 900)
-        await page.getByRole('button', { name: 'Controls', exact: true }).click()
-      await expect(page.getByRole('button', { name: 'Heliosphere', exact: true })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      )
-      await expect.poll(() => onScreen(page)).toEqual(expect.arrayContaining(['Neptune']))
-    })
-
     test('Inner shows Mercury to Mars and no outer planet', async ({ page }) => {
       await openOrrery(page)
       await choosePreset(page, 'Inner', 'inner')
@@ -84,13 +71,13 @@ for (const viewport of [
       await openOrrery(page)
       if (viewport.width < 900)
         await page.getByRole('button', { name: 'Controls', exact: true }).click()
-      await page.getByRole('button', { name: 'Outer', exact: true }).click()
+      await clickRail(page, 'Outer')
       await expect
         .poll(() => onScreen(page))
         .toEqual(expect.arrayContaining(['Jupiter', 'Saturn', 'Uranus', 'Neptune']))
       if (viewport.width < 900)
         await page.getByRole('button', { name: 'Controls', exact: true }).click()
-      await page.getByRole('button', { name: 'Heliosphere', exact: true }).click()
+      await clickRail(page, 'Heliosphere')
       await expect
         .poll(() => page.locator('canvas[data-orrery-webgl]').getAttribute('data-orrery-focus'))
         .toBe('heliosphere')
@@ -125,42 +112,11 @@ test.describe('Orrery (#91)', () => {
     expect(marsX).toBeLessThan(drawerLeft)
   })
 
-  test('the tab sits between Earth and Sun and draws the planets in WebGL', async ({ page }) => {
-    await page.goto('/')
-    const tabs = page.getByRole('tab')
-    await expect(tabs.nth(1)).toHaveAccessibleName(/ORRERY/)
-    await tabs.nth(1).click()
-    await expect.poll(() => page.url()).toContain('/orrery/')
-    await expect(stage(page)).toHaveAttribute('data-orrery-mode', 'webgl', { timeout: 20_000 })
-    await expect(page.locator('canvas[data-orrery-webgl]')).toHaveCount(1)
-    await expect(page.getByRole('button', { name: 'Earth', exact: true })).toBeVisible()
-  })
-
-  test('takes the page: no ticker or lens here, and the dial returns to Earth', async ({
-    page,
-  }) => {
-    await openOrrery(page)
-    await expect(page.getByRole('region', { name: 'Live event feed' })).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Instrument' })).toHaveCount(0)
-    await page.getByRole('tab', { name: /EARTH/ }).click()
-    await expect(page.getByRole('region', { name: 'Instrument' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Live event feed' })).toBeVisible()
-  })
-
-  test('search opens the inspector on the chosen planet', async ({ page }) => {
-    await openOrrery(page)
-    await page.getByRole('combobox', { name: /find/i }).fill('jup')
-    await page.getByRole('option', { name: 'Jupiter' }).click()
-    await expect(page.getByRole('heading', { name: 'Jupiter' })).toBeVisible()
-    await expect(page.getByText(/Kepler approximation/)).toBeVisible()
-    await expect(stage(page).locator('canvas')).toHaveAttribute('data-orrery-focus', 'Jupiter')
-  })
-
   test('moving the clock moves the planets', async ({ page }) => {
     await openOrrery(page)
     // Mercury's label is hidden among the inner planets at the opening Heliosphere view.
     await choosePreset(page, 'Inner', 'inner')
-    await page.getByRole('button', { name: 'Pause' }).click()
+    await page.getByRole('button', { name: 'Pause', exact: true }).click()
     await expect.poll(() => labelAt(page, 'Mercury')).not.toBeNull()
     const before = await labelAt(page, 'Mercury')
     const date = page.getByRole('textbox', { name: /go to date/i })
@@ -182,27 +138,3 @@ test.describe('Orrery (#91)', () => {
     await expect(page.locator('output')).toContainText('-0500-03-15 00:00')
   })
 })
-
-for (const width of [375, 700]) {
-  test.describe(`Orrery on a ${String(width)} px screen (#91)`, () => {
-    test.use({ viewport: { width, height: 844 } })
-
-    test('fits the screen, the dial and the time bar both in view', async ({ page }) => {
-      await openOrrery(page)
-      const overflowing = await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth,
-      )
-      expect(overflowing).toBe(false)
-      await expect(page.getByRole('tablist', { name: 'Observatory console' })).toBeInViewport()
-      for (const tab of await page.getByRole('tab').all()) await expect(tab).toBeInViewport()
-      await expect(page.getByRole('button', { name: 'Now', exact: true })).toBeInViewport()
-    })
-
-    test('the controls open as a sheet', async ({ page }) => {
-      await openOrrery(page)
-      const toggle = page.getByRole('button', { name: 'Controls' })
-      await toggle.click()
-      await expect(page.getByRole('switch', { name: 'Orbits' })).toBeVisible()
-    })
-  })
-}

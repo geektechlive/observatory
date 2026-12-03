@@ -286,37 +286,6 @@ test.describe('places the catalog does not hold yet (1440 px)', () => {
   })
 })
 
-test.describe('the default site is unchanged', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
-
-  test('/orrery/?next=0 shows the classic Inspector, with no tabs, Follow or Expand', async ({
-    page,
-  }) => {
-    const requested: string[] = []
-    page.on('request', (r) => requested.push(r.url()))
-    await offlineSun(page)
-    await page.goto('/orrery/?next=0')
-    await expect(canvas(page)).toHaveAttribute('data-orrery-flight-style', 'classic', {
-      timeout: 60_000,
-    })
-    await page.getByRole('button', { name: 'Saturn', exact: true }).first().click()
-    await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Saturn')
-    const aside = page
-      .locator('aside')
-      .filter({ has: page.getByRole('heading', { name: 'Saturn' }) })
-    await expect(aside).toBeVisible()
-    await expect(aside.getByRole('button', { name: 'Close' })).toBeVisible()
-    await expect(page.locator('[data-destination]')).toHaveCount(0)
-    await expect(aside.getByRole('tab')).toHaveCount(0)
-    await expect(aside.getByRole('button', { name: /Follow|Expand/ })).toHaveCount(0)
-    // None of the preview's code, and no stylesheet chunk shared with it, is fetched.
-    expect(requested.filter((u) => /NextHome|destination|orrery\.module/.test(u))).toEqual([])
-    // The classic link carries `focus`, not `place`.
-    expect(await hash(page)).toContain('focus=Saturn')
-    expect(await hash(page)).not.toContain('place=')
-  })
-})
-
 test.describe('phone (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 

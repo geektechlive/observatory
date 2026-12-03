@@ -6,6 +6,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SkyViewPanel } from '@/components/panels/SkyViewPanel'
+import { SkyAddressContext } from '@/lib/sky/skyLink'
+import { HOME_SKY_ADDRESS } from '@/next/earth/homeSkyAddress'
 import { useUiStore } from '@/store/ui'
 
 import fixture from './fixtures/tonight/c2024t5-kittpeak.json'
@@ -63,9 +65,16 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
+// The panel lives in the Earth stop's Tonight tab, under the home's address (#283, #292). An old
+// `#sky?target=…` hash is rewritten to the home form when the address is read, so these links
+// are still the ones the tests open.
 const open = (hash: string, state: unknown = null) => {
   window.history.replaceState(state, '', hash)
-  return render(<SkyViewPanel />)
+  return render(
+    <SkyAddressContext.Provider value={HOME_SKY_ADDRESS}>
+      <SkyViewPanel />
+    </SkyAddressContext.Provider>,
+  )
 }
 /** The orrery's button leaves this in the history entry (orrery/skyViewLink.ts). */
 const FROM_ORRERY = { skyFrom: 'orrery' }
@@ -182,7 +191,7 @@ describe('SkyViewPanel', () => {
   it('"Now" drops the time from the link and keeps the target', () => {
     open(`#sky?target=sbc:20000004&t=${NIGHT_T}`)
     fireEvent.click(screen.getByRole('button', { name: /^now$/i }))
-    expect(window.location.hash).toBe('#target=sbc:20000004')
+    expect(window.location.hash).toBe('#place=earth&tab=tonight&sky=sbc:20000004')
   })
 
   it('has no Now button when it is already live', () => {
@@ -210,14 +219,18 @@ describe('SkyViewPanel', () => {
     expect(screen.getByText(/loading/i)).toBeTruthy()
     unmount()
     query.result = { data: undefined, error: new Error('x') }
-    render(<SkyViewPanel />)
+    render(
+      <SkyAddressContext.Provider value={HOME_SKY_ADDRESS}>
+        <SkyViewPanel />
+      </SkyAddressContext.Provider>,
+    )
     expect(screen.getByText(/unavailable/i)).toBeTruthy()
   })
 
-  it('closes back to a bare #sky', () => {
+  it('closes back to the Tonight tab with no sky view', () => {
     open(`#sky?target=sbc:20000004&t=${NIGHT_T}`)
     fireEvent.click(screen.getByRole('button', { name: /close/i }))
-    expect(window.location.hash).toBe('')
+    expect(window.location.hash).toBe('#place=earth&tab=tonight')
   })
 
   it('keeps the twilight band in order, civil to dark', () => {

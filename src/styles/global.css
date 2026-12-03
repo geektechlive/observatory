@@ -2,7 +2,6 @@
 @import './tokens.css';
 @import './palette.css';
 @import './typography.css';
-@import './starfield.css';
 
 html,
 body {
@@ -12,30 +11,8 @@ body {
 body {
   min-height: 100dvh;
   overflow-x: hidden;
+  background-color: var(--void);
   color: var(--bone);
-}
-
-/* Hull plate texture overlay — scanlines + panel seams */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.65;
-  background-image: var(--texture-scanlines);
-}
-
-/* Grease stain / paint splotch overlays */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.5;
-  mix-blend-mode: multiply;
-  background-image: var(--texture-stains);
 }
 
 #root {
@@ -45,7 +22,7 @@ body::after {
 }
 
 /* ============================================================
-   ROCI KEYFRAMES
+   KEYFRAMES
    ============================================================ */
 
 @keyframes roci-pulse {
@@ -61,30 +38,9 @@ body::after {
   }
 }
 
-@keyframes panel-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-    filter: brightness(0.5);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    filter: brightness(1);
-  }
-}
-
 /* ============================================================
    GLOBAL UTILITY CLASSES
    ============================================================ */
-
-.stencil {
-  font-family: var(--font-stencil);
-  font-weight: var(--font-stencil-weight);
-  letter-spacing: var(--font-stencil-tracking);
-  text-transform: uppercase;
-}
 
 /* Skip link */
 .skip-link {

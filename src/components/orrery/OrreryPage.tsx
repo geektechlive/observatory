@@ -39,7 +39,6 @@ import type { OrreryMoon, OrreryTrack } from '@/schemas/orreryBodies'
 import { simTimeAt, useOrreryClock } from '@/store/orreryClock'
 import { useOrreryView } from '@/store/orreryView'
 
-import consoleStyles from '../consoles/console.module.css'
 import { CanvasClick, escDeselects } from './canvasClick'
 import { buildCatalog, L1_KEY, noDataNotice } from './catalog'
 import { ControlRail } from './ControlRail'
@@ -1535,8 +1534,8 @@ export function OrreryPage({
       data-detail={studioOpen ? 'open' : flyInOn ? 'fly-in' : undefined}
     >
       <div className={styles.voiceStrip ?? ''}>
-        <p className={consoleStyles.voice ?? ''}>{voice}</p>
-        <p className={consoleStyles.sub ?? ''}>
+        <p className={styles.voice ?? ''}>{voice}</p>
+        <p className={styles.voiceSub ?? ''}>
           Solar system in 3D · planets from JPL approximate elements, spacecraft from JPL Horizons ·
           drag to turn, pinch or scroll to zoom, right-drag or two fingers to slide
         </p>

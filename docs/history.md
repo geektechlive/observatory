@@ -34,3 +34,9 @@ this is the record of what was built when.
   [reference/bundle-and-loading.md](reference/bundle-and-loading.md).
 - **Docs restructure (2026-11-08, #170):** CLAUDE.md cut to rules and pointers; reference docs
   and ADRs in `docs/` ([ADR 0015](decisions/0015-claude-md-holds-rules-docs-hold-the-rest.md)).
+- **The redesign (2026-11-24 to 2026-12-03):** the orrery is the home page and the data lives at
+  destinations inside it ([ADR 0040](decisions/0040-the-orrery-is-home-and-data-lives-at-destinations.md),
+  #274). Built behind `?next=1` as units #276 to #296, then **flipped on 2026-12-03 (#292)**: it is
+  the default site, the preview switch is gone, every old path is routed to its stop, and the dial,
+  console columns, ticker, header plate, footer, hull textures, SVG and WebGL globe and the classic
+  share cards were deleted. ROCI v2 (ADR 0005) is history.

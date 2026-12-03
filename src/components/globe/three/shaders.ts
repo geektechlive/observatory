@@ -1,6 +1,8 @@
 /**
- * Earth and atmosphere shaders (ROCI v2 spec section 5, #47), ported from the approved
- * prototype (docs/design-history/mockups-v2.html). Three lessons from that prototype:
+ * The Earth's grade (ROCI v2 spec section 5, #47) and the aurora shell. The Earth shader is kept as
+ * the reference the orrery copies two expressions from (tests/unit/orrery-earth-night.test.ts); the
+ * classic globe that drew it, its bloom twin and the atmosphere went at the flip (#292). Three
+ * lessons from the prototype (docs/design-history/mockups-v2.html):
  *   1. Grade in perceptual space: the sampler returns linear light, so without
  *      pow(rgb, 1/2.2) land falls under the sea thresholds and the Earth goes black.
  *   2. Water gets its own ramp (blue-dominant pixels): dark bronze sea, copper land.
@@ -8,16 +10,6 @@
  * The grade applies to the Earth texture only; data markers are never graded.
  * Lighting is in object space, so the sun direction needs no per-frame rotation.
  */
-
-export const earthVertex = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vNormalObj;
-  void main() {
-    vUv = uv;
-    vNormalObj = normalize(normal);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`
 
 export const earthFragment = /* glsl */ `
   uniform sampler2D dayTex;
@@ -64,28 +56,6 @@ export const earthFragment = /* glsl */ `
   }
 `
 
-/**
- * The Earth in the bloom pass (#50): only the night side's city lights, black
- * everywhere else, so copper never glows. It still writes depth, so nothing on the
- * far side of the planet glows through it. Shares the Earth's uniforms.
- */
-export const earthBloomFragment = /* glsl */ `
-  uniform sampler2D nightTex;
-  uniform vec3 sunDir;
-  uniform vec3 gNight;
-  uniform float showTerminator;
-  varying vec2 vUv;
-  varying vec3 vNormalObj;
-
-  void main() {
-    float ndl = dot(normalize(vNormalObj), sunDir);
-    float dayAmt = mix(1.0, smoothstep(-0.08, 0.12, ndl), showTerminator);
-    float city = texture2D(nightTex, vUv).r;
-    gl_FragColor = vec4(gNight * pow(city, 1.6) * 1.8 * (1.0 - dayAmt), 1.0);
-    #include <colorspace_fragment>
-  }
-`
-
 export const auroraVertex = /* glsl */ `
   varying vec3 vPos;
   void main() {
@@ -116,30 +86,5 @@ export const auroraFragment = /* glsl */ `
     float shimmer = 0.78 + 0.22 * sin(lonR * 26.0 + time * 0.5 + 2.0 * sin(lonR * 7.0 - time * 0.21));
     gl_FragColor = vec4(color, a * shimmer);
     #include <colorspace_fragment>
-  }
-`
-
-export const atmosphereVertex = /* glsl */ `
-  varying vec3 vNormalView;
-  varying vec3 vNormalObj;
-  void main() {
-    vNormalView = normalize(normalMatrix * normal);
-    vNormalObj = normalize(normal);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`
-
-/** Fresnel rim: copper on the day side, a faint telemetry scatter on the night limb. */
-export const atmosphereFragment = /* glsl */ `
-  uniform vec3 sunDir;
-  uniform vec3 dayCol;
-  uniform vec3 nightCol;
-  varying vec3 vNormalView;
-  varying vec3 vNormalObj;
-  void main() {
-    float rim = pow(max(0.0, 0.74 - dot(vNormalView, vec3(0.0, 0.0, 1.0))), 4.0);
-    float d = smoothstep(-0.25, 0.35, dot(vNormalObj, sunDir));
-    vec3 c = mix(nightCol * 0.18, dayCol, d);
-    gl_FragColor = vec4(c * rim * 0.9, 1.0);
   }
 `

@@ -466,39 +466,3 @@ test.describe('the hub’s Expand on a phone (#309)', () => {
     await expect(handle).toBeFocused()
   })
 })
-
-test.describe('the classic pages are as they were', () => {
-  // The new chunks, and the preview's own (NextHome holds the hub and, since #288, the corner chrome;
-  // AboutPanel is opened from it): a classic page loads none.
-  const NEW_FILES =
-    /\/(TodayScene|TodayTab|NewsTab|PictureTab|NextHome|AboutPanel)-[\w-]+\.(js|css)/
-
-  for (const [name, url] of [
-    ['the default home', '/'],
-    ['/orrery/', '/orrery/'],
-    ['/sun/', '/sun/'],
-    ['/sky/', '/sky/'],
-    ['/orbit/', '/orbit/'],
-  ] as const) {
-    test(`${name} has no hub, no scene layer and fetches none of the new files`, async ({
-      page,
-    }) => {
-      const files: string[] = []
-      page.on('request', (req) => {
-        if (NEW_FILES.test(req.url())) files.push(req.url())
-      })
-      await offlineSun(page)
-      await serveTodayFeeds(page)
-      await page.goto(url)
-      await page.waitForLoadState('networkidle', { timeout: 60_000 })
-      await page.waitForTimeout(1500)
-      await expect(hub(page)).toHaveCount(0)
-      expect(files).toEqual([])
-      const canvas = page.locator('canvas[data-orrery-webgl]')
-      if ((await canvas.count()) > 0) {
-        await expect(canvas).not.toHaveAttribute('data-orrery-news', /.*/)
-        await expect(canvas).not.toHaveAttribute('data-orrery-dsn', /.*/)
-      }
-    })
-  }
-})

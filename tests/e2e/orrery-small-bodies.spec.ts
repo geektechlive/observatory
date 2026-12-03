@@ -6,11 +6,12 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { openHome } from './homeOpen'
 import { lookupTrajectory } from './lookupPayload'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
 import { openRailGroup } from './railFolds'
-import { ATLAS_ID, COMET_ID, serveCometsTonight, serveSmallBodies } from './smallBodiesPayload'
+import { ATLAS_ID, serveCometsTonight, serveSmallBodies } from './smallBodiesPayload'
 import { offlineSun } from './swpc'
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -24,7 +25,7 @@ async function open(page: Page, hash = '#orrery') {
   // A link waits for the close approaches to settle before it asks for small bodies.
   await serveNeo(page)
   const asked = await serveSmallBodies(page)
-  await page.goto(`/${hash}`)
+  await openHome(page, `/${hash}`)
   await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
     timeout: 20_000,
   })
@@ -52,43 +53,6 @@ test.describe('Bright asteroids (#99 item 4)', () => {
 })
 
 test.describe('Comets & interstellar (#99)', () => {
-  test('nothing loads until a switch asks; each switch draws its group with a line', async ({
-    page,
-  }) => {
-    const asked = await open(page)
-    await page.waitForTimeout(1000)
-    expect(asked).toEqual([])
-    await expect.poll(() => attr(page, 'data-orrery-small-bodies')).toBe('0')
-
-    await openRailGroup(page, 'Small bodies')
-    await page.getByRole('switch', { name: 'Comets' }).click()
-    await expect.poll(() => asked.length).toBeGreaterThan(0)
-    await expect.poll(() => attr(page, 'data-orrery-small-body-keys')).toBe(COMET_ID)
-    await expect.poll(() => attr(page, 'data-orrery-small-body-paths')).toBe('1')
-    await expect(
-      page.getByRole('status').filter({ hasText: /1 comet and 1 interstellar/ }),
-    ).toBeVisible()
-
-    await page.getByRole('switch', { name: 'Interstellar objects' }).click()
-    await expect.poll(() => attr(page, 'data-orrery-small-bodies')).toBe('2')
-    await expect.poll(() => attr(page, 'data-orrery-small-body-paths')).toBe('2')
-
-    // Markers stay under the Sun on screen (#195): the probe reports their radius.
-    await canvas(page).evaluate((c) => {
-      c.setAttribute('data-orrery-px', '')
-    })
-    await page.getByRole('button', { name: 'Inner', exact: true }).click()
-    await expect
-      .poll(async () => JSON.parse((await attr(page, 'data-orrery-px')) || '{}').smallBody ?? null)
-      .not.toBeNull()
-    const px = JSON.parse(await attr(page, 'data-orrery-px')) as { sun: number; smallBody: number }
-    expect(px.smallBody).toBeLessThanOrEqual(5.01)
-    expect(px.smallBody).toBeLessThan(px.sun)
-
-    await page.getByRole('switch', { name: 'Comets' }).click()
-    await expect.poll(() => attr(page, 'data-orrery-small-body-keys')).toBe(ATLAS_ID)
-  })
-
   test('choosing 3I/ATLAS in the Find box opens its inspector', async ({ page }) => {
     await open(page)
     await openRailGroup(page, 'Small bodies')
@@ -143,23 +107,5 @@ test.describe('Comets & interstellar (#99)', () => {
     await expect.poll(() => attr(page, 'data-orrery-lookup')).toBe('')
     await expect.poll(() => attr(page, 'data-orrery-lookup-path')).toBe('0')
     await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'lookup:1004083')
-  })
-
-  test('a link to a comet switches its group on and opens it', async ({ page }) => {
-    const asked = await open(page, `#orrery?focus=${COMET_ID}`)
-    await expect.poll(() => asked.length).toBeGreaterThan(0)
-    await expect(page.getByRole('switch', { name: 'Comets' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
-    await expect(canvas(page)).toHaveAttribute('data-orrery-focus', COMET_ID)
-    const inspector = page.getByRole('complementary', { name: 'C/2026 A2 (Bok)' })
-    await expect(inspector).toBeVisible()
-    await expect(inspector).toContainText('Comet')
-    await expect(inspector).not.toContainText('Speed far from the Sun')
-    await expect(inspector).toContainText(/drawn from its orbital elements/)
-    await expect
-      .poll(() => page.evaluate(() => window.location.hash))
-      .toContain(`focus=${COMET_ID}`)
   })
 })

@@ -111,11 +111,3 @@ for (const junk of [
     expect(errors).toEqual([])
   })
 }
-
-test('without the switch, an old address goes to its console as before', async ({ page }) => {
-  await offlineSun(page)
-  await page.goto('/?next=0#sun')
-  await expect(page.locator('#console-tab-sun')).toBeVisible()
-  expect(new URL(page.url()).pathname).toBe('/sun/')
-  await expect(page.locator('[data-preview-home]')).toHaveCount(0)
-})

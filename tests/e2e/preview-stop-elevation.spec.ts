@@ -75,18 +75,3 @@ test.describe('reduced motion', () => {
     expect(Math.abs((await elevation(page)) - STOP_ELEVATION_DEG)).toBeLessThan(TOLERANCE_DEG)
   })
 })
-
-test('the classic /orrery/ keeps its own framing: no stop elevation there', async ({ page }) => {
-  await offlineSun(page)
-  await serveEarthFeeds(page)
-  await page.goto('/orrery/#focus=Earth')
-  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-focus', 'Earth', {
-    timeout: 60_000,
-  })
-  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-animating', 'false', {
-    timeout: 60_000,
-  })
-
-  // The classic fly-in approaches Earth from its sunlit side in the orbit plane, not from above.
-  expect(Math.abs((await elevation(page)) - STOP_ELEVATION_DEG)).toBeGreaterThan(TOLERANCE_DEG)
-})

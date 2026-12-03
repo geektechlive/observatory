@@ -69,6 +69,11 @@ export const locationUrl = (view: ConsoleView, params: string): string =>
  * names no view or is already in its place. Every path is routed (the flip, #292).
  */
 export function homeTarget(pathname: string, hash: string): string | null {
+  // A plain fragment at the home (`#main-content`, the skip link) names an element, not a state:
+  // rewriting it away would drop the anchor from the address.
+  if (viewFromPathname(pathname) === 'earth' && legacyParts(hash) === null) {
+    if (hash.length > 1 && !hash.includes('=')) return null
+  }
   const { view, params } = parseLocation(pathname, hash)
   if (view === null) return null
   const next = homeParams(view, params)

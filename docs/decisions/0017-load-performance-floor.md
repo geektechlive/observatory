@@ -94,3 +94,7 @@ The freeze otherwise stands: no further squeezing without real-visitor data. Not
 for the owner's call if wanted: holding the planet maps until after the lift (Jupiter and Saturn
 would pop in), and moving fonts out of the first frame (Fraunces is the orrery page's own line,
 shared with the classic `/orrery/`).
+
+## Addendum 2026-12-03: the flip changes the first load (#292)
+
+The Earth first-load figures above describe the classic Earth page, which no longer exists. The home's first load is the entry (8,080 bytes gzip), `vendor` (103,844) and the runtime (450), 112,374 bytes of JavaScript and 2,619 of CSS, against 157,315 and 11,467 before the flip (local builds, gzip -9). The home's time to first paint and first 3D frame on production and on a real phone are not measured by this change (#290). The floor policy stands: no further squeezing without real-visitor data.

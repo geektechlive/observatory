@@ -1,77 +1,50 @@
 # Observatory: live NASA, NOAA and JPL space data, a 3D orrery and an ISS tracker
 
-Observatory is a free, real-time space dashboard in the browser: an ISS and satellite tracker, a
-3D orrery of the solar system, near-Earth asteroids and space weather. It puts quakes, fires and
-natural events on a 3D globe and shows tonight's sky. The orrery draws the planets, major moons,
-deep-space probes and passing asteroids, and you can scrub it through time.
+Observatory is a free, real-time space dashboard in the browser, built around a 3D orrery you fly
+through: the solar system on the whole page, with an ISS and satellite tracker, near-Earth
+asteroids, space weather, tonight's sky, quakes, fires and natural events one click away. Pick a
+planet, a spacecraft or a satellite and the camera flies there, and its live data opens beside it.
 
 **Live at [observatory.geektechlive.com](https://observatory.geektechlive.com)**
 
-![The Earth view: a copper-toned 3D globe with live earthquakes, the ISS track and a console of seismic, geomagnetic and weather-alert panels](docs/screenshots/earth.jpg)
+![A stop on the home: Mars on the 3D orrery, with its panel of distance, light time and imagery credit beside it, the corner controls above and the time bar below](docs/screenshots/orrery.jpg)
 
 ## What it shows
 
-The dial on the left switches between five views. Each one opens with a sentence built from
-the live data.
+The orrery opens with a short sweep from Voyager 1's launch to now, then stays on the whole page.
+The Today panel lists what changed (flares, storms, launches, news, the picture of the day). Each
+place you fly to opens its own panel with tabs:
 
-### Earth
+- **Earth:** quakes (USGS, with aftershock odds), hazards and weather (EONET, GDACS, NASA FIRMS
+  fires, OpenAQ, NWS alerts, NOAA buoys, aircraft, fireballs), the aurora oval from NOAA's
+  OVATION model, tonight's sky (planets, the Moon, comets and asteroids bright enough to find, the
+  sky view for one object), and climate (NASA EPIC and the global CO₂ trend). Expand opens a flat
+  map. Night falls on the orrery's own Earth, with city lights.
+- **Earth orbit:** about 19,500 tracked satellites as points and a haze, the ISS in real time (its
+  position is propagated in the browser), launches, and a browser that lists satellites by kind,
+  orbit, launch, size, owner and predicted re-entry.
+- **The Sun:** the live Sun from NASA's Solar Dynamics Observatory at three wavelengths and as a
+  magnetogram, SOHO's coronagraphs, and NOAA space weather: X-ray flux and flares, the R/S/G storm
+  scales and their forecast, solar wind, the Kp and Dst indices, CME arrival forecasts, alerts,
+  active regions and the solar cycle.
+- **The Moon, Mars, Near Earth and Beyond:** the Moon's next phases, Mars, close approaches,
+  Sentry's impact-risk list, recent fireballs, and exoplanet discoveries.
+- **Every other object:** the planets, major moons, deep-space probes (Voyager 1 and 2, New
+  Horizons, Parker Solar Probe, Juno, Europa Clipper, JWST, SOHO and more, as silhouettes and as
+  NASA 3D models up close), comets, dwarf planets and any small body in JPL's database. The ones
+  talking to the Deep Space Network right now are marked.
 
-A three.js globe (or a flat MapLibre map) with layers you can toggle: earthquakes from the USGS,
-with aftershock odds for the strongest; NASA EONET natural events; GDACS disasters; NASA FIRMS
-fires; OpenAQ air quality; NWS weather alerts; NOAA buoys; live aircraft; and the aurora oval
-from NOAA's OVATION model. The ISS moves along its orbit in real time, propagated in the
-browser. Beside it: today's quakes, the geomagnetic Kp index, weather alerts, NASA's EPIC image of
-the whole Earth and the global CO₂ trend.
+You can also run the orrery through time from 3000 BC to 3000 AD at up to a year a second, and a
+built-in guide has hands-on lessons.
 
-### Orrery
+![The Sun stop: the live Sun from SDO beside the solar activity panel](docs/screenshots/sun.jpg)
 
-![The orrery: the solar system in 3D with planet orbits, the Sun, Voyager 1, Voyager 2 and New Horizons, and the heliopause ring](docs/screenshots/orrery.jpg)
+Old links still work: `/sun/`, `/sky/`, `/orbit/`, `/orrery/#focus=Mars` and the older `#orrery?…`
+forms are rewritten to the matching place on the home.
 
-A full-page 3D solar system you can drag, zoom and run from 3000 BC to 3000 AD at up to a year a
-second.
+It works on phones too: the panels become sheets that rise from the bottom of the screen.
 
-- **Planets** from JPL's approximate orbital elements, with real surface maps where they exist.
-- **Spacecraft** from JPL Horizons: Voyager 1 and 2, New Horizons, Parker Solar Probe, Juno,
-  Europa Clipper, JWST, SOHO and more. They show as silhouettes, and as NASA 3D models up close.
-  The ones talking to the Deep Space Network right now are marked.
-- **Major moons** of Mars, Jupiter, Saturn, Uranus and Neptune, and Earth's Moon.
-- **Near-Earth asteroids** passing within 0.05 au this month (JPL CAD), with hazard flags, JPL
-  Scout's unconfirmed objects and ESA's risk list.
-- **Satellites:** about 19,500 tracked objects around Earth, as points close in and a haze
-  farther out. A browser lists them by kind, orbit, launch, size, owner and predicted re-entry.
-- **Search any small body** in JPL's database and draw its orbit.
-- **Shareable links** that keep the date, the view and what you picked, and a built-in guide
-  with hands-on lessons.
-
-![The orrery's Earth orbit view: thousands of CelesTrak satellites around Earth, the geostationary ring, and two close-approach asteroids](docs/screenshots/orrery-earth.jpg)
-
-### Sun
-
-The live Sun from NASA's Solar Dynamics Observatory at three wavelengths, as a magnetogram and as
-a composite, plus SOHO's coronagraphs. Space weather from NOAA: X-ray flux and flares, the R/S/G storm scales with their
-forecast, solar wind, the Kp and Dst indices, CME arrival forecasts, alerts and the solar cycle.
-
-![The Sun view: the Sun at 171 ångströms from SDO, with solar activity, solar wind and geomagnetic panels](docs/screenshots/sun.jpg)
-
-### Sky
-
-The planets and Moon on a sky chart, rise and set times for your location (or Greenwich),
-tonight's cloud cover, comets bright enough to find tonight, NASA's Astronomy Picture of the Day,
-near-Earth asteroids this week, JPL Sentry's impact-risk list, recent fireballs, exoplanet
-discoveries.
-
-![The Sky view: a sky chart of the planets and the Moon, with planets-tonight and sun-and-moon panels](docs/screenshots/sky.jpg)
-
-### Orbit
-
-Who is in space right now, the ISS on the globe, the Deep Space Network's live links, the next
-launches and space news.
-
-![The Orbit view: the globe in true colour with the ISS track, the crew list and the Deep Space Network's live links](docs/screenshots/orbit.jpg)
-
-It works on phones too: the dial becomes a bar at the bottom of the screen.
-
-<img src="docs/screenshots/orrery-phone.jpg" width="320" alt="The orrery on a phone: the solar system with Voyager 1, Parker Solar Probe and New Horizons labelled, the time bar, and the view dial at the bottom">
+<img src="docs/screenshots/orrery-phone.jpg" width="320" alt="The Sun stop on a phone: the live Sun above, its panel rising from the bottom of the screen with the flare class and the NOAA scales">
 
 ## Data sources and credits
 
@@ -170,8 +143,6 @@ used.
 - **[US Naval Observatory](https://aa.usno.navy.mil/)**: sun and moon rise, set and phase.
 - **[CARTO](https://carto.com/)** Dark Matter basemap: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors, © [CARTO](https://carto.com/attribution/).
-- **[Natural Earth](https://www.naturalearthdata.com/)** coastlines, through the
-  [world-atlas](https://github.com/topojson/world-atlas) package. Made with Natural Earth.
 
 ### Images and type
 
@@ -179,15 +150,16 @@ used.
   downscaled textures wrapped on the planets inside the 3D scene; this site does not offer them
   as maps. For the full, current maps, go to
   [his planetary maps page](https://bjj.mmedia.is/data/planetary_maps.html).
-- **Fonts**, self-hosted: [Fraunces](https://fonts.google.com/specimen/Fraunces),
+- **Fonts**, self-hosted, all under the SIL Open Font License:
+  [Archivo](https://fonts.google.com/specimen/Archivo),
+  [Big Shoulders Display](https://fonts.google.com/specimen/Big+Shoulders+Display),
+  [Fraunces](https://fonts.google.com/specimen/Fraunces),
   [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) and
-  [Inter Tight](https://fonts.google.com/specimen/Inter+Tight) under the SIL Open Font License,
-  and [Special Elite](https://fonts.google.com/specimen/Special+Elite) under the Apache
-  License 2.0.
+  [Inter Tight](https://fonts.google.com/specimen/Inter+Tight).
 
 ## How it's built
 
-- **Frontend:** Vite, React 19 and TypeScript. three.js draws the globe and the orrery, MapLibre
+- **Frontend:** Vite, React 19 and TypeScript. three.js draws the orrery, MapLibre
   GL the flat map, satellite.js runs SGP4 orbit propagation in the browser (in a Web Worker for
   the orrery's satellites), TanStack Query fetches, and Zod checks every response.
 - **Hosting:** Cloudflare Pages, on the free plan by design. Pages Functions under `/api/*` call

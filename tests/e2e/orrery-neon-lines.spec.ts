@@ -23,12 +23,6 @@ function watchErrors(page: Page): string[] {
   return errors
 }
 
-test('the default /orrery/ keeps the classic lines', async ({ page }) => {
-  await offlineSun(page)
-  await page.goto('/orrery/')
-  await expect(canvas(page)).toHaveAttribute('data-orrery-lines', 'classic', { timeout: 60_000 })
-})
-
 test('/?next=1 draws the A1 lines, compiles cleanly, and settles', async ({ page }) => {
   const errors = watchErrors(page)
   await offlineSun(page)

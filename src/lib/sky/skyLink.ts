@@ -103,11 +103,10 @@ export interface SkyLinkState extends SkyLink {
 
 /**
  * Where the sky view's state lives (ADR 0033: the address is the state). The sky panels read it
- * through this context, so the Tonight's sky tab at the Earth stop (#283) can keep it in the home
- * address (`/#place=earth&tab=tonight&sky=sbc:…`) while the Sky console keeps `/sky/#target=…`.
- * Each part left out is the Sky console's own, so nothing outside the preview changes. Only the
- * context lives here, in the chunk both panels already share, so the console loads no extra file
- * for it; the preview's hook and address are in `src/next/earth/`.
+ * through this context: the Tonight's sky tab at the Earth stop (#283) provides the home address
+ * (`/#place=earth&tab=tonight&sky=sbc:…`, `src/next/earth/homeSkyAddress.ts`). Since the flip
+ * (#292) there is no other address, so a panel with no provider shows no sky view, and
+ * `CometsTonight`'s links fall back to `skyUrl`, which the router rewrites to the home form.
  */
 export interface SkyAddress {
   /** The link the address says now. A hook: it follows the address. */

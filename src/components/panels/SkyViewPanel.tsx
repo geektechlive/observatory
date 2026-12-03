@@ -6,7 +6,7 @@ import { useCometsTonight } from '@/hooks/useCometsTonight'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { useNow } from '@/hooks/useNow'
 import { MIN_ALTITUDE } from '@/lib/sky/cometsTonight'
-import { SkyAddressContext, skyUrl } from '@/lib/sky/skyLink'
+import { SkyAddressContext, type SkyLinkState, skyUrl } from '@/lib/sky/skyLink'
 import { findSkyTarget, type SkyTarget } from '@/lib/sky/tonightTarget'
 import {
   bodyRange,
@@ -21,7 +21,6 @@ import { navigate } from '@/lib/viewRoute'
 
 import styles from './sky-view-panel.module.css'
 import { SkyDome } from './SkyDome'
-import { useSkyLink } from './useSkyLink'
 
 const NOW_TICK_MS = 60_000
 
@@ -43,9 +42,13 @@ const utcClock = (d: Date) => d.toISOString().slice(11, 16)
 /** Which clock the moment came from. */
 type Source = 'live' | 'orrery' | 'link'
 
+/** What a panel with no address provider reads: no target, so nothing shows. */
+const NO_LINK = (): SkyLinkState => ({ target: null, t: null, fromOrrery: false })
+
 /**
- * The sky view for one object (#99 item 5), opened by `/sky/#target=sbc:<SPK-ID>[&t=…]`
- * from a Tonight row or the orrery's inspector. Nothing shows without a target. It uses
+ * The sky view for one object (#99 item 5), opened by the home's `#sky=sbc:<SPK-ID>[&skyat=…]`
+ * from a Tonight row or the orrery's inspector (the address comes from `SkyAddressContext`, which
+ * the Earth stop's Tonight tab provides). Nothing shows without a target. It uses
  * the visitor's shared location (never the Greenwich stand-in) and sends it nowhere itself;
  * the Tonight panel beside it sends it to Open-Meteo for cloud cover. Its positions come
  * from the Tonight slice's Horizons samples and are never extrapolated.
@@ -53,7 +56,7 @@ type Source = 'live' | 'orrery' | 'link'
 export function SkyViewPanel({ className }: { className?: string }) {
   // `useLink` is a hook chosen by the context: a provider's value must be a module constant, so its
   // identity never changes between renders (the hook order would break).
-  const { useLink = useSkyLink } = useContext(SkyAddressContext)
+  const { useLink = NO_LINK } = useContext(SkyAddressContext)
   const link = useLink()
   if (link.target === null) return null
   return (

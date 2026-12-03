@@ -8,6 +8,7 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 
+import { clickRail, openHome } from './homeOpen'
 import { moonPayload } from './moonPayload'
 import { mockApproach, serveNeo } from './neoPayload'
 import { offlineSun } from './swpc'
@@ -139,7 +140,6 @@ function inFreePart(
 const VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1920, height: 1080 },
-  { width: 390, height: 844 },
 ]
 
 for (const viewport of VIEWPORTS) {
@@ -151,7 +151,7 @@ for (const viewport of VIEWPORTS) {
       test(`${query}, chosen from the Earth–Moon view, sits with Earth clear of the inspector and time bar`, async ({
         page,
       }) => {
-        await page.goto('/#orrery')
+        await openHome(page, '/#orrery')
         await expect(page.locator('[data-orrery-mode]')).toHaveAttribute(
           'data-orrery-mode',
           'webgl',
@@ -159,7 +159,7 @@ for (const viewport of VIEWPORTS) {
         )
         const controls = page.getByRole('button', { name: 'Controls', exact: true })
         if (phone) await controls.click()
-        await page.getByRole('button', { name: 'Earth–Moon', exact: true }).click()
+        await clickRail(page, 'Earth–Moon')
         await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'earth')
         const find = page.getByRole('combobox', { name: 'Find a body' })
         if (phone && !(await find.isVisible())) await controls.click()

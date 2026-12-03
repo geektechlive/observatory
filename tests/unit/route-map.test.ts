@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { PRESETS } from '@/components/orrery/orreryLink'
-import { LAYER_VIEWS, OWN_PARAMS } from '@/hooks/useHashView'
 import { CLOCK_TIME, LAYERS_KEY, MAX_FOCUS, ORRERY_LINK_KEYS, SKY_LINK_KEYS } from '@/lib/linkKeys'
 import {
   ALL_VIEWS_ARE_HOME,
@@ -167,6 +166,9 @@ describe('the flip is one constant (#292)', () => {
   })
 })
 
+/** The old views that drew the Earth globe or map, the only ones a `layers=` link applied to. */
+const LAYER_VIEWS: ReadonlySet<string> = new Set(['earth', 'orbit'])
+
 describe('the map follows what the views read (drift)', () => {
   it('has a row for every view and no other', () => {
     expect(Object.keys(OLD_VIEW_KEYS).sort()).toEqual([...CONSOLE_VIEWS].sort())
@@ -184,11 +186,6 @@ describe('the map follows what the views read (drift)', () => {
 
   it('handles the layers key on every view that draws layers', () => {
     for (const view of LAYER_VIEWS) expect(OLD_VIEW_KEYS[view]).toContain(LAYERS_KEY)
-  })
-
-  it('keeps the console’s own params in step with those lists (useHashView)', () => {
-    expect([...(OWN_PARAMS.orrery ?? [])].sort()).toEqual([...ORRERY_LINK_KEYS].sort())
-    expect([...(OWN_PARAMS.sky ?? [])].sort()).toEqual(Object.values(SKY_LINK_KEYS).sort())
   })
 
   it('has no key in the map for a view that reads none, and no other view with params', () => {
@@ -251,9 +248,6 @@ describe('the map follows what the views read (drift)', () => {
    */
   const READERS = [
     'components/orrery/orreryLink.ts',
-    'components/orrery/useOrreryLink.ts',
-    'components/panels/useSkyLink.ts',
-    'hooks/useHashView.ts',
     'lib/sky/skyLink.ts',
     'lib/viewRoute.ts',
     'next/NextHome.tsx',

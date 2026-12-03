@@ -10,7 +10,7 @@ import { Plate } from '../earth/Plate'
 // From the classic Orbit console's own lazy chunk, which re-exports the panel: the preview and
 // the console share one file, and the console loads no other because of the preview.
 const LaunchPanel = lazy(() =>
-  import('@/components/consoles/OrbitConsoleRest').then((m) => ({ default: m.LaunchPanel })),
+  import('@/next/chunks/orbitPanels').then((m) => ({ default: m.LaunchPanel })),
 )
 
 /**

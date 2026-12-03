@@ -260,38 +260,3 @@ test.describe('the Earth stop on a phone (390 px)', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
 })
-
-test.describe('everyone else sees what they saw', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
-
-  test('the classic /orrery/ has no destination panel and loads none of the Earth stop', async ({
-    page,
-  }) => {
-    const earth: string[] = []
-    page.on('request', (req) => {
-      if (/\/assets\/(EarthMarkers|QuakesTab|HazardsTab|TonightTab|EarthMap)-/.test(req.url())) {
-        earth.push(req.url())
-      }
-    })
-    await offlineSun(page)
-    await serveEarthFeeds(page)
-    await page.goto('/orrery/#focus=Earth')
-    await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Earth', { timeout: 60_000 })
-    await expect(page.locator('aside[data-destination]')).toHaveCount(0)
-    await expect(page.locator('[data-earth-markers]')).toHaveCount(0)
-    expect(earth).toEqual([])
-  })
-
-  test('/ without the flag is the default site, with none of the preview', async ({ page }) => {
-    const preview: string[] = []
-    page.on('request', (req) => {
-      if (/\/assets\/(NextHome|EarthMarkers|QuakesTab)-/.test(req.url())) preview.push(req.url())
-    })
-    await offlineSun(page)
-    await serveEarthFeeds(page)
-    await page.goto('/')
-    await expect(page.locator('[data-preview-home]')).toHaveCount(0)
-    await expect(page.locator('aside[data-destination]')).toHaveCount(0)
-    expect(preview).toEqual([])
-  })
-})

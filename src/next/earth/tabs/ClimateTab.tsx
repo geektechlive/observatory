@@ -9,7 +9,7 @@ import { Plate } from '../Plate'
 
 // From the classic Earth console's own lazy chunk, which re-exports them: the preview and the
 // console share one file, and the console loads no other because of the preview.
-const load = () => import('@/components/consoles/EarthConsoleRest')
+const load = () => import('@/next/chunks/earthPanels')
 const Co2Panel = lazy(() => load().then((m) => ({ default: m.Co2Panel })))
 const EpicPanel = lazy(() => load().then((m) => ({ default: () => <m.EpicPanel fullCaption /> })))
 

@@ -97,11 +97,4 @@ describe('the sky view at the Earth stop', () => {
     open(`${HOME}&sky=sbc:20000004&skyat=${NIGHT_T}`, { skyFrom: 'orrery' })
     expect(screen.getByTestId('sky-when').textContent).toMatch(/orrery’s time/i)
   })
-
-  it('leaves the Sky console on its own address by default', () => {
-    // No provider: the panel reads `/sky/#target=`, as before.
-    window.history.replaceState(null, '', `/sky/#target=sbc:20000004&t=${NIGHT_T}`)
-    render(<SkyViewPanel />)
-    expect(screen.getByRole('img', { name: /4 Vesta/ })).toBeTruthy()
-  })
 })

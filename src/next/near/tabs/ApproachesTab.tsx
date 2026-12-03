@@ -1,5 +1,5 @@
-import { AsteroidTable } from '@/components/consoles/SkyConsoleRest'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
+import { AsteroidTable } from '@/next/chunks/skyPanels'
 
 import { useAnyExpanded } from '../../destination/destinationStore'
 import earth from '../../earth/earth.module.css'

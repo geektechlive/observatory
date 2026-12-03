@@ -7,6 +7,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { serveCraft } from './craftPayload'
+import { openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
 import { openRailGroup } from './railFolds'
@@ -34,7 +35,7 @@ async function openOrrery(page: Page, withCraft = false) {
   await serveNeo(page)
   await serveSats(page)
   await serveSpaceTrack(page)
-  await page.goto('/#orrery')
+  await openHome(page, '/#orrery')
   await expect(page.locator('[data-orrery-mode]')).toHaveAttribute('data-orrery-mode', 'webgl', {
     timeout: 20_000,
   })

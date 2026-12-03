@@ -12,7 +12,7 @@ import type { SunMoon } from '@/schemas/sunMoon'
 const hooks = vi.hoisted(() => ({
   useSunMoon: vi.fn(),
 }))
-vi.mock('@/components/consoles/SkyConsoleRest', () => ({
+vi.mock('@/next/chunks/skyPanels', () => ({
   AsteroidTable: () => null,
   FireballList: () => null,
   ExoplanetPanel: () => null,

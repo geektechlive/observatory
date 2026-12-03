@@ -1,9 +1,13 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { parseOrreryLink } from '@/components/orrery/orreryLink'
 import type { OrreryRenderer } from '@/components/orrery/three/OrreryRenderer'
 import { useOrreryLink } from '@/components/orrery/useOrreryLink'
 import { useOrreryView } from '@/store/orreryView'
+
+// The detail link (#203), applied through the guide's path (`apply`), the only way a link reaches
+// the scene since the flip (#292): the address is the home's `place=` and `tab=` and is not read here.
 
 const CATALOG = [
   { key: 'Mars', label: 'Mars' },
@@ -62,15 +66,16 @@ function mount(initial: Partial<Props> = {}) {
 const detail = () => useOrreryView.getState().detail
 const selected = () => useOrreryView.getState().selected
 
-function go(hash: string) {
+type Hook = ReturnType<typeof mount>
+
+/** Applies a link written in the old hash form, as a guide lesson applies its link. */
+function apply(hook: Hook, hash: string) {
   act(() => {
-    window.history.replaceState(null, '', hash)
-    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    hook.result.current(parseOrreryLink(hash))
   })
 }
 
 beforeEach(() => {
-  window.history.replaceState(null, '', '#orrery')
   useOrreryView.setState({ selected: null, preset: null, detail: null })
 })
 afterEach(cleanup)
@@ -91,110 +96,83 @@ describe('the detail link (#203)', () => {
 
   it('a visitor opening the detail while a link waits keeps it open (A)', () => {
     useOrreryView.setState({ selected: 'sat:25544' })
-    window.history.replaceState(null, '', '#orrery?focus=sat:25544')
     const hook = mount()
+    apply(hook, '#focus=sat:25544')
     // The object is already selected; the visitor opens its detail before the link resolves.
     act(() => {
       useOrreryView.getState().openDetail('sat:25544')
     })
     hook.rerender({ ...base, satFound: true, satSettled: true, satVersion: 1 })
     expect(detail()).toBe('sat:25544')
-    expect(window.location.hash).toBe('#focus=sat:25544&detail=1')
   })
 
   it('a visitor closing the detail while a link waits keeps it closed (B)', () => {
     useOrreryView.setState({ selected: 'sat:25544', detail: 'sat:25544' })
-    window.history.replaceState(null, '', '#orrery?focus=sat:25544&detail=1')
     const hook = mount()
+    apply(hook, '#focus=sat:25544&detail=1')
     act(() => {
       useOrreryView.getState().closeDetail()
     })
     hook.rerender({ ...base, satFound: true, satSettled: true, satVersion: 1 })
     expect(detail()).toBeNull()
-    expect(window.location.hash).toBe('#focus=sat:25544')
   })
 
-  it('a cold load with detail and a focus that resolves at once opens the detail', () => {
-    window.history.replaceState(null, '', '#orrery?focus=Mars&detail=1')
-    mount()
+  it('a link with detail and a focus that resolves at once opens the detail', () => {
+    const hook = mount()
+    apply(hook, '#focus=Mars&detail=1')
     expect(selected()).toBe('Mars')
     expect(detail()).toBe('Mars')
-    expect(window.location.hash).toBe('#focus=Mars&detail=1')
   })
 
   it('opens only after a late focus resolves (a satellite group still loading)', () => {
-    window.history.replaceState(null, '', '#orrery?focus=sat:25544&detail=1')
     const hook = mount()
+    apply(hook, '#focus=sat:25544&detail=1')
     expect(detail()).toBeNull()
     expect(selected()).toBeNull()
     hook.rerender({ ...base, satFound: true, satSettled: true, satVersion: 1 })
     expect(selected()).toBe('sat:25544')
     expect(detail()).toBe('sat:25544')
-    expect(window.location.hash).toBe('#focus=sat:25544&detail=1')
   })
 
-  it('a focus that never resolves drops the detail from the address, with no new entry', () => {
-    const length = window.history.length
-    window.history.replaceState(null, '', '#orrery?focus=sat:99999&detail=1')
+  it('a focus that never resolves selects nothing and opens no detail', () => {
     const hook = mount()
+    apply(hook, '#focus=sat:99999&detail=1')
     hook.rerender({ ...base, satFound: false, satSettled: true, satVersion: 1 })
     expect(selected()).toBeNull()
     expect(detail()).toBeNull()
-    expect(window.location.hash).not.toContain('detail')
-    expect(window.history.length).toBe(length)
   })
 
-  it('an object with no model keeps the focus, opens the inspector and drops detail', () => {
-    window.history.replaceState(null, '', '#orrery?focus=Mars&detail=1')
-    mount({ hasModel: () => false })
+  it('an object with no model keeps the focus, opens the inspector and opens no detail', () => {
+    const hook = mount({ hasModel: () => false })
+    apply(hook, '#focus=Mars&detail=1')
     expect(selected()).toBe('Mars')
     expect(detail()).toBeNull()
-    expect(window.location.hash).toBe('#focus=Mars')
   })
 
-  it('a detail with no focus is ignored and dropped', () => {
-    window.history.replaceState(null, '', '#orrery?detail=1')
-    mount()
+  it('a detail with no focus is ignored', () => {
+    const hook = mount()
+    apply(hook, '#detail=1')
     expect(selected()).toBeNull()
     expect(detail()).toBeNull()
-    expect(window.location.hash).toBe('')
-  })
-
-  it('opening writes detail into the address and closing clears it', () => {
-    window.history.replaceState(null, '', '#orrery?focus=Mars')
-    mount()
-    act(() => {
-      useOrreryView.getState().openDetail('Mars')
-    })
-    expect(window.location.hash).toBe('#focus=Mars&detail=1')
-    act(() => {
-      useOrreryView.getState().closeDetail()
-    })
-    expect(detail()).toBeNull()
-    expect(selected()).toBe('Mars')
-    expect(window.location.hash).toBe('#focus=Mars')
   })
 
   it('choosing another object closes the detail', () => {
-    window.history.replaceState(null, '', '#orrery?focus=Mars&detail=1')
-    mount()
+    const hook = mount()
+    apply(hook, '#focus=Mars&detail=1')
+    expect(detail()).toBe('Mars')
     act(() => {
       useOrreryView.getState().setSelected('naif:-31')
     })
     expect(detail()).toBeNull()
-    expect(window.location.hash).toBe('#focus=naif:-31')
   })
 
-  it('back and forward re-apply or close it', () => {
-    window.history.replaceState(null, '', '#orrery?focus=Mars&detail=1')
-    mount()
-    go('#orrery?focus=Mars')
-    expect(detail()).toBeNull()
-    expect(selected()).toBe('Mars')
-    go('#orrery?focus=Mars&detail=1')
-    expect(detail()).toBe('Mars')
-    go('#orrery?focus=naif:-31')
-    expect(detail()).toBeNull()
-    expect(selected()).toBe('naif:-31')
+  it('does not touch the address', () => {
+    window.history.replaceState(null, '', '/#place=earth&tab=now')
+    const hook = mount()
+    apply(hook, '#focus=Mars&detail=1')
+    act(() => {
+      useOrreryView.getState().closeDetail()
+    })
+    expect(window.location.pathname + window.location.hash).toBe('/#place=earth&tab=now')
   })
 })

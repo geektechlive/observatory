@@ -6,7 +6,7 @@ import { lazy } from 'react'
  * loads no other because of the preview. Importing a panel, or its hook, from anywhere else would
  * split it into a chunk the classic Sun view fetches too.
  */
-const load = () => import('@/components/consoles/SunConsoleRest')
+const load = () => import('@/next/chunks/sunPanels')
 
 export const CmePanel = lazy(() => load().then((m) => ({ default: m.CmePanel })))
 export const SolarCyclePanel = lazy(() => load().then((m) => ({ default: m.SolarCyclePanel })))
