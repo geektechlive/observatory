@@ -61,6 +61,16 @@
   left: var(--space-5);
 }
 
+/* The fly-in's Back and zoom bar takes the first row under the corner block (#385): the TRUE SCALE
+   badge and the notices step down one row, 36px of bar and a gap, instead of sitting under it. */
+.home [data-detail='fly-in'] [data-orrery-badge] {
+  top: calc(var(--chrome-h) + var(--space-2) + 40px);
+}
+
+.home [data-detail='fly-in'] [data-orrery-notices] {
+  top: calc(var(--chrome-h) + var(--space-7) + 40px);
+}
+
 /* THE CONTROLS PANEL (wide): the existing rail, closed until the Controls button opens it, then a
    panel over the left of the stage, above the Today hub. It keeps every control and its tests; the
    groups wear look A below. On a phone the page's own bottom sheet (orrery.module.css) is kept. */

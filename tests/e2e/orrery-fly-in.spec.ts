@@ -209,9 +209,7 @@ test('with reduced motion there is no flight: the camera is at arrival at once',
 })
 
 // The corner's wordmark is drawn over the overlay's Back button and takes the click: #385.
-test.fixme('a click on Back to orrery reaches the button and flies back out (#385)', async ({
-  page,
-}) => {
+test('a click on Back to orrery reaches the button and flies back out (#385)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await openParker(page)
   await lookCloser(page).click()
@@ -219,6 +217,20 @@ test.fixme('a click on Back to orrery reaches the button and flies back out (#38
   await overlay(page).getByRole('button', { name: 'Back to orrery' }).click({ timeout: 5_000 })
   await expect(overlay(page)).toHaveCount(0)
   await expect.poll(() => phase(page), { timeout: 8_000 }).toBe('')
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test('a tap on Back to orrery reaches the button and flies back out (#385)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openParker(page)
+    await lookCloser(page).tap()
+    await expect.poll(() => phase(page), { timeout: 10_000 }).toBe('arrived')
+    await overlay(page).getByRole('button', { name: 'Back to orrery' }).tap({ timeout: 5_000 })
+    await expect(overlay(page)).toHaveCount(0)
+    await expect.poll(() => phase(page), { timeout: 8_000 }).toBe('')
+  })
 })
 
 test('flying in and back leaves nothing more on the GPU', async ({ page }) => {
@@ -232,7 +244,6 @@ test('flying in and back leaves nothing more on the GPU', async ({ page }) => {
   const round = async () => {
     await lookCloser(page).click()
     await expect.poll(() => phase(page), { timeout: 10_000 }).toBe('arrived')
-    // Escape, not the Back button: a click on that button does not land at the home, #385.
     await page.keyboard.press('Escape')
     await expect.poll(() => phase(page), { timeout: 8_000 }).toBe('')
   }

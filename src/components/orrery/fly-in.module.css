@@ -1,6 +1,9 @@
 /* The fly-in's controls over the orrery's stage (#268). The orrery draws the flight itself,
    so this layer passes pointer events through to it except on its own controls and links. */
 .flyIn {
+  /* Under the corner block, whose height the page measures into --chrome-h (#385). */
+  --fly-bar-top: calc(var(--chrome-h, 84px) + var(--space-2));
+
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -12,9 +15,12 @@
   outline-offset: -2px;
 }
 
+/* Under the corner block (the wordmark, Pause motion and the clock): the block is drawn above
+   this layer and takes the pointer, so a bar at the stage's corner could not be clicked (#385).
+   The fallback in --fly-bar-top is the page's own, for a host that does not measure one. */
 .flyBar {
   position: absolute;
-  top: var(--space-3);
+  top: var(--fly-bar-top);
   left: var(--space-3);
   display: flex;
   gap: var(--space-2);
@@ -107,17 +113,17 @@
   background: var(--scrim);
 }
 
-/* On a phone the sheet covers the bottom: the credit goes under the bar at the top, and the
-   note under the credit's link. */
+/* On a phone the sheet covers the bottom: the credit goes at the top under the bar and the scale
+   badge (one row each, #385), and the note under the credit's link. */
 @media (width <= 899px) {
   .flyCredit {
-    top: calc(var(--space-3) + 40px);
+    top: calc(var(--fly-bar-top) + 68px);
     right: var(--space-2);
     bottom: auto;
   }
 
   .flyNote {
-    top: calc(var(--space-3) + 80px);
+    top: calc(var(--fly-bar-top) + 108px);
     right: var(--space-2);
     bottom: auto;
   }
