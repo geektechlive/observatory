@@ -23,6 +23,8 @@ export interface TabHealthCase {
   empty: unknown
   /** An answer that passes it. */
   good: unknown
+  /** Mounts the hook switched off, as a caller that has not asked for the feed does. */
+  Disabled?: () => null
 }
 
 function wrapper(children: ReactNode) {
@@ -73,5 +75,21 @@ export function describeTabHealth(feed: string, c: TabHealthCase): void {
         expect(lightOf(c)).toBe('live')
       })
     })
+
+    const { Disabled } = c
+    if (Disabled) {
+      it('a caller with the feed switched off never takes the light back to syncing', async () => {
+        c.fetcher.mockResolvedValue(c.good)
+        render(wrapper(<c.Probe />))
+        await waitFor(() => {
+          expect(lightOf(c)).toBe('live')
+        })
+        // Its own query client: no cached answer, so it reports `unknown`, which must not land.
+        render(wrapper(<Disabled />))
+        await new Promise((r) => setTimeout(r, 0))
+        expect(lightOf(c)).toBe('live')
+        expect(c.fetcher).toHaveBeenCalledTimes(1)
+      })
+    }
   })
 }

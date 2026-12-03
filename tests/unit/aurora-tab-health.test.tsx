@@ -13,11 +13,17 @@ function Probe(): null {
   return null
 }
 
+function Disabled(): null {
+  useAurora(false)
+  return null
+}
+
 describeTabHealth('aurora', {
   stop: 'earth',
   tab: 'aurora',
   fetcher: fetchAurora,
   Probe,
+  Disabled,
   empty: {},
   good: { points: [], observationTime: 'a', forecastTime: 'b', updatedAt: 'c' },
 })

@@ -23,6 +23,11 @@ export function sourceStateOf(
 /**
  * Reports a plain `useQuery` feed to `sourceHealth`, as `useSourceQuery` does for the rest (#308).
  * Without it the feed stays `unknown`, and a light that judges it reads SYNCING for ever.
+ *
+ * Several callers can share one feed (the Earth layers call `useAurora(false)` beside the Aurora
+ * tab's `useAurora(true)`). They share one query key, so they see the same answer and report the
+ * same state. A caller with no answer (switched off, or not yet answered) reports `unknown`, which
+ * is written only while the feed has no state, so it can never take a reported feed back to SYNCING.
  */
 export function useReportedHealth(
   name: SourceName,

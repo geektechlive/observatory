@@ -13,11 +13,17 @@ function Probe(): null {
   return null
 }
 
+function Disabled(): null {
+  useFireball(false)
+  return null
+}
+
 describeTabHealth('fireball', {
   stop: 'near-earth',
   tab: 'fireballs',
   fetcher: fetchFireball,
   Probe,
+  Disabled,
   // The refresh job builds the list every run: none is a broken refresh.
   empty: { count: '0', data: [] },
   good: { count: '1', data: [{ date: '2026-12-01 01:02:03' }] },
