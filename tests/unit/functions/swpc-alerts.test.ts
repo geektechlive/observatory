@@ -56,25 +56,80 @@ describe('/api/swpc-alerts', () => {
     const res = await call(tc)
     await tc.settle()
     const body = await res.json<{ alerts: { productId: string; summary: string }[] }>()
-    // The feed is read newest last, so the server answers newest first: the warning, then the two.
+    // UPSTREAM is newest first, as NOAA lists it, and the server answers newest first (#380).
     const summaries = body.alerts.map((a) => a.summary)
     expect(summaries).toEqual([
-      'WARNING: Geomagnetic K-index of 5 expected',
-      'CANCELLATION: Geomagnetic K-index of 5 warning',
       'CANCEL WARNING: Geomagnetic K-index of 5 expected',
+      'CANCELLATION: Geomagnetic K-index of 5 warning',
+      'WARNING: Geomagnetic K-index of 5 expected',
     ])
-    const [warning, ...cancelled] = body.alerts
+    const [cancel1, cancel2, warning] = body.alerts
     expect(swpcAlertStatus(warning?.productId ?? '', warning?.summary ?? '')).toBe('hazard')
-    for (const a of cancelled) expect(swpcAlertStatus(a.productId, a.summary)).toBeNull()
+    for (const a of [cancel1, cancel2]) {
+      expect(swpcAlertStatus(a?.productId ?? '', a?.summary ?? '')).toBeNull()
+    }
   })
 
-  it('caches under the v3 key, so no v2 body without the full text is served (#300)', async () => {
+  it('caches under the v4 key, so no v3 body (the 10 oldest alerts) is served (#380)', async () => {
     const tc = makeCtx('https://observatory.test/api/swpc-alerts')
     await call(tc)
     await tc.settle()
     const keys = [...store.keys()].map(decodeURIComponent)
-    expect(keys.some((k) => k.includes('noaa:swpc-alerts:v3'))).toBe(true)
-    expect(keys.some((k) => k.includes('noaa:swpc-alerts:v2'))).toBe(false)
+    expect(keys.some((k) => k.includes('noaa:swpc-alerts:v4'))).toBe(true)
+    expect(keys.some((k) => k.includes('noaa:swpc-alerts:v3'))).toBe(false)
+  })
+
+  describe('which alerts are served (#380)', () => {
+    // 15 alerts, one per hour, issued 2026-12-02 00:00 to 14:00 UTC; "A00" is the oldest.
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const feed = Array.from({ length: 15 }, (_, h) => ({
+      product_id: `A${pad(h)}`,
+      issue_datetime: `2026-12-02 ${pad(h)}:00:00.000`,
+      message: `ALERT: number ${String(h)}`,
+    }))
+    const newest10 = feed
+      .slice(5)
+      .reverse()
+      .map((a) => a.product_id)
+
+    async function served(upstream: unknown[]): Promise<string[]> {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(JSON.stringify(upstream), { status: 200 })),
+      )
+      const tc = makeCtx('https://observatory.test/api/swpc-alerts')
+      const res = await call(tc)
+      await tc.settle()
+      const body = await res.json<{ alerts: { productId: string }[] }>()
+      return body.alerts.map((a) => a.productId)
+    }
+
+    it('serves the newest 10, newest first, from a newest-first feed (NOAA order)', async () => {
+      expect(await served([...feed].reverse())).toEqual(newest10)
+    })
+
+    it('serves the same from an oldest-first feed', async () => {
+      expect(await served(feed)).toEqual(newest10)
+    })
+
+    const odd = [
+      { product_id: 'NOTIME', message: 'ALERT: no time' },
+      { product_id: 'BAD', issue_datetime: 'not a time', message: 'ALERT: bad time' },
+    ]
+
+    it('serves the same from a shuffled feed, with untimed alerts among it', async () => {
+      const shuffled = [feed[7], feed[0], feed[14], feed[3], feed[11], ...feed.slice(4, 7)]
+        .concat(feed.slice(8, 11), feed.slice(12, 14), feed.slice(1, 3))
+        .filter((a): a is (typeof feed)[number] => a !== undefined)
+      expect(await served([...odd, ...shuffled])).toEqual(newest10)
+    })
+
+    it('sorts a missing or unreadable time after every timed alert', async () => {
+      // Three timed alerts and two untimed: all five fit, the untimed come last.
+      const ids = await served([...odd, ...feed.slice(0, 3)])
+      expect(ids.slice(0, 3)).toEqual(['A02', 'A01', 'A00'])
+      expect(ids.slice(3).sort()).toEqual(['BAD', 'NOTIME'])
+    })
   })
 
   it('sends the whole message from its headline on, beside the short headline (#300)', async () => {

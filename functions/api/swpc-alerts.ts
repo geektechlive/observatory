@@ -66,8 +66,35 @@ function parse(message: string): Parsed {
   }
 }
 
+/**
+ * Issue time in epoch ms. NOAA's "2026-12-01 05:01:48.073" names no zone but is UTC. A missing or
+ * unreadable time is -Infinity, so it sorts last. A small local parse, not `utcMs` from
+ * `src/lib/format.ts`: no function imports through the `@/` alias today (`format.ts` does), and
+ * this one line keeps the Worker's bundle free of the display helpers.
+ */
+function issuedMs(issued: string | undefined): number {
+  if (issued === undefined) return -Infinity
+  const t = Date.parse(`${issued.trim().replace(' ', 'T')}Z`)
+  return Number.isFinite(t) ? t : -Infinity
+}
+
+/**
+ * The `max` newest alerts, newest first, whatever order the feed lists them in (NOAA lists newest
+ * first, #380). A copy; ties keep the feed's order.
+ */
+function newest<T extends { issue_datetime?: string | undefined }>(
+  items: readonly T[],
+  max: number,
+): T[] {
+  return items
+    .map((item) => ({ item, at: issuedMs(item.issue_datetime) }))
+    .sort((a, b) => (a.at === b.at ? 0 : a.at < b.at ? 1 : -1))
+    .slice(0, max)
+    .map((e) => e.item)
+}
+
 export const onRequest: PagesFunction = (ctx) =>
-  cachedJson(ctx, 'noaa:swpc-alerts:v3', CACHE_TTL_SECONDS, async () => {
+  cachedJson(ctx, 'noaa:swpc-alerts:v4', CACHE_TTL_SECONDS, async () => {
     const upstream = await fetchUpstream(SOURCE)
     if (!upstream.ok) return upstreamError(upstream.status, 'SWPC alerts upstream error')
 
@@ -77,13 +104,10 @@ export const onRequest: PagesFunction = (ctx) =>
       return contractError('Invalid SWPC alerts response')
     }
 
-    const alerts = parsed.data
-      .slice(-MAX_ALERTS)
-      .reverse()
-      .map((a) => {
-        const { summary, text } = parse(a.message ?? '')
-        return { productId: a.product_id ?? '', issued: a.issue_datetime ?? '', summary, text }
-      })
+    const alerts = newest(parsed.data, MAX_ALERTS).map((a) => {
+      const { summary, text } = parse(a.message ?? '')
+      return { productId: a.product_id ?? '', issued: a.issue_datetime ?? '', summary, text }
+    })
 
     return { body: JSON.stringify({ alerts, updatedAt: new Date().toISOString() }) }
   })
