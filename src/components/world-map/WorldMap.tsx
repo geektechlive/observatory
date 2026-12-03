@@ -247,8 +247,7 @@ export function WorldMap({ layers: given }: WorldMapProps = {}) {
       attributionControl: false,
     })
 
-    // Bottom-left: in map mode that corner of the lens has no plate, and the ISS plate
-    // holds the bottom-right (#94). Never compact: CARTO's credit must not be "hidden,
+    // Bottom-left, with the legend stacked above it (#384). Never compact: CARTO's credit must not be "hidden,
     // faded or behind a click", and MapLibre folds a compact control (or, left unset, any
     // control on a narrow map) behind a button after the first drag (#179).
     map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-left')

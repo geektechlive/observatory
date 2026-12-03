@@ -147,9 +147,16 @@ for (const { width, height } of SIZES) {
     await expect(credits).not.toContainText('GPM IMERG')
     await expect(credits).not.toContainText(ACK)
   })
+}
 
-  // The legend covers the credit once the long acknowledgment is up: #384.
-  test(`the credit is clear of the legend with Rain on at ${String(width)} px (#384)`, async ({
+// The legend covered the credit once the long acknowledgment was up (#384). Short laptop screens
+// too: the map's height follows the viewport there.
+for (const { width, height } of [
+  ...SIZES,
+  { width: 1366, height: 650 },
+  { width: 1280, height: 720 },
+]) {
+  test(`the credit is clear of the legend with Rain on at ${String(width)} x ${String(height)} (#384)`, async ({
     page,
   }) => {
     await openHazardsMap(page, width, height)
@@ -158,6 +165,9 @@ for (const { width, height } of SIZES) {
     })
     await page.getByRole('switch', { name: 'Rain' }).click()
     await expect(page.locator('.maplibregl-ctrl-attrib-inner')).toContainText(ACK)
+    // On a short screen the credit is below the panel's fold, reached by scrolling the panel as
+    // on a phone; what must never happen is the legend (or anything else) over it.
+    await page.locator('.maplibregl-ctrl-attrib').scrollIntoViewIfNeeded()
     expect(await coveredPoints(page)).toEqual([])
   })
 }
