@@ -116,7 +116,16 @@ export function Chrome({
             <span className={styles.dot ?? ''} aria-hidden="true" />
             <span className={styles.liveWord ?? ''}>{STATUS_WORD[status]}</span>
           </p>
-          <p className={styles.time ?? ''} data-clock="" data-real-time={realTime ? '' : undefined}>
+          {/* Ticks every second and is essential (WCAG 2.2.2, ADR 0040's 2026-12-02 addendum, #370):
+              never a live region, so a screen reader finds it by its name and reads it on request. */}
+          <p
+            className={styles.time ?? ''}
+            role="group"
+            aria-label="Scene date and time, UTC"
+            aria-live="off"
+            data-clock=""
+            data-real-time={realTime ? '' : undefined}
+          >
             <span className={styles.timeLabel ?? ''}>{clock.label}</span>
             <span>{clock.date}</span>
             <span>{clock.time} UTC</span>
