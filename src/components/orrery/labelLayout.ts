@@ -446,7 +446,11 @@ function placeLabels(
     const overDots = item.priority
       ? PRIORITY_SLOTS.find((dy) => !blockedNoDots(boxAt(dy, dx)))
       : undefined
-    const dy = free?.dy ?? overDots ?? (item.mustShow ? (SLOTS.at(-1) ?? 0) : undefined)
+    // The voice subject holds out against other labels, never against furniture: under a panel
+    // (the expanded Today hub, #369) it would show through the panel's text, so it hides.
+    const clearOfFurniture = (s: number) => !obstacles.some((o) => overlaps(boxAt(s, dx), o))
+    const forced = item.mustShow ? [SLOTS.at(-1) ?? 0, ...SLOTS].find(clearOfFurniture) : undefined
+    const dy = free?.dy ?? overDots ?? forced
     if (dy === undefined) continue
     placed.push(boxAt(dy, dx))
     shown.set(item.key, dx === 0 ? { dy } : { dy, dx })
