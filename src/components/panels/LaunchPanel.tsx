@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { DataAge } from '@/components/ui/DataAge'
 import { GlassPanel } from '@/components/ui/GlassPanel'
+import { NoValue } from '@/components/ui/NoValue'
 import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { RocketLaunchCredit } from '@/components/ui/RocketLaunchCredit'
@@ -179,7 +180,9 @@ export function LaunchPanel() {
                 />
                 <span className={styles.headerVehicle ?? ''}>{vehicle}</span>
                 <span className={styles.headerMeta ?? ''}>{meta}</span>
-                <span className={styles.headerDate ?? ''}>{formatDate(launch)}</span>
+                <span className={styles.headerDate ?? ''}>
+                  {formatDate(launch) === NO_VALUE ? <NoValue /> : formatDate(launch)}
+                </span>
                 <span className={styles.chevron ?? ''} aria-hidden="true">
                   {isOpen ? '▲' : '▼'}
                 </span>

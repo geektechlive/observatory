@@ -1,4 +1,4 @@
-import { NO_VALUE } from '@/lib/noValue'
+import { NoValue } from '@/components/ui/NoValue'
 
 import styles from './lens.module.css'
 
@@ -45,11 +45,11 @@ export function IssPlate({
       <span className={styles.engrave ?? ''}>ISS-1 · UNITY</span>
       <span className={styles.readout ?? ''}>
         <span className={styles.signal ?? ''}>
-          {altKm !== undefined ? altKm.toFixed(1) : NO_VALUE}
+          {altKm !== undefined ? altKm.toFixed(1) : <NoValue />}
         </span>
         <span className={styles.unit ?? ''}>km</span>{' '}
         <span className={styles.signal ?? ''}>
-          {velKmH !== undefined ? (velKmH / KMH_PER_KMS).toFixed(2) : NO_VALUE}
+          {velKmH !== undefined ? (velKmH / KMH_PER_KMS).toFixed(2) : <NoValue />}
         </span>
         <span className={styles.unit ?? ''}>km/s</span>
       </span>

@@ -121,6 +121,10 @@ describe('SolarRegionsPanel', () => {
     const unissued = within(big as HTMLElement).getAllByTitle(/not yet issued by swpc/i)
     expect(unissued).toHaveLength(2)
     expect(unissued.every((c) => c.textContent === '–')).toBe(true)
+    // A screen reader hears "not yet issued", not a dash (#371).
+    expect(within(big as HTMLElement).getAllByRole('img', { name: 'not yet issued' })).toHaveLength(
+      2,
+    )
     expect(screen.getByText(/early reports/i)).toBeTruthy()
   })
 

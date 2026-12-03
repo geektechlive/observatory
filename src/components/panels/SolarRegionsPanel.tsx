@@ -63,7 +63,11 @@ interface RegionsData {
 
 /** A value SWPC hasn't issued yet on an early day (#213). */
 function Unissued() {
-  return <span title="Not yet issued by SWPC">{NO_VALUE}</span>
+  return (
+    <span role="img" aria-label="not yet issued" title="Not yet issued by SWPC">
+      {NO_VALUE}
+    </span>
+  )
 }
 
 function Regions({
@@ -107,10 +111,11 @@ function OddsCell({
 }: {
   value: number | null
   preliminary: boolean
-  /** What a value SWPC never issued reads as: the console's em dash, the preview's en dash. */
+  /** What a value SWPC never issued reads as; the shared `NO_VALUE` is spoken as "no data" (#371). */
   missing?: string
 }) {
-  return <td>{value !== null ? `${String(value)}%` : preliminary ? <Unissued /> : missing}</td>
+  const absent = missing === NO_VALUE ? <NoValue /> : missing
+  return <td>{value !== null ? `${String(value)}%` : preliminary ? <Unissued /> : absent}</td>
 }
 
 interface RegionTableProps {
@@ -190,7 +195,15 @@ function RegionRows({ items, validAt, preliminary, extended }: RegionTableProps)
             <td>{r.area ?? <NoValue />}</td>
             <td>{r.spots ?? <NoValue />}</td>
             {extended && <td>{r.spotClass ?? (preliminary ? <Unissued /> : <NoValue />)}</td>}
-            <td>{preliminary && r.magClass === null ? <Unissued /> : magClassWords(r.magClass)}</td>
+            <td>
+              {preliminary && r.magClass === null ? (
+                <Unissued />
+              ) : r.magClass ? (
+                magClassWords(r.magClass)
+              ) : (
+                <NoValue />
+              )}
+            </td>
             {extended && <OddsCell value={r.c} preliminary={preliminary} missing={NO_VALUE} />}
             <OddsCell value={r.m} preliminary={preliminary} missing={NO_VALUE} />
             {extended && (
