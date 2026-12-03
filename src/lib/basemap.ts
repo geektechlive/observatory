@@ -52,7 +52,10 @@ export function warmBasemapPaint(layer: { id: string; type: string }): PaintOver
 
 /**
  * Glyph font stack for symbol layers we add on top of the CARTO style (the ISS label, #379).
- * CARTO serves only the stacks its own styles name; see tests/unit/basemap.test.ts.
+ * CARTO's glyph server answers 404 for a font name it does not host (the old 'Open Sans Semibold'
+ * and 'Arial Unicode MS Bold'); this is a stack CARTO's own dark-matter style uses, so every name in
+ * it is hosted. The test pins it to that style's list as a conservative choice; see
+ * tests/unit/basemap.test.ts.
  */
 export const ISS_LABEL_FONT: string[] = [
   'Montserrat SemiBold',
