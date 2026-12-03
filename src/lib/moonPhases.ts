@@ -99,7 +99,10 @@ export function nextPhases(afterMs: number, count: number): MoonPhase[] {
   const kNow = (afterMs / DAY_MS + UNIX_JD - 2451550.09766) / SYNODIC_DAYS
   let step = Math.floor((kNow - 1) * 4)
   const out: MoonPhase[] = []
-  while (out.length < count) {
+  // Bounded by count, not by the date: a NaN `afterMs` compares false for ever and once spun the
+  // loop without end (#381). Every four steps pass a lunation, so count + 8 lunations is ample.
+  const maxSteps = (count + 8) * 4
+  for (let walked = 0; walked < maxSteps && out.length < count; walked += 1) {
     const ms = toMs(phaseJde(step / 4))
     if (ms > afterMs) {
       out.push({ phase: NAMES[((step % 4) + 4) % 4] ?? 'New Moon', ms })

@@ -6,15 +6,22 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { computeSunMoon } from '@/lib/sunMoonCompute'
+import { nextPhases } from '@/lib/moonPhases'
+import { computeSunMoon, formatLocal } from '@/lib/sunMoonCompute'
 import { SunMoonSchema } from '@/schemas/sunMoon'
 
+import lat20Tz5 from './fixtures/usno-20n90e-2026-12-01-tz5.json'
+import lat20Tz7 from './fixtures/usno-20n90e-2026-12-01-tz7.json'
 import arcticJun from './fixtures/usno-70n-2026-06-21.json'
 import arcticDec from './fixtures/usno-70n-2026-12-21.json'
+import auckland from './fixtures/usno-auckland-2026-12-02.json'
 import chicago from './fixtures/usno-chi-2026-12-02.json'
 import greenwich from './fixtures/usno-greenwich-2026-12-02.json'
 import nyc from './fixtures/usno-nyc-2026-06-21.json'
 import sydney from './fixtures/usno-sydney-2026-12-07.json'
+import sydneyNewTz0 from './fixtures/usno-sydney-2026-12-09-tz0.json'
+import sydneyNewTz11 from './fixtures/usno-sydney-2026-12-09-tz11.json'
+import tokyoFull from './fixtures/usno-tokyo-2026-12-24.json'
 import tokyo from './fixtures/usno-tokyo-2026-12-26.json'
 
 interface Usno {
@@ -71,6 +78,15 @@ const CASES = [
   ['New York, 21 Jun 2026', nyc, '2026-06-21'],
   ['Sydney, 7 Dec 2026', sydney, '2026-12-07'],
   ['Tokyo, 26 Dec 2026', tokyo, '2026-12-26'],
+  // curphase on the principal-phase days (USNO: "New Moon", "Full Moon", "Third Quarter"), and
+  // the same place on neighbouring offsets, where noon falls at a different instant.
+  ['Sydney, 9 Dec 2026 (tz 11, New Moon)', sydneyNewTz11, '2026-12-09'],
+  ['Sydney, 9 Dec 2026 (tz 0, New Moon)', sydneyNewTz0, '2026-12-09'],
+  ['Tokyo, 24 Dec 2026 (Full Moon)', tokyoFull, '2026-12-24'],
+  ['20N 90E, 1 Dec 2026 (tz 5, Third Quarter)', lat20Tz5, '2026-12-01'],
+  ['20N 90E, 1 Dec 2026 (tz 7, Waning Gibbous)', lat20Tz7, '2026-12-01'],
+  // A zone 13 hours ahead: the Sun's transit must stay on the local day.
+  ['Auckland, 2 Dec 2026 (tz 13)', auckland, '2026-12-02'],
 ] as const
 
 describe('computeSunMoon against pinned USNO answers', () => {
@@ -142,4 +158,41 @@ describe('computeSunMoon where the Sun does not rise or set', () => {
     expect(got.moon.rise).toBeNull()
     expect(got.moon.set).toBeNull()
   })
+})
+
+describe('computeSunMoon edges', () => {
+  it('a time at 23:59:40 stays on its own day: 23:59, never 00:00 of the computed day', () => {
+    expect(formatLocal(Date.UTC(2026, 11, 2, 23, 59, 40), 0)).toBe('23:59')
+    expect(formatLocal(Date.UTC(2026, 11, 2, 10, 59, 40), 0)).toBe('11:00')
+  })
+
+  it('the phase walk ends on a NaN date (the hang behind a bad input)', () => {
+    // Before the fix this call never returned. A synchronous loop cannot be timed out by
+    // vitest, so the guard is this bounded answer, not a per-test timeout.
+    expect(nextPhases(Number.NaN, 8)).toEqual([])
+  })
+
+  it('keeps the Sun transit on the local day in a zone 13 hours ahead', () => {
+    const got = computeSunMoon({ lat: -36.85, lon: 174.76, tz: 13, date: '2026-12-02' })
+    // Local solar noon in Auckland in early December is about 13:10 NZDT.
+    const [h = 0, m = 0] = (got.sun.transit ?? '').split(':').map(Number)
+    expect(h * 60 + m).toBeGreaterThan(12 * 60 + 40)
+    expect(h * 60 + m).toBeLessThan(13 * 60 + 40)
+  })
+
+  it.each([
+    ['a malformed date', { lat: 0, lon: 0, tz: 0, date: 'tomorrow' }],
+    ['an impossible date', { lat: 0, lon: 0, tz: 0, date: '2026-13-45' }],
+    ['a zone past +14', { lat: 0, lon: 0, tz: 99, date: '2026-12-02' }],
+    ['a latitude past the pole', { lat: 123, lon: 0, tz: 0, date: '2026-12-02' }],
+    ['a NaN longitude', { lat: 0, lon: Number.NaN, tz: 0, date: '2026-12-02' }],
+  ])(
+    'throws rather than answering NaN, or spinning, for %s',
+    (_name, query) => {
+      // A bad input once hung the run: nextPhases looped on a NaN date for ever (#381). The
+      // timeout keeps a regression a failure, not an hour of CPU holding the shared test lock.
+      expect(() => computeSunMoon(query)).toThrow(RangeError)
+    },
+    5000,
+  )
 })

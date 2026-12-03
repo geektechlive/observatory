@@ -11,8 +11,10 @@ import { MoonDisc } from '../MoonDisc'
 /**
  * Now (#286): the phase and how much of the disc is lit, when the Moon rises and sets, the next
  * phase, then the Inspector's card for the Moon so nothing it showed is lost. Phase and rise and
- * set come from USNO through `/api/sun-moon`; with no answer the tab says so and the next phase
- * (worked out here, not fetched) and the card are still shown. Rise and set are for the visitor's
+ * set come from USNO through `/api/sun-moon`. When USNO does not answer, `useSunMoon` computes them
+ * in the browser (#381, ADR 0041) and the tab says so in place of the USNO credit; only if that
+ * cannot load either does the tab say it is unavailable. The next phase (worked out here, not
+ * fetched) and the card are shown in every case. Rise and set are for the visitor's
  * place when they share it, else for Greenwich, in the browser's own clock: the label says which.
  */
 /** The next phase is a day away at the nearest: a minute's refresh keeps it current. */

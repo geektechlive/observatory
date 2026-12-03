@@ -64,6 +64,21 @@ describe('computed-locally note', () => {
     expect(screen.getByText(/JPL Horizons/)).toBeTruthy()
   })
 
+  it('the Moon Now tab still says so when USNO fails and the compute cannot load either', () => {
+    hooks.useSunMoon.mockReturnValue({
+      data: undefined,
+      error: new Error('Sun/Moon fetch failed: 503'),
+      isPending: false,
+      isError: true,
+      isFallbackLocation: true,
+      geoStatus: 'idle',
+      requestLocation: vi.fn(),
+    })
+    render(<MoonNowTab objectKey="naif:301">{null}</MoonNowTab>)
+    expect(screen.getByText(/USNO service is not answering/)).toBeTruthy()
+    expect(screen.queryByText(NOTE)).toBeNull()
+  })
+
   it('the Moon Now tab keeps the USNO credit when USNO answered', () => {
     answer(sunMoon())
     render(<MoonNowTab objectKey="naif:301">{null}</MoonNowTab>)

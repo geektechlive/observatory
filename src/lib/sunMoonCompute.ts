@@ -40,12 +40,10 @@ const CIVIL_H0 = -6
 const MOON_PARALLAX_FACTOR = 0.7275
 const REFRACTION_DEG = 34 / 60
 const EARTH_RADIUS_KM = 6378.14
-/**
- * Within this of local noon, the day's phase is named for a principal phase. USNO called
- * 2026-06-21 at New York "Waxing Crescent" with First Quarter at 17:55 that day (5.9 h after
- * noon), so the window is short of that; the exact rule USNO uses is not published.
- */
-const PHASE_NAME_WINDOW_MS = 3 * HOUR_MS
+/** Dates are YYYY-MM-DD; the endpoint takes a zone in [-12, 14]. */
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const MIN_TZ = -12
+const MAX_TZ = 14
 
 const sin = (deg: number) => Math.sin(deg * RAD)
 const cos = (deg: number) => Math.cos(deg * RAD)
@@ -242,11 +240,10 @@ function crossings(
   const out: Crossings = { rise: null, set: null }
   let prevMs = startMs
   let prev = altOf(prevMs) - h0
-  for (
-    let ms = startMs + SAMPLE_MS;
-    ms <= endMs && (out.rise === null || out.set === null);
-    ms += SAMPLE_MS
-  ) {
+  // Counted, not compared against `endMs`: a time that is NaN must never keep a loop alive.
+  const steps = Math.ceil((endMs - startMs) / SAMPLE_MS)
+  for (let n = 1; n <= steps && (out.rise === null || out.set === null); n += 1) {
+    const ms = startMs + n * SAMPLE_MS
     const cur = altOf(ms) - h0
     if (prev < 0 !== cur < 0) {
       const rising = cur >= 0
@@ -279,9 +276,17 @@ function sunTransit(guessMs: number, lon: number): number {
   return ms
 }
 
-function formatLocal(ms: number | null, tz: number): string | null {
+/**
+ * "HH:MM" on the clock `tz` hours ahead of UTC, rounded to the nearest minute like USNO's, except
+ * that a time within 30 s of the next local midnight is floored so it stays on its own day
+ * (23:59:40 reads 23:59, never 00:00 of the day it was computed for).
+ */
+export function formatLocal(ms: number | null, tz: number): string | null {
   if (ms === null) return null
-  const minutes = Math.round((ms + tz * HOUR_MS) / MINUTE_MS)
+  const local = ms + tz * HOUR_MS
+  const rounded = Math.round(local / MINUTE_MS)
+  const sameDay = Math.floor((rounded * MINUTE_MS) / DAY_MS) === Math.floor(local / DAY_MS)
+  const minutes = sameDay ? rounded : Math.floor(local / MINUTE_MS)
   const d = new Date(minutes * MINUTE_MS)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`
@@ -291,6 +296,21 @@ function formatLocalDate(ms: number, tz: number): string {
   const d = new Date(ms + tz * HOUR_MS)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${String(d.getUTCFullYear())}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
+}
+
+/**
+ * USNO's `curphase` word from the whole-percent illumination at local noon. USNO does not publish
+ * its rule; this one is fitted to the 13 pinned answers (tests/unit/fixtures/usno-*.json: New,
+ * Full and Third Quarter days and ordinary ones) and every one agrees. 0 is New
+ * Moon, 100 Full Moon, 50 a quarter (First when waxing, and "Third" when waning, which is USNO's
+ * `curphase` word where its `closestphase` says "Last Quarter"), else Crescent below 50, Gibbous
+ * above. A disagreeing USNO answer becomes a new fixture before this changes.
+ */
+function phaseName(fracIllum: number, waxing: boolean): string {
+  if (fracIllum === 0) return 'New Moon'
+  if (fracIllum === 100) return 'Full Moon'
+  if (fracIllum === 50) return waxing ? 'First Quarter' : 'Third Quarter'
+  return `${waxing ? 'Waxing' : 'Waning'} ${fracIllum < 50 ? 'Crescent' : 'Gibbous'}`
 }
 
 function phaseAt(ms: number, tz: number) {
@@ -305,9 +325,7 @@ function phaseAt(ms: number, tz: number) {
   const near = nextPhases(ms - 8 * DAY_MS, 8).reduce((best, p) =>
     Math.abs(p.ms - ms) < Math.abs(best.ms - ms) ? p : best,
   )
-  const named = Math.abs(near.ms - ms) <= PHASE_NAME_WINDOW_MS
-  const shape = fracIllum < 50 ? 'Crescent' : 'Gibbous'
-  const curPhase = named ? near.phase : `${waxing ? 'Waxing' : 'Waning'} ${shape}`
+  const curPhase = phaseName(fracIllum, waxing)
   return {
     curPhase,
     fracIllum,
@@ -319,20 +337,39 @@ function phaseAt(ms: number, tz: number) {
   }
 }
 
-export function computeSunMoon({ lat, lon, tz, date }: ComputeQuery): SunMoon {
+/** Throws RangeError unless the query is one the endpoint itself would accept. */
+function assertValid({ lat, lon, tz, date }: ComputeQuery): [number, number, number] {
+  const [y = 0, mo = 0, d = 0] = DATE_PATTERN.test(date) ? date.split('-').map(Number) : []
+  const asDate = new Date(Date.UTC(y, mo - 1, d))
+  const isRealDate =
+    asDate.getUTCFullYear() === y && asDate.getUTCMonth() === mo - 1 && asDate.getUTCDate() === d
+  if (!isRealDate) throw new RangeError(`date must be a real YYYY-MM-DD, got "${date}"`)
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90)
+    throw new RangeError('lat must be in [-90, 90]')
+  if (!Number.isFinite(lon) || lon < -180 || lon > 180)
+    throw new RangeError('lon must be in [-180, 180]')
+  if (!Number.isFinite(tz) || tz < MIN_TZ || tz > MAX_TZ)
+    throw new RangeError(`tz must be in [${String(MIN_TZ)}, ${String(MAX_TZ)}]`)
+  return [y, mo, d]
+}
+
+export function computeSunMoon(query: ComputeQuery): SunMoon {
+  const { lat, lon, tz, date } = query
+  const [y, mo, d] = assertValid(query)
   // The server rounds the place to 2 decimals so neighbours share an entry; match it.
   const latR = Number(lat.toFixed(2))
   const lonR = Number(lon.toFixed(2))
-  const [y = 0, mo = 1, d = 1] = date.split('-').map(Number)
-  const startMs = Date.UTC(y, mo - 1, d) - tz * HOUR_MS
+  const utcMidnight = Date.UTC(y, mo - 1, d)
+  const startMs = utcMidnight - tz * HOUR_MS
   const endMs = startMs + DAY_MS
   const noonMs = startMs + DAY_MS / 2
 
   const sunAlt = (ms: number) => altitude(sunPosition(ms), ms, latR, lonR)
   const rs = crossings(sunAlt, SUN_H0, startMs, endMs)
   const civil = crossings(sunAlt, CIVIL_H0, startMs, endMs)
-  // Mean solar noon at this longitude is the Newton start.
-  const transit = sunTransit(noonMs - (lonR / 15) * HOUR_MS, lonR)
+  // Mean solar noon of this calendar date at this longitude is the Newton start; it does not
+  // depend on the zone, so a zone far from the longitude's own cannot pull it to another day.
+  const transit = sunTransit(utcMidnight + 12 * HOUR_MS - (lonR / 15) * HOUR_MS, lonR)
 
   const moonAlt = (ms: number) => {
     const moon = moonPosition(ms)

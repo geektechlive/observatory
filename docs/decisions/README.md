@@ -48,3 +48,4 @@ that makes the decision.
 | [0038](0038-the-fly-in-happens-in-the-orrery.md)                  | The fly-in happens in the orrery itself: an ease to true scale, then one flight                               | #268           |
 | [0039](0039-the-control-rail-folds-its-layer-groups.md)           | The control rail folds its layer groups, and each switch hint is one line                                     | #273           |
 | [0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md) | The orrery is the home page; the data lives at destinations inside it, behind a preview switch until the flip | #274, #276     |
+| [0041](0041-sun-and-moon-times-fall-back-to-the-browser.md)       | Sun and Moon times fall back to the browser when USNO is down; the endpoint still answers 503                 | #381, #307     |

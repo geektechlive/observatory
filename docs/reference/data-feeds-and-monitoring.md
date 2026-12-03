@@ -257,6 +257,22 @@ mean day to day:
   caused by a contract failure, or one older than 2 h.
 - Per-colo and evictable like the rest of the Cache API, so this is best effort, not a guarantee.
 
+## The Sun and Moon browser fallback (#381, ADR 0041)
+
+- `fetchSunMoon` (`src/lib/api/sunMoon.ts`) computes the times in the browser on a 429, a 5xx or a
+  thrown fetch, through a dynamic import of `src/lib/sunMoonCompute.ts` (one lazy chunk, about
+  2.4 kB gzip). The answer has `computed: true`; the panel and the Moon's Now tab say so and drop
+  the USNO credit while it is in use.
+- **`/api/sun-moon` still answers 503 with `X-Error-Kind` during a USNO outage**, so the health
+  check still pages. Never make the Function answer with computed data.
+- The hook reports the feed `degraded` while computed and re-asks every 2 minutes (past the 60 s
+  negative cache and both rate limits).
+- The compute module throws `RangeError` on a malformed date or an out-of-range place or zone; the
+  fetcher logs a throw with `console.warn` and surfaces the original failure.
+- USNO's phase-name rule is unpublished. The compute uses a rule fitted to the pinned fixtures
+  (noon illumination rounded: 0 New Moon, 100 Full Moon, 50 First or Third Quarter, else
+  Crescent or Gibbous): a disagreeing USNO answer becomes a new fixture first.
+
 ## The health check (`scripts/check-health.mjs`)
 
 - **Every source in `health.ts` is probed or on a list (#307).** `/api/sun-moon` had a contract

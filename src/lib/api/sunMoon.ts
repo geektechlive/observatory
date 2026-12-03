@@ -11,19 +11,30 @@ export interface SunMoonQuery {
 
 /**
  * The browser's own answer for when the endpoint cannot give one (#381). The compute code loads
- * here and nowhere else, so it stays out of the first load. If it cannot load either (the visitor
- * is offline), the original failure is the error to show.
+ * here and nowhere else, so it stays out of the first load. Whatever goes wrong, the visitor sees
+ * the endpoint's failure, which is the real news: a chunk that will not load (offline) is quiet,
+ * and a throw inside the compute is a bug, so its real error goes to the console first.
  */
 async function computeLocally(query: SunMoonQuery, failure: Error): Promise<SunMoon> {
+  let compute: (q: SunMoonQuery) => SunMoon
   try {
-    const { computeSunMoon } = await import('@/lib/sunMoonCompute')
-    return computeSunMoon(query)
+    compute = (await import('@/lib/sunMoonCompute')).computeSunMoon
   } catch {
+    throw failure
+  }
+  try {
+    return compute(query)
+  } catch (err) {
+    console.warn('[sun-moon] the browser fallback failed', err)
     throw failure
   }
 }
 
-/** A 5xx is USNO or our Function failing; a 4xx is our own bad request and no fallback fixes it. */
+/**
+ * Our own bad request (a 4xx) is not papered over. 429 is a rate limiter answering on `/api/`,
+ * and a 5xx is USNO or our Function failing: both are the endpoint being unavailable.
+ */
+const RATE_LIMITED = 429
 const FIRST_SERVER_ERROR = 500
 
 export async function fetchSunMoon(query: SunMoonQuery): Promise<SunMoon> {
@@ -42,7 +53,9 @@ export async function fetchSunMoon(query: SunMoonQuery): Promise<SunMoon> {
   }
   if (!res.ok) {
     const failure = new Error(`Sun/Moon fetch failed: ${String(res.status)}`)
-    if (res.status >= FIRST_SERVER_ERROR) return computeLocally(query, failure)
+    if (res.status === RATE_LIMITED || res.status >= FIRST_SERVER_ERROR) {
+      return computeLocally(query, failure)
+    }
     throw failure
   }
   const json: unknown = await res.json()
