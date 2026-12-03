@@ -23,12 +23,12 @@ export interface ViewMeta {
 export const VIEW_META: Record<ConsoleView, ViewMeta> = {
   earth: {
     path: '/',
-    title: 'Observatory: live ISS tracker, 3D orrery and space weather',
-    subtitle: 'Earth watch, live NASA and NOAA feeds',
+    title: 'Observatory: live 3D orrery, ISS tracker and space weather',
+    subtitle: 'The solar system, with live NASA and NOAA data',
   },
   orrery: {
     path: '/orrery/',
-    title: 'Orrery: 3D solar system with live spacecraft · Observatory',
+    title: 'Observatory: live 3D orrery, ISS tracker and space weather',
     subtitle: 'The solar system in 3D, with live spacecraft',
   },
   sun: {

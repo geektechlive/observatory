@@ -2,19 +2,13 @@ import { useAbout } from './aboutStore'
 import styles from './chrome.module.css'
 
 /**
- * The foot of the home (#288): the preview's badge with the way out, and the footer's credits, the
- * same words and links as the classic `Footer` (`tests/unit/chrome-credits.test.tsx` pins them),
- * with a link to About, which lists every source. Written for look A, not reused: the classic
- * Footer is copper and lives in the entry.
+ * The foot of the home (#288): the credits (`tests/unit/chrome-credits.test.tsx` pins the words and
+ * links), with a link to About, which lists every source.
  */
 export function Credits() {
   const showAbout = useAbout((s) => s.show)
   return (
     <footer className={styles.credits ?? ''} data-credits="">
-      <p className={styles.badge ?? ''}>
-        <span>Preview</span>
-        <a href="/?next=0">Leave preview</a>
-      </p>
       <p className={styles.creditLine ?? ''}>
         <span>Inspired by</span>
         <a

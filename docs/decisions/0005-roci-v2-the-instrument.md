@@ -1,6 +1,6 @@
 # 0005. The visual direction is ROCI Retrofit v2, "the Instrument"
 
-Status: Superseded by ADR 0040 (2026-11-27); in force for the default site until the flip (#292) · Date: 2026-10-10
+Status: Superseded by ADR 0040 (2026-11-27); no longer in force since the flip (#292, 2026-12-03) · Date: 2026-10-10
 
 ## Context
 

@@ -168,7 +168,7 @@
 }
 
 /* On a phone the centred counter leaves no room beside it: Skip goes to the top corner, which the
-   Preview badge (hidden while the sweep runs) would otherwise hold. */
+   corner block would otherwise hold. */
 @media (width <= 600px) {
   .skip {
     top: var(--space-5);

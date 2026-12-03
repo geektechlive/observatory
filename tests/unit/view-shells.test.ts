@@ -1,15 +1,28 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 // @ts-expect-error plain ESM script, no type declarations
 import * as shells from '../../scripts/view-shells.mjs'
+import { ALL_VIEWS_ARE_HOME } from '../../src/lib/routeMap'
 import { CONSOLE_VIEWS, type ConsoleView, SITE_ORIGIN, VIEW_META } from '../../src/lib/viewMeta'
 
 const renderShell = (shells as { renderShell: (html: string, view: ConsoleView) => string })
   .renderShell
 const shellViews = (shells as { shellViews: ConsoleView[] }).shellViews
+
+// The flip (#292, done 2026-12-03): `/` is the orrery, so `/orrery/` puts its canonical on `/`, and
+// the home's poster (static HTML the build writes into dist/index.html, #332) must not reach
+// another shell.
+interface FlipShells {
+  renderShell: (html: string, view: ConsoleView, flipped?: boolean) => string
+  canonicalPath: (view: ConsoleView, flipped?: boolean) => string
+  indexablePaths: (flipped?: boolean) => string[]
+  POSTER_START: string
+  POSTER_END: string
+}
+const flip = shells as unknown as FlipShells
 
 // The static shells (ADR 0036, #232): each view's URL answers HTML that already says what the
 // view is. `pnpm verify` runs unit tests before the build, so they render from the source
@@ -40,7 +53,9 @@ describe('the view list', () => {
     const paths = CONSOLE_VIEWS.map((v) => VIEW_META[v].path)
     expect(new Set(paths).size).toBe(5)
     expect(paths).toEqual(['/', '/orrery/', '/sun/', '/sky/', '/orbit/'])
-    expect(new Set(CONSOLE_VIEWS.map((v) => VIEW_META[v].title)).size).toBe(5)
+    // `/orrery/` shares the home's title: it canonicals to `/` and must not compete with it.
+    expect(VIEW_META.orrery.title).toBe(VIEW_META.earth.title)
+    expect(new Set(CONSOLE_VIEWS.map((v) => VIEW_META[v].title)).size).toBe(4)
     expect(new Set(CONSOLE_VIEWS.map((v) => VIEW_META[v].subtitle)).size).toBe(5)
   })
 
@@ -52,11 +67,12 @@ describe('the view list', () => {
 
 describe.each(shellViews)('the %s shell', (view) => {
   const html = shell(view)
-  const url = `${SITE_ORIGIN}${VIEW_META[view].path}`
+  const url = `${SITE_ORIGIN}${flip.canonicalPath(view)}`
 
   it('has its own title, in step with document.title', () => {
     expect(title(html)).toBe(VIEW_META[view].title)
-    expect(title(html)).not.toBe(title(indexHtml))
+    // `/orrery/` canonicals to `/`, so it carries the home's title on purpose.
+    if (view !== 'orrery') expect(title(html)).not.toBe(title(indexHtml))
   })
 
   it('has its own description, not the home page’s', () => {
@@ -66,7 +82,7 @@ describe.each(shellViews)('the %s shell', (view) => {
     expect(description).not.toBe(meta(indexHtml, 'name', 'description'))
   })
 
-  it('points the canonical, og:url at its own trailing-slash URL', () => {
+  it('points the canonical, og:url at its canonical trailing-slash URL', () => {
     expect(canonical(html)).toBe(url)
     expect(meta(html, 'property', 'og:url')).toBe(url)
   })
@@ -111,50 +127,36 @@ describe.each(shellViews)('the %s shell', (view) => {
   })
 })
 
-describe('the orrery shell’s share card (#255)', () => {
-  const html = shell('orrery')
-
-  it('previews as the orrery, not the Earth globe', () => {
-    expect(meta(html, 'property', 'og:image')).toBe(`${SITE_ORIGIN}/og-orrery.png`)
-    expect(meta(html, 'property', 'og:image:alt')).toMatch(/orrery/i)
-    expect(meta(html, 'property', 'og:image:alt')).not.toMatch(/globe/i)
-  })
-
-  it('is a real 1200x630 PNG under 300 KB', () => {
-    const png = readFileSync(join(ROOT, 'public', 'og-orrery.png'))
-    expect(png.subarray(1, 4).toString('ascii')).toBe('PNG')
-    expect(png.readUInt32BE(16)).toBe(1200)
-    expect(png.readUInt32BE(20)).toBe(630)
-    expect(png.length).toBeLessThan(300 * 1024)
-  })
-
-  it('leaves the other shells on the home card', () => {
-    for (const view of shellViews.filter((v) => v !== 'orrery')) {
+describe('the shells share the home card (#292)', () => {
+  it('every shell previews as the home does', () => {
+    for (const view of shellViews) {
       expect(meta(shell(view), 'property', 'og:image')).toBe(
         meta(indexHtml, 'property', 'og:image'),
       )
+      expect(meta(shell(view), 'name', 'twitter:image')).toBe(
+        meta(indexHtml, 'name', 'twitter:image'),
+      )
+      expect(meta(shell(view), 'property', 'og:image:alt')).toBe(
+        meta(indexHtml, 'property', 'og:image:alt'),
+      )
     }
+  })
+
+  it('the old per-view cards are gone', () => {
+    expect(existsSync(join(ROOT, 'public', 'og-orrery.png'))).toBe(false)
+    expect(existsSync(join(ROOT, 'public', 'og-image.png'))).toBe(false)
   })
 })
 
-// The flip (#292, #289): `/` becomes the orrery, so `/orrery/` puts its canonical on `/`, and the
-// home's poster (static HTML the build writes into dist/index.html, #332) must not reach another
-// shell. Inert today: `ALL_VIEWS_ARE_HOME` is false, so no shell changes until it flips.
-interface FlipShells {
-  renderShell: (html: string, view: ConsoleView, flipped?: boolean) => string
-  canonicalPath: (view: ConsoleView, flipped?: boolean) => string
-  indexablePaths: (flipped?: boolean) => string[]
-  POSTER_START: string
-  POSTER_END: string
-}
-const flip = shells as unknown as FlipShells
-
-describe('the flip is inert until its constant is set (#289)', () => {
-  it('renders every shell as today by default', () => {
+describe('the flip is set (#289, #292)', () => {
+  it('renders every shell flipped by default', () => {
+    expect(ALL_VIEWS_ARE_HOME).toBe(true)
     for (const view of shellViews) {
-      expect(flip.renderShell(indexHtml, view)).toBe(flip.renderShell(indexHtml, view, false))
+      expect(flip.renderShell(indexHtml, view)).toBe(flip.renderShell(indexHtml, view, true))
     }
-    expect(canonical(shell('orrery'))).toBe(`${SITE_ORIGIN}/orrery/`)
+    expect(canonical(shell('orrery'))).toBe(`${SITE_ORIGIN}/`)
+    // The unflipped shape is still what the function makes when asked.
+    expect(canonical(flip.renderShell(indexHtml, 'orrery', false))).toBe(`${SITE_ORIGIN}/orrery/`)
   })
 
   it('flipped, /orrery/ puts its canonical, og:url and app URL on /, and shares the home card', () => {
@@ -182,7 +184,7 @@ describe('the flip is inert until its constant is set (#289)', () => {
     expect(flip.canonicalPath('sun', true)).toBe('/sun/')
   })
 
-  it('has a sitemap and llms.txt that list the pages indexed now, and fail at the flip until edited', () => {
+  it('has a sitemap and llms.txt that list the pages indexed now', () => {
     const sitemap = readFileSync(join(ROOT, 'public', 'sitemap.xml'), 'utf8')
     const llms = readFileSync(join(ROOT, 'public', 'llms.txt'), 'utf8')
     const inSitemap = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
@@ -192,8 +194,8 @@ describe('the flip is inert until its constant is set (#289)', () => {
     const want = flip.indexablePaths().map((p) => `${SITE_ORIGIN}${p}`)
     expect(inSitemap).toEqual(want)
     expect(inLlms).toEqual(want)
-    // At the flip, the page that canonicals to `/` leaves both lists.
-    expect(flip.indexablePaths(true)).toEqual(['/', '/sun/', '/sky/', '/orbit/'])
+    // The page that canonicals to `/` is in neither list.
+    expect(want).toEqual(['/', '/sun/', '/sky/', '/orbit/'].map((p) => `${SITE_ORIGIN}${p}`))
   })
 })
 
@@ -228,8 +230,7 @@ describe('no shell carries the home poster (#289, spec "The opening as built")',
 })
 
 // The poster in the `/` shell (#332). The build writes it into dist/index.html only when the flip's
-// constant is set, so a default visitor's `/` is byte-for-byte what it was; source index.html never
-// has it. The CSP has no inline script, so a script could not decide per visitor (ADR 0040).
+// constant is set (it is, since #292); source index.html never has it.
 describe('the home shell carries the poster from the flip (#332)', () => {
   const renderHome = (
     shells as unknown as { renderHome: (html: string, flipped?: boolean) => string }
@@ -241,9 +242,9 @@ describe('the home shell carries the poster from the flip (#332)', () => {
       html.indexOf(flip.POSTER_END) + flip.POSTER_END.length,
     )
 
-  it('leaves the home exactly as it is while the constant is false', () => {
+  it('writes the poster by default, and leaves the home as it is unflipped', () => {
     expect(renderHome(indexHtml, false)).toBe(indexHtml)
-    expect(renderHome(indexHtml)).toBe(indexHtml)
+    expect(renderHome(indexHtml)).toBe(flipped)
     expect(flipped).not.toBe(indexHtml)
   })
 

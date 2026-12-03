@@ -384,7 +384,7 @@
   line-height: 1.5;
 }
 
-/* THE FOOT: the preview badge and the credits, a strip under the stage (a card in the page's flow
+/* THE FOOT: the credits, a strip under the stage (a card in the page's flow
    on a phone). */
 .credits {
   display: flex;
@@ -392,7 +392,7 @@
   min-height: var(--credits-h);
   gap: var(--space-2) var(--space-5);
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: var(--space-2) var(--space-5);
   border-top: 1px solid var(--next-rule-faint);
   background: var(--next-field);
@@ -407,12 +407,6 @@
   gap: var(--space-2) var(--space-3);
   align-items: center;
   margin: 0;
-}
-
-.badge {
-  font-weight: var(--next-weight-strong);
-  letter-spacing: var(--next-track-label);
-  text-transform: uppercase;
 }
 
 .credits a,
@@ -432,10 +426,6 @@
 .link:hover,
 .link:focus-visible {
   color: var(--next-ink);
-}
-
-.credits .badge a {
-  font-weight: var(--next-weight-body);
 }
 
 .sep {

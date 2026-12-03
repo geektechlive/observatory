@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8')
-const IMAGE = join(ROOT, 'public', 'og-image.png')
+const IMAGE = join(ROOT, 'public', 'og-next.png')
 const MAX_BYTES = 300 * 1024
 
 function meta(attr: 'property' | 'name', key: string): string | undefined {
@@ -15,7 +15,7 @@ function meta(attr: 'property' | 'name', key: string): string | undefined {
   return re.exec(html)?.[1]
 }
 
-describe('share image (#110)', () => {
+describe('share image (#110, the home’s card since the flip, #292)', () => {
   const png = readFileSync(IMAGE)
 
   it('is a real PNG, 1200 x 630', () => {
@@ -30,32 +30,9 @@ describe('share image (#110)', () => {
   })
 })
 
-describe('the redesign’s share card (#289), for the flip (#292)', () => {
-  const NEXT = join(ROOT, 'public', 'og-next.png')
-  const png = readFileSync(NEXT)
-
-  it('is a real PNG, 1200 x 630, under 300 KB', () => {
-    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
-    expect(png.readUInt32BE(16)).toBe(1200)
-    expect(png.readUInt32BE(20)).toBe(630)
-    expect(statSync(NEXT).size).toBeLessThan(MAX_BYTES)
-  })
-
-  it('is referenced by nothing yet: a share link must not show a home default visitors do not see', () => {
-    const files = [
-      join(ROOT, 'index.html'),
-      join(ROOT, 'scripts', 'view-shells.mjs'),
-      join(ROOT, 'public', 'llms.txt'),
-      join(ROOT, 'public', 'sitemap.xml'),
-      join(ROOT, 'src', 'lib', 'viewMeta.ts'),
-    ]
-    for (const file of files) expect(readFileSync(file, 'utf8')).not.toContain('og-next')
-  })
-})
-
 describe('share meta tags (#110)', () => {
   it('og and twitter point at the same image, with its size and type', () => {
-    const url = 'https://observatory.geektechlive.com/og-image.png'
+    const url = 'https://observatory.geektechlive.com/og-next.png'
     expect(meta('property', 'og:image')).toBe(url)
     expect(meta('name', 'twitter:image')).toBe(url)
     expect(meta('property', 'og:image:width')).toBe('1200')
@@ -70,11 +47,12 @@ describe('share meta tags (#110)', () => {
     expect(meta('name', 'twitter:image:alt')).toBe(meta('property', 'og:image:alt'))
   })
 
-  it('names the five views', () => {
+  it('names the places the orrery opens', () => {
     const description = meta('property', 'og:description') ?? ''
-    for (const view of ['Earth', 'Orrery', 'Sun', 'Sky', 'Orbit']) {
-      expect(description).toContain(view)
+    for (const place of ['Earth', 'Earth orbit', 'Sun', 'Moon', 'Mars']) {
+      expect(description).toContain(place)
     }
+    expect(description).not.toContain('Five views')
   })
 
   it('the title carries the main search terms and fits a results page (#181)', () => {

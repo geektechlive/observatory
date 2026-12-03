@@ -9,7 +9,10 @@ import { CONSOLE_VIEWS, SITE_ORIGIN, VIEW_META } from '../../src/lib/viewMeta'
 
 const PUBLIC = join(import.meta.dirname, '..', '..', 'public')
 const read = (name: string) => readFileSync(join(PUBLIC, name), 'utf8')
-const urls = CONSOLE_VIEWS.map((v) => `${SITE_ORIGIN}${VIEW_META[v].path}`)
+// Since the flip (#292) `/orrery/` canonicals to `/`, so it is in neither list.
+const urls = CONSOLE_VIEWS.filter((v) => v !== 'orrery').map(
+  (v) => `${SITE_ORIGIN}${VIEW_META[v].path}`,
+)
 
 describe('public/robots.txt', () => {
   const robots = read('robots.txt')
@@ -32,7 +35,7 @@ describe('public/robots.txt', () => {
 })
 
 describe('public/sitemap.xml', () => {
-  it('lists the five views, exactly', () => {
+  it('lists the four indexed pages, exactly (not /orrery/, which canonicals to /)', () => {
     const locs = [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
     expect(locs).toEqual(urls)
   })
@@ -45,9 +48,10 @@ describe('public/sitemap.xml', () => {
 describe('public/llms.txt', () => {
   const llms = read('llms.txt')
 
-  it('is short, and names the five views by URL', () => {
+  it('is short, and names the four indexed pages by URL', () => {
     expect(llms.split('\n').length).toBeLessThanOrEqual(20)
     for (const url of urls) expect(llms).toContain(`(${url})`)
+    expect(llms).not.toContain('/orrery/')
   })
 
   it('names the sources the README credits', () => {

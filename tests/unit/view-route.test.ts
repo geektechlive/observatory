@@ -71,24 +71,26 @@ describe('parseLocation', () => {
   })
 })
 
-describe('legacyTarget', () => {
+describe('legacyTarget: every old form goes to the home (#292)', () => {
   it.each([
-    ['#orrery?t=2012-08-25&focus=Mars', '/orrery/#t=2012-08-25&focus=Mars'],
-    ['#/orrery?focus=jupiter', '/orrery/#focus=jupiter'],
-    ['#orrery', '/orrery/'],
-    ['#earth?layers=iss', '/#layers=iss'],
-    ['#orbit?layers=fires', '/orbit/#layers=fires'],
+    ['/', '#orrery?t=2012-08-25&focus=Mars', '/#t=2012-08-25&place=mars'],
+    ['/', '#/orrery?focus=jupiter', '/#place=jupiter'],
+    ['/', '#orrery', null],
+    ['/', '#earth?layers=iss', '/#place=earth-orbit&tab=now'],
     [
+      '/',
       '#sky?target=sbc:1004035&t=2026-11-14T22:00:00Z',
-      '/sky/#target=sbc:1004035&t=2026-11-14T22:00:00Z',
+      '/#sky=sbc:1004035&skyat=2026-11-14T22:00:00Z&place=earth&tab=tonight',
     ],
-  ])('rewrites %j to %j', (hash, target) => {
-    expect(legacyTarget('/', hash)).toBe(target)
+    ['/orrery/', '#focus=Mars', '/#place=mars'],
+    ['/sun/', '', '/#place=sun'],
+  ])('%s %j goes to %j', (path, hash, target) => {
+    expect(legacyTarget(path, hash)).toBe(target)
   })
 
-  it('is null for the new form and for no hash', () => {
-    expect(legacyTarget('/orrery/', '#focus=Mars')).toBeNull()
+  it('is null for an address already at home, and for an anchor', () => {
     expect(legacyTarget('/', '')).toBeNull()
+    expect(legacyTarget('/', '#place=mars')).toBeNull()
     expect(legacyTarget('/', '#main-content')).toBeNull()
   })
 })
@@ -113,8 +115,8 @@ describe('readLocation', () => {
   it('rewrites an old link in place before reading it, keeping history.state', () => {
     window.history.replaceState({ keep: 1 }, '', '/#orrery?focus=jupiter')
     const before = window.history.length
-    expect(readLocation()).toEqual({ view: 'orrery', params: 'focus=jupiter' })
-    expect(window.location.pathname + window.location.hash).toBe('/orrery/#focus=jupiter')
+    expect(readLocation()).toEqual({ view: 'earth', params: 'place=jupiter' })
+    expect(window.location.pathname + window.location.hash).toBe('/#place=jupiter')
     expect(window.history.state).toEqual({ keep: 1 })
     expect(window.history.length).toBe(before)
   })
@@ -122,16 +124,20 @@ describe('readLocation', () => {
   it('keeps the query string', () => {
     window.history.replaceState(null, '', '/?utm=x#sun')
     readLocation()
-    expect(window.location.pathname + window.location.search).toBe('/sun/?utm=x')
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/?utm=x#place=sun',
+    )
   })
 })
 
 describe('navigate and subscribeLocation', () => {
-  it('pushes the url and tells subscribers', () => {
+  it('pushes the url, rewrites it to the home, and tells subscribers', () => {
     const cb = vi.fn()
     const off = subscribeLocation(cb)
     navigate('/sky/#target=sbc:1', { state: { skyFrom: 'orrery' } })
-    expect(window.location.pathname + window.location.hash).toBe('/sky/#target=sbc:1')
+    expect(window.location.pathname + window.location.hash).toBe(
+      '/#sky=sbc:1&place=earth&tab=tonight',
+    )
     expect(window.history.state).toEqual({ skyFrom: 'orrery' })
     expect(cb).toHaveBeenCalledTimes(1)
     off()
@@ -141,13 +147,13 @@ describe('navigate and subscribeLocation', () => {
 
   it('rewrites an old hash typed in place, then calls back', () => {
     const seen: string[] = []
-    const off = subscribeLocation(() => seen.push(window.location.pathname))
-    window.history.replaceState(null, '', '/orrery/')
+    const off = subscribeLocation(() => seen.push(window.location.hash))
+    window.history.replaceState(null, '', '/')
     window.location.hash = '#sky?target=sbc:1'
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     off()
-    expect(seen).toContain('/sky/')
-    expect(window.location.hash).toBe('#target=sbc:1')
+    expect(seen).toContain('#sky=sbc:1&place=earth&tab=tonight')
+    expect(window.location.pathname).toBe('/')
   })
 
   it('replaces instead of pushing when asked', () => {

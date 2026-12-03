@@ -14,10 +14,10 @@ import { ALL_VIEWS_ARE_HOME } from '../src/lib/routeMap.ts'
 import { shellPosterHtml } from '../src/next/opening/shellPoster.ts'
 import { CONSOLE_VIEWS, SITE_ORIGIN, VIEW_META } from '../src/lib/viewMeta.ts'
 
-// The flip (#292, #289): when `ALL_VIEWS_ARE_HOME` is true `/` is the orrery, so `/orrery/` is a
-// second address of the same page and puts its canonical on `/`. `/sun/`, `/sky/` and `/orbit/`
-// stay their own pages (they open the orrery at their stop). Every function below takes `flipped`
-// so both states are tested; nothing changes while the constant is false.
+// The flip (#292, #289, done 2026-12-03): `ALL_VIEWS_ARE_HOME` is true, so `/` is the orrery and
+// `/orrery/` is a second address of the same page that puts its canonical on `/`. `/sun/`, `/sky/`
+// and `/orbit/` stay their own pages (they open the orrery at their stop). Every function below
+// still takes `flipped`, so the unflipped shapes stay tested.
 
 /** The path a view's canonical points at. */
 export const canonicalPath = (view, flipped = ALL_VIEWS_ARE_HOME) =>
@@ -48,11 +48,9 @@ function stripPoster(html) {
 }
 
 /**
- * The home shell (`dist/index.html`, #332). From the flip it opens with the poster, as static
- * HTML and inline CSS first in `<body>`, so it paints with the document instead of waiting for
- * the lazy `NextHome` chunk. Before the flip it returns `html` untouched: the shell is served to
- * every visitor, the preview flag is read by script (and the CSP has no inline script), so a
- * poster there would paint over the classic home. Source index.html never carries it; the page
+ * The home shell (`dist/index.html`, #332). It opens with the poster, as static HTML and inline CSS
+ * first in `<body>`, so it paints with the document instead of waiting for the lazy `NextHome`
+ * chunk. Unflipped it returns `html` untouched. Source index.html never carries it; the page
  * adopts and removes the node (`OpeningLayer.tsx`), and `renderShell` strips it from the others.
  */
 export function renderHome(html, flipped = ALL_VIEWS_ARE_HOME) {
@@ -79,11 +77,6 @@ export const SHELL_COPY = {
       'A full-page 3D solar system you can drag, zoom and run through time: the planets, their major moons, spacecraft such as Voyager 1 and 2 and New Horizons, near-Earth asteroids and tracked satellites around Earth.',
     sources:
       "JPL Horizons and JPL's close-approach data, JPL's approximate planet positions, CelesTrak and Space-Track.org for satellites, NASA 3D Resources for spacecraft models.",
-    // Its own share card (#255), built by scripts/og-image.mjs; the other shells keep the home one.
-    image: {
-      path: '/og-orrery.png',
-      alt: "Observatory's orrery: the live Sun and the inner planets' orbits seen from above",
-    },
   },
   sun: {
     name: 'Sun',
@@ -213,8 +206,6 @@ export function renderShell(indexHtml, view, flipped = ALL_VIEWS_ARE_HOME) {
   const copy = SHELL_COPY[view]
   if (!SHELL_VIEWS.includes(view)) throw new Error(`view-shells: no shell for ${view}`)
   const url = urlOf(view, flipped)
-  // The orrery's own card (#255) belongs to `/orrery/` only while it is its own page.
-  const image = flipped && view === 'orrery' ? undefined : copy.image
   let html = stripPoster(indexHtml)
   html = replaceOnce(
     html,
@@ -229,14 +220,6 @@ export function renderShell(indexHtml, view, flipped = ALL_VIEWS_ARE_HOME) {
     ['property', 'og:url', url],
     ['name', 'twitter:title', meta.title],
     ['name', 'twitter:description', copy.description],
-    ...(image
-      ? [
-          ['property', 'og:image', `${SITE_ORIGIN}${image.path}`],
-          ['property', 'og:image:alt', image.alt],
-          ['name', 'twitter:image', `${SITE_ORIGIN}${image.path}`],
-          ['name', 'twitter:image:alt', image.alt],
-        ]
-      : []),
   ]
   for (const [attr, key, value] of metas) {
     html = replaceOnce(

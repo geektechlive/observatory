@@ -13,7 +13,6 @@ import {
   homeUrl,
   LAYER_STOPS,
   OLD_VIEW_KEYS,
-  routesToHome,
 } from '@/lib/routeMap'
 import { parseSkyLink } from '@/lib/sky/skyLink'
 import { CONSOLE_VIEWS } from '@/lib/viewMeta'
@@ -156,23 +155,9 @@ describe('homeParams: hostile addresses map to home and never throw', () => {
   })
 })
 
-describe('routesToHome: the flip is one constant', () => {
-  it('is off for every path but home while the preview is the only door', () => {
-    expect(ALL_VIEWS_ARE_HOME).toBe(false)
-    expect(routesToHome('/', true)).toBe(true)
-    expect(routesToHome('/index.html', true)).toBe(true)
-    expect(routesToHome('/', false)).toBe(false)
-    for (const path of ['/orrery/', '/sun/', '/sky/', '/orbit/', '/nope/']) {
-      expect(routesToHome(path, true)).toBe(false)
-      expect(routesToHome(path, false)).toBe(false)
-    }
-  })
-
-  it('is on for every path, with the preview or without, once the flip sets it', () => {
-    for (const path of ['/', '/orrery/', '/sun/', '/sky/', '/orbit/']) {
-      expect(routesToHome(path, false, true)).toBe(true)
-      expect(routesToHome(path, true, true)).toBe(true)
-    }
+describe('the flip is one constant (#292)', () => {
+  it('is set: every path is the new home', () => {
+    expect(ALL_VIEWS_ARE_HOME).toBe(true)
   })
 
   it('writes the home address', () => {

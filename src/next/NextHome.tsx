@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { OrreryStage } from '@/components/orrery/OrreryPage'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { loadOrreryPage } from '@/lib/orreryPrefetch'
-import { readLocation, subscribeLocation } from '@/lib/viewRoute'
+import { readLocation } from '@/lib/viewRoute'
 
 import { AboutHost } from './chrome/AboutHost'
 import { Credits } from './chrome/Credits'
@@ -17,23 +17,22 @@ import { ReportingBoundary } from './opening/ReportingBoundary'
 import { useOpening } from './opening/useOpening'
 import { useDock } from './today/dockStore'
 
-// The same loader as App.tsx and the early prefetch (#168): one request for the chunk.
+// The same loader as the early prefetch in main.tsx (#168): one request for the chunk.
 const OrreryPage = lazy(() => loadOrreryPage().then((m) => ({ default: m.OrreryPage })))
 
 const LOADING_STAGE: OrreryStage = { mode: 'loading', renderer: null, craft: 'pending' }
 
 /**
- * The redesign's home (#274, ADR 0040), shown at `/` only behind the preview switch
- * (`?next=1`, #276). For now it is the orrery on the whole page with a Preview badge; the
- * build units (#277 to #291) grow it into the new site, and the flip (#292) makes it the
- * default.
+ * The home (#274, ADR 0040): the orrery on the whole page, with a destination panel at each stop.
+ * Every path is this page since the flip (#292); an old address is rewritten to its stop before it
+ * renders (`routeMap.ts`).
  *
  * The stage fills the viewport (#288): the corners, About and the footer's credits are in
- * `./chrome`, and the classic page's frame is gone (NextHome.module.css).
+ * `./chrome`.
  *
- * It opens with a poster over the load, then the Voyager 1977-to-now sweep (#280): until the flip
- * the poster is drawn here, in the preview's lazy chunk, because the shell is shared with default
- * visitors; from the flip the build writes it into the shell and `OpeningLayer` adopts it (#332).
+ * It opens with a poster over the load, then the Voyager 1977-to-now sweep (#280). The build writes
+ * the poster into the shell (#332) and `OpeningLayer` adopts it; `/sun/`, `/sky/` and `/orbit/`
+ * shells carry none, so the page draws its own there.
  */
 export function NextHome() {
   const [stage, setStage] = useState<OrreryStage>(LOADING_STAGE)
@@ -62,19 +61,6 @@ export function NextHome() {
     })
   }, [])
 
-  // Only `/` is routed to the preview while the switch exists (`routeMap.ts`, #289: an old address
-  // read at `/` is rewritten to its stop; a move to another path is not, until the flip routes
-  // every path, #292). When something in it moves the address off home (the orrery's Sky view
-  // link calls `navigate`, or Back), load that address in full so the default site draws it,
-  // rather than leaving the orrery under a `/sky/` address.
-  useEffect(
-    () =>
-      subscribeLocation(() => {
-        if (readLocation().view !== 'earth') window.location.assign(window.location.href)
-      }),
-    [],
-  )
-
   return (
     <main
       id="main-content"
@@ -82,7 +68,7 @@ export function NextHome() {
       data-preview-home=""
       data-sweep={opening.sweep}
     >
-      <h1 className="visually-hidden">Observatory (preview of the new site)</h1>
+      <h1 className="visually-hidden">Observatory</h1>
       <ReportingBoundary
         label="Orrery"
         onError={() => {
@@ -101,7 +87,7 @@ export function NextHome() {
           />
         </Suspense>
       </ReportingBoundary>
-      {/* The preview badge and the footer's credits (#288), under the stage; About over everything. */}
+      {/* The footer's credits (#288), under the stage; About over everything. */}
       <Credits />
       <AboutHost />
       <OpeningLayer opening={opening} hud={hud} live={live} />

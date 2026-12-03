@@ -16,24 +16,17 @@
  * is carried in the hash as inert, capped text, and the destination finds no stop for it
  * (`tests/unit/destination-hostile-place.test.ts`). Anything over the caps is dropped.
  *
- * Until the flip (#292) this reaches an address only when the preview is on and the path is `/`
- * (`routesToHome`). At the flip, `ALL_VIEWS_ARE_HOME` becomes true and every path is routed.
+ * Since the flip (#292) every path is routed (`ALL_VIEWS_ARE_HOME`).
  */
 
 import { CLOCK_TIME, LAYERS_KEY, MAX_FOCUS, SKY_TARGET, SKY_TIME } from './linkKeys.ts'
 
-/** The flip's switch (#292): false while only the preview routes old addresses to home. */
-export const ALL_VIEWS_ARE_HOME = false
-
-/** Whether an address at this path is routed to home: the preview's `/`, or every path at the flip. */
-export function routesToHome(
-  pathname: string,
-  previewOn: boolean,
-  allViews: boolean = ALL_VIEWS_ARE_HOME,
-): boolean {
-  if (allViews) return true
-  return previewOn && (pathname === '/' || pathname === '/index.html')
-}
+/**
+ * The flip (#292, 2026-12-03): every path is the new home, so every address read is routed through
+ * this map. The build reads it too: `scripts/view-shells.mjs` writes the opening poster into
+ * `dist/index.html` and puts `/orrery/`'s canonical on `/`.
+ */
+export const ALL_VIEWS_ARE_HOME = true
 
 /** The whole hash, one part, one decoded place: longer than any real link. */
 const MAX_PARAMS = 1000
