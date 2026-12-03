@@ -45,8 +45,8 @@ export const STOP_HEADLINES: Readonly<Record<StopHeadlineId, readonly SourceName
  *
  * A feed can be listed only if its hook reports to `sourceHealth` (`useSourceQuery`, or
  * `useReportedHealth` for a plain query): one nobody reports stays `unknown` and holds the light on
- * SYNCING. `sun-moon` now reports (#308). These tabs' feeds do not yet, so they
- * are `[]` here and not judged: Earth's Aurora (`aurora`) and Climate (`co2`), the Sun's Now
+ * SYNCING. `sun-moon` (#308) and `aurora` (#337) now report. These tabs' feeds do not yet, so they
+ * are `[]` here and not judged: Earth's Climate (`co2`), the Sun's Now
  * (`solar-activity`), Near Earth's Risk (`sentry`) and Fireballs (`fireball`), and Beyond's
  * Exoplanets (`exoplanets`). Moving one of them to a list takes its hook to the reporter first.
  */
@@ -54,7 +54,7 @@ export const TAB_HEADLINES = {
   earth: {
     quakes: [],
     hazards: [],
-    aurora: [],
+    aurora: ['aurora'],
     climate: [],
     tonight: ['sun-moon'],
     dsn: [],

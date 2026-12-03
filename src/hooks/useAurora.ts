@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
+import { useReportedHealth } from '@/hooks/useReportedHealth'
 import { fetchAurora } from '@/lib/api/aurora'
 import { useUiStore } from '@/store/ui'
 
@@ -13,6 +14,9 @@ export function useAurora(enabled: boolean) {
     refetchOnWindowFocus: false,
     enabled,
   })
+
+  // Off (`enabled` false) it has no answer and reports nothing, so it never overrides a state.
+  useReportedHealth('aurora', query.data, query.error)
 
   useEffect(() => {
     useUiStore.getState().setSourceError('aurora', query.error != null)
