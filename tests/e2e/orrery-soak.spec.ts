@@ -18,9 +18,10 @@
  * the loop stops once motion is paused (`preview-pause-motion-294.spec.ts`, `data-orrery-animating`).
  * Nothing in the gate counts pending frames or listeners across many cycles; that is this spec.
  *
- * Idle margin (#368): redraws are counted over four seconds and may be at most six, so one wake-up
- * of timer jitter under load does not fail it, while a leaked loop (which draws every frame) still
- * does by orders of magnitude.
+ * Idle margin (#368): redraws are counted over about four seconds of the page's own clock and may
+ * be at most one per second-long wake-up in that time plus two, so timer jitter under load does not
+ * fail it, while a leaked loop (which draws every frame, about 60 a second) still does by an order
+ * of magnitude.
  */
 import { expect, type Page, test } from '@playwright/test'
 
@@ -71,6 +72,24 @@ const renders = async (page: Page) =>
   Number((await page.locator('[data-orrery-page]').getAttribute('data-orrery-renders')) ?? 0)
 const rafPending = (page: Page) =>
   page.evaluate(() => (window as unknown as { rafPending: () => number }).rafPending())
+
+/** A 1x clock wakes the idle loop once per this many ms (`SLOW_CLOCK_REDRAW_MS` in the renderer). */
+const IDLE_WAKE_MS = 1000
+/** Extra idle draws allowed over the wake rate: timer jitter on a loaded machine (#368). */
+const IDLE_JITTER_DRAWS = 2
+
+/**
+ * The draw count and the page's clock, read together: the idle window is timed on the page, so a
+ * loaded machine that stretches the test's own wait (and so the wake-ups in it) is measured (#368).
+ */
+const drawsAt = (page: Page): Promise<{ draws: number; at: number }> =>
+  page.evaluate(() => ({
+    draws: Number(
+      document.querySelector('canvas[data-orrery-webgl]')?.getAttribute('data-orrery-draws') ??
+        'NaN',
+    ),
+    at: performance.now(),
+  }))
 
 async function drag(page: Page, x: number, y: number) {
   await page.mouse.move(x, y)
@@ -152,9 +171,11 @@ test('preset, drag, zoom and search cycles leave loops, listeners and GPU object
   await expect(canvas(page)).toHaveAttribute('data-orrery-animating', 'false', {
     timeout: 15_000,
   })
-  const drawsBefore = await stat(page, 'draws')
+  const before = await drawsAt(page)
   await page.waitForTimeout(4000)
-  expect((await stat(page, 'draws')) - drawsBefore).toBeLessThanOrEqual(6)
+  const after = await drawsAt(page)
+  const wakes = Math.ceil((after.at - before.at) / IDLE_WAKE_MS)
+  expect(after.draws - before.draws).toBeLessThanOrEqual(wakes + IDLE_JITTER_DRAWS)
 })
 
 test('dragging and zooming the camera does not re-render the page', async ({ page }) => {
