@@ -10,8 +10,9 @@
  * - `t` is a moment (ISO, UTC) to show the sky for, written to the second. Without it the
  *   view is live. A link from the orrery carries the orrery clock's time here.
  *
- * The console owns the hash while the sky view is open (useHashView keeps these two params
- * and drops the rest). Lazy: nothing in the first load imports this.
+ * The home owns the hash (`place=`, `tab=`, `sky=`, `skyat=`, `src/next/earth/homeSkyLink.ts`);
+ * the old `target=` and `t=` form here is read once and rewritten (`routeMap.ts`). Lazy: nothing
+ * in the first load imports this.
  */
 
 import { createContext } from 'react'

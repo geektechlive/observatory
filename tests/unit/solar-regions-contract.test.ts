@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { evaluateSource, SOURCES, VIEW_HEADLINES } from '@/lib/health'
+import { evaluateSource, SOURCES } from '@/lib/health'
+import { STOP_HEADLINES } from '@/next/chrome/stopHealth'
 
 const FRESH = { degraded: false, dataAgeSeconds: null }
 
@@ -14,7 +15,7 @@ const REGIONS = { observedDate: '2026-11-11', validAt: '2026-11-12T00:00:00Z', i
 describe('the solar-regions contract', () => {
   it('is not a headline source: it sits below the fold on one view (ADR 0018)', () => {
     expect(SOURCES['solar-regions'].headline).toBe(false)
-    expect(VIEW_HEADLINES.sun).not.toContain('solar-regions')
+    expect(STOP_HEADLINES.sun).not.toContain('solar-regions')
   })
 
   it('passes a full answer, including a day with no sunspot regions', () => {

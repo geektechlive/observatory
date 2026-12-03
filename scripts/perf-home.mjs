@@ -1,8 +1,9 @@
 /* global window, document, requestAnimationFrame, MutationObserver */
 /**
- * Cold-load measurement of the home page on a phone (#290): the classic home (`/?next=0`)
- * against the redesign's home (`/?next=1`), on a real deployment, never in `pnpm verify`.
- * Kept so the flip (#292) can be re-measured under the same conditions; the numbers and how
+ * Cold-load measurement of the home page on a phone (#290): `/`, the orrery home, on a real
+ * deployment, never in `pnpm verify`. Since the flip (#292) there is one page to measure (the
+ * classic home and `?next=` are gone, so the earlier A/B tables are history). Records keep the
+ * label `preview` for the home so `perf-home-report.mjs` reads old and new runs alike; the numbers and how
  * to read them are in docs/reference/bundle-and-loading.md ("The home page as the orrery").
  *
  *   node scripts/perf-home.mjs <fast|slow4g> [runsPerPage=5] [out.jsonl] [baseUrl]
@@ -198,7 +199,7 @@ async function oneRun(pageKind, run) {
   }
   const requests = watchNetwork(cdp)
   const at = new Date().toISOString()
-  await page.goto(`${BASE}/?next=${pageKind === 'preview' ? '1' : '0'}`, {
+  await page.goto(`${BASE}/`, {
     waitUntil: 'load',
     timeout: 90_000,
   })
@@ -234,8 +235,7 @@ async function oneRun(pageKind, run) {
 }
 
 for (let i = 1; i <= RUNS; i++) {
-  // Interleaved, so the edge cache's warmth favours neither page.
-  for (const kind of i % 2 === 1 ? ['classic', 'preview'] : ['preview', 'classic']) {
+  for (const kind of ['preview']) {
     try {
       await oneRun(kind, i)
     } catch (err) {

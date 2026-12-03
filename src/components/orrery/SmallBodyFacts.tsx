@@ -154,8 +154,8 @@ function SkyViewButton({ entryKey }: { entryKey: string }) {
       type="button"
       className={styles.chipBtn ?? ''}
       onClick={() => {
-        // The Sky console takes over from the address (useHashView); the view shows the
-        // sky at this clock's moment, or live when the clock is at real time.
+        // The address becomes Earth's Tonight's sky tab (the router rewrites `/sky/#target=`); the
+        // view shows the sky at this clock's moment, or live when the clock is at real time.
         openSkyView(entryKey, useOrreryClock.getState(), Date.now())
       }}
     >

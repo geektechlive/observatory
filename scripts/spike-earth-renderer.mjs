@@ -2,7 +2,8 @@
 /* global window, document, requestAnimationFrame, HTMLCanvasElement */
 /**
  * Measurement harness for the Earth-renderer spike (#282, docs/design-history/orrery-home-2026-11/
- * spike-earth-renderer.md). It drives a real-GPU Chromium (Metal) at the `?next=1` preview, flies
+ * spike-earth-renderer.md). **Historical since the flip (#292):** `?next=1` is ignored now and the
+ * prototypes it needs live on a branch that was never landed. It drove a real-GPU Chromium (Metal) at the preview, flew
  * from the settled home to Earth (`#place=earth`) and measures the arrival and 10 s settled.
  *
  * It needs the two throwaway prototypes (`?spike=A|B`, on the spike-282-prototype branch); with

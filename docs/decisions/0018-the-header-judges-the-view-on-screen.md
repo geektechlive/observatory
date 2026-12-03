@@ -81,3 +81,7 @@ The 2026-11-29 bullet saying a tab's own feed is not judged is superseded by thi
 ## Addendum 2026-12-01: Mars weather is retired from the lists (#267)
 
 The note of 2026-11-30 above says `useMarsWeather` reported to `sourceHealth` and that `sun-moon` and `mars-weather` were not headline sources. `mars-weather` no longer exists (ADR 0040, addendum of 2026-12-01), so it is in no list and no longer a non-headline example; Mars is the generic planet card, whose list is `object`. Only `sun-moon` still reports through `useReportedHealth`. The text above is left as written.
+
+## Addendum 2026-12-03: the view lists are gone (#292)
+
+The decision text above (the header judges each view by `VIEW_HEADLINES`) describes a list that no longer exists. At the flip `VIEW_HEADLINES`, `HealthView` and `deriveLiveStatus` were deleted from `src/lib/health.ts`, with the classic header and `tests/e2e/view-headlines.spec.ts`. The decision itself stands, per stop: `STOP_HEADLINES` and `TAB_HEADLINES` in `src/next/chrome/stopHealth.ts` are the lists, pinned to the registry by `stop-health.test.ts` and cold-loaded by `stop-headlines.spec.ts`. The 2026-11-30 line "The classic header is unchanged" is history.

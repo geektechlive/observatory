@@ -1,5 +1,5 @@
 /**
- * The destination panel's place in the address (#281, ADR 0036): `/?next=1#place=earth&tab=now`.
+ * The destination panel's place in the address (#281, ADR 0036): `/#place=earth&tab=now`.
  * A view's own state is the hash without the view name, so these are two more keys in the home
  * view's hash. This file is only the codec for the two keys; reading and writing the address
  * itself stays in `src/lib/viewRoute.ts` (`readLocation`, `navigate`, `subscribeLocation`).

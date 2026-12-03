@@ -15,7 +15,7 @@ import { rotateAbout } from './shipDrift'
 
 export type FlightStyle = 'classic' | 'ship'
 
-/** `classic` is today's flight and the default; only the `?next=1` preview asks for `ship`. */
+/** `classic` is the pre-flip flight and the option's default; the home (`NextHome`) asks for `ship`. */
 export function resolveFlightStyle(style: FlightStyle | undefined): FlightStyle {
   return style === 'ship' ? 'ship' : 'classic'
 }

@@ -2,9 +2,8 @@
  * The hash keys, patterns and limits the link parsers and the route map share (#289). **No
  * imports and erasable syntax only**, so `routeMap.ts` (which Node runs, through
  * `scripts/view-shells.mjs`) can import it by its `.ts` name, and the parsers cannot drift from
- * the map: `orreryLink.ts` and `skyLink.ts` read their keys from here, `useHashView.ts` keeps a
- * console's own params from here, and `tests/unit/route-map.test.ts` fails when a list here is
- * not what `routeMap.ts` handles.
+ * the map: `orreryLink.ts` and `skyLink.ts` read their keys from here, and
+ * `tests/unit/route-map.test.ts` fails when a list here is not what `routeMap.ts` handles.
  */
 
 /** The orrery link's keys (`/orrery/#t=…&focus=…&preset=…&detail=1`, `orreryLink.ts`). */

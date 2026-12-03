@@ -14,13 +14,14 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 /**
- * Measured 2026-10-11 after Phase 1: entry 180.4 kB gzip, WorldMap 279.7 kB gzip.
- * The entry gets about 10 kB of headroom for the GlobeHost shell; WorldMap gets +5%.
- * The lazy three.js renderer measured 131.2 kB gzip with the Earth shader (#46, entry
- * grew only 1.4 kB); 160 kB leaves room for the data layers and bloom (#49, #50).
+ * Measured 2026-10-11 after Phase 1: WorldMap 279.7 kB gzip (it gets +5%). Since the flip (#292,
+ * 2026-12-03) the entry is 112,374 bytes gzip (index 8,080 + vendor 103,844 + runtime 450), down
+ * from 157,315, so `entryGzip` is 125 kB: 12.6 kB of headroom, a tripwire again. The lazy
+ * three.js chunk measured 131.2 kB gzip with the classic Earth shader (#46) and 148.1 kB now, in
+ * the 160 kB budget.
  */
 export const BUDGETS = {
-  entryGzip: 190_000,
+  entryGzip: 125_000,
   // Files in the first load (entry plus modulepreloads), a tripwire against runaway
   // splitting (#101 once went from 4 to 9). Not a target: HTTP/2 has no 6-connection limit.
   firstLoadFiles: 8,

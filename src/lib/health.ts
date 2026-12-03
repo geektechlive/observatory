@@ -414,23 +414,6 @@ export const SOURCE_NAMES = Object.keys(SOURCES) as SourceName[]
 
 export const HEADLINE_SOURCES: SourceName[] = SOURCE_NAMES.filter((n) => SOURCES[n].headline)
 
-/** The views of the dial; kept here as a literal so this module stays import-free. */
-export type HealthView = 'earth' | 'orrery' | 'sun' | 'sky' | 'orbit'
-
-/**
- * What the header judges on each view (#178): the headline sources that view shows and that
- * a cold load of it always fetches. One list for the whole site never settled, because no
- * view mounts every hook. `tests/e2e/view-headlines.spec.ts` checks each view really asks
- * for its list, so a hook that stops mounting can't drop out of the judgement unseen.
- */
-export const VIEW_HEADLINES: Readonly<Record<HealthView, readonly SourceName[]>> = {
-  earth: ['eonet', 'quakes', 'iss-tle', 'solar-wind'],
-  orrery: ['orrery-bodies', 'orrery-neo'],
-  sun: ['solar-wind', 'geomag'],
-  sky: ['neo'],
-  orbit: ['iss-tle', 'launches'],
-}
-
 export interface SourceMeta {
   degraded: boolean
   dataAgeSeconds: number | null
@@ -448,19 +431,4 @@ export function evaluateSource(name: SourceName, data: unknown, meta: SourceMeta
     return 'degraded'
   }
   return 'ok'
-}
-
-/**
- * The header's indicator for the view on screen. Stays `syncing` until every one of that
- * view's headline sources has reported, so a first paint never claims LIVE on data it does
- * not have yet. Sources the view doesn't show are not judged (#178).
- */
-export function deriveLiveStatus(
-  map: Partial<Record<SourceName, SourceState>>,
-  view: HealthView,
-): 'syncing' | 'live' | 'degraded' {
-  const states = VIEW_HEADLINES[view].map((name) => map[name] ?? 'unknown')
-  if (states.some((s) => s === 'unknown')) return 'syncing'
-  if (states.every((s) => s === 'ok')) return 'live'
-  return 'degraded'
 }

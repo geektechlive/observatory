@@ -363,13 +363,13 @@ export interface OrreryRendererOptions {
   satSource: SatSource
   /**
    * How orbit lines are drawn (#278): `classic` is today's 1 px lines, the default; `a1` is the
-   * redesign's neon tubes, which only the `?next=1` preview asks for until the flip (#292).
+   * redesign's neon tubes, which the home asks for (`NextHome`); `classic` is only the default.
    */
   lineStyle?: LineStyle
   /**
    * How the camera moves between views (#279): `classic` is today's 0.9 s blend, the default;
    * `ship` turns to face the target, then flies straight in, and out the same way round
-   * (shipFlight.ts). Only the `?next=1` preview asks for `ship` until the flip (#292).
+   * (shipFlight.ts). The home asks for `ship` (`NextHome`); `classic` is only the default.
    */
   flightStyle?: FlightStyle
   /**

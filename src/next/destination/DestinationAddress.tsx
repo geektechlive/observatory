@@ -35,7 +35,7 @@ function syncAddress(selected: string | null, tab: string | null, tidy: boolean)
 }
 
 /**
- * Keeps the chosen object and tab in step with the address (#281): `/?next=1#place=earth&tab=now`.
+ * Keeps the chosen object and tab in step with the address (#281): `/#place=earth&tab=now`.
  * Renders nothing of its own: the Earth stop's markers (#283) are hosted here, since this is
  * the one preview component the page hands the selection and the renderer.
  *

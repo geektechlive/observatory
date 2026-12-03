@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  deriveLiveStatus,
-  evaluateSource,
-  HEADLINE_SOURCES,
-  SOURCE_NAMES,
-  type SourceName,
-  SOURCES,
-  type SourceState,
-  VIEW_HEADLINES,
-} from '@/lib/health'
-import type { ConsoleView } from '@/store/ui'
+import { evaluateSource, HEADLINE_SOURCES, SOURCE_NAMES, SOURCES } from '@/lib/health'
+import { STOP_HEADLINES } from '@/next/chrome/stopHealth'
 
 const FRESH = { degraded: false, dataAgeSeconds: null }
 
@@ -95,7 +86,7 @@ describe('SOURCES', () => {
     expect(SOURCES['orrery-dwarfs'].maxAgeMs).toBe(72 * 3_600_000)
     expect(SOURCES['orrery-dwarfs'].required({ dwarfs: [] })).toBe(false)
     expect(SOURCES['orrery-dwarfs'].required({ dwarfs: [{ id: 'sb:20134340' }] })).toBe(true)
-    expect(Object.values(VIEW_HEADLINES).flat()).not.toContain('orrery-dwarfs')
+    expect(Object.values(STOP_HEADLINES).flat()).not.toContain('orrery-dwarfs')
   })
 
   it("grades tonight's comets by a non-empty list, 72 h before degraded, never headline (#135)", () => {
@@ -110,7 +101,7 @@ describe('SOURCES', () => {
     expect(SOURCES['comets-tonight'].required({ comets: [comet], asteroids: [] })).toBe(false)
     expect(SOURCES['comets-tonight'].required({ comets: [comet] })).toBe(false)
     expect(SOURCES['comets-tonight'].required({ comets: [comet], asteroids: [rock] })).toBe(true)
-    expect(Object.values(VIEW_HEADLINES).flat()).not.toContain('comets-tonight')
+    expect(Object.values(STOP_HEADLINES).flat()).not.toContain('comets-tonight')
   })
 
   it('grades Space-Track by a TIP list (empty is fine), 36 h before degraded (#101)', () => {
@@ -301,65 +292,6 @@ describe('evaluateSource', () => {
   })
 })
 
-function allHeadline(
-  state: SourceState,
-  view: ConsoleView = 'earth',
-): Partial<Record<SourceName, SourceState>> {
-  return Object.fromEntries(VIEW_HEADLINES[view].map((n) => [n, state]))
-}
-
-const VIEWS: ConsoleView[] = ['earth', 'orrery', 'sun', 'sky', 'orbit']
-
-describe('deriveLiveStatus', () => {
-  it('reports syncing on an empty map', () => {
-    expect(deriveLiveStatus({}, 'earth')).toBe('syncing')
-  })
-
-  it('reports syncing while any of the view’s headline sources has not reported', () => {
-    const partial = allHeadline('ok')
-    delete partial['quakes']
-    expect(deriveLiveStatus(partial, 'earth')).toBe('syncing')
-  })
-
-  it('reports syncing when a headline source is explicitly unknown', () => {
-    expect(deriveLiveStatus({ ...allHeadline('ok'), quakes: 'unknown' }, 'earth')).toBe('syncing')
-  })
-
-  it('reports live only when every headline source is ok', () => {
-    expect(deriveLiveStatus(allHeadline('ok'), 'earth')).toBe('live')
-  })
-
-  it('reports degraded when a headline source errored', () => {
-    expect(deriveLiveStatus({ ...allHeadline('ok'), quakes: 'error' }, 'earth')).toBe('degraded')
-  })
-
-  it('reports degraded when a headline source is stale', () => {
-    expect(deriveLiveStatus({ ...allHeadline('ok'), 'solar-wind': 'degraded' }, 'earth')).toBe(
-      'degraded',
-    )
-  })
-
-  it('ignores non-headline sources', () => {
-    expect(deriveLiveStatus({ ...allHeadline('ok'), apod: 'error' }, 'earth')).toBe('live')
-  })
-
-  // #178: no view ever fetched all seven old headline sources, so a cold load of any view
-  // stayed at SYNCING forever. Each view now judges the sources it shows.
-  it.each(VIEWS)('%s reaches live on its own headline sources alone (#178)', (view) => {
-    expect(VIEW_HEADLINES[view].length).toBeGreaterThan(0)
-    expect(deriveLiveStatus(allHeadline('ok', view), view)).toBe('live')
-  })
-
-  it('ignores a failing source the current view does not show (#178)', () => {
-    expect(deriveLiveStatus({ ...allHeadline('ok', 'sky'), quakes: 'error' }, 'sky')).toBe('live')
-  })
-
-  it('makes every source in a view’s set a headline source, and no other (#178)', () => {
-    const union = [...new Set(VIEWS.flatMap((v) => VIEW_HEADLINES[v]))].sort()
-    expect([...HEADLINE_SOURCES].sort()).toEqual(union)
-  })
-})
-
 describe('2026-09-07 upstream-drift regression', () => {
   // These are the exact payloads observatory.geektechlive.com was serving with
   // HTTP 200 while the header claimed LIVE. Each one must grade as an error, and
@@ -389,15 +321,6 @@ describe('2026-09-07 upstream-drift regression', () => {
 
   it('grades the Bz-less geomag payload as an error', () => {
     expect(evaluateSource('geomag', GEOMAG_AS_SERVED, FRESH)).toBe('error')
-  })
-
-  it('never reports live while those feeds are empty', () => {
-    const map = {
-      ...allHeadline('ok'),
-      'solar-wind': evaluateSource('solar-wind', SOLAR_WIND_AS_SERVED, FRESH),
-      geomag: evaluateSource('geomag', GEOMAG_AS_SERVED, FRESH),
-    }
-    expect(deriveLiveStatus(map, 'earth')).toBe('degraded')
   })
 })
 

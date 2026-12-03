@@ -4,6 +4,8 @@ How the first load is kept small and short, how lazy chunks are placed, what `ch
 enforces, and what was measured. Decision on how far to go:
 [ADR 0017](../decisions/0017-load-performance-floor.md).
 
+> **Since the flip (2026-12-03, #292) the sections between here and "Baseline after the flip" are measured history of the classic site and the preview.** The code they name is deleted: `useHashView`, `useGlobeData`, `useLensSize`, `GlobeHost`, `src/lib/texturePreload.ts`, the `*ConsoleRest` files, `GlobeRenderer`, the Orrery dial tab's hover and idle prefetch, `orrery-preload.json` and its build plugin, and the `/?next=0` classic home. Read the numbers as what was true then.
+
 ## First-load budget (#75)
 
 The `entry-gzip` budget is first-load JavaScript: the entry plus every chunk `index.html`
@@ -48,12 +50,12 @@ files appeared (#158, #159). (`JplLookup` did not split it; why was not checked.
 - **Boot on `/orrery/`** (`main.tsx`, before React renders) really imports OrreryPage and
   OrreryRenderer in parallel (Vite's preload list for the renderer brings three.js along);
   App.tsx's lazy page uses the same loader.
-- **Pointer or focus on the Orrery dial tab, and 3 s after load once the browser is idle** (not
+- **(Deleted at the flip.) Pointer or focus on the Orrery dial tab, and 3 s after load once the browser is idle** (not
   for save-data or 2g) only inject `<link rel="modulepreload">` for the orrery's chunks, which
   downloads and compiles them without running them, so a phone does no main-thread work for a
   visitor who never opens the orrery.
 - The vite.config.ts plugin `orreryPreloadManifest` writes the hashed file names to
-  `orrery-preload.json`, which the helper fetches first. **It sits outside `/assets/` on purpose:
+  `orrery-preload.json` (deleted at the flip), which the helper fetched first. **It sits outside `/assets/` on purpose:
   `_headers` caches `/assets/*` as immutable, and an unhashed file there would go stale after a
   deploy.** The plugin fails the build if the OrreryPage/OrreryRenderer chunks are missing.
 - `e2e/orrery-prefetch.spec.ts` checks that hovering the tab adds the links and mounts nothing.
@@ -135,7 +137,7 @@ adds preload links for `day-2048.webp` and `night-2048.webp` when the view draws
 
 For the same reason there is no `Link` header for them,
 which can't be limited by screen size, so they get no Early Hint. Narrower screens get the same
-links from `preloadTextures` (`src/lib/texturePreload.ts`) when GlobeHost starts the renderer
+links from `preloadTextures` (`src/lib/texturePreload.ts`, deleted at the flip) when GlobeHost starts the renderer
 import (#87): that is after first paint, and without it the pictures waited ~430 ms for the chunk
 to finish. An SVG-only visitor never downloads them. Every tier draws 2048 first; only the high
 tier then loads 4096 and swaps it in (`globeTextures` in `src/lib/globe3d.ts`, `upgradeTextures`
@@ -186,7 +188,7 @@ and the copy moves without a layout shift. The test holds the ticker's share at 
 
 ## The home page as the orrery (#290, measured 2026-11-30)
 
-The redesign's home (`/?next=1`, ADR 0040) against the classic home (`/?next=0`), on production.
+The redesign's home (`/?next=1`, ADR 0040) against the classic home (`/?next=0`), on production. (Before the flip; neither query string decides anything now, and `scripts/perf-home.mjs` measures `/`.)
 Production's `index.html` named the same hashed first-load files as a local build of 0479822.
 Decision this feeds:
 [ADR 0017](../decisions/0017-load-performance-floor.md)'s 2026-11-30 addendum.

@@ -13,8 +13,8 @@ import type { SourceName, SourceState } from '@/lib/health'
  * open. `tests/e2e/stop-headlines.spec.ts` cold-loads each stop at each of its tabs and fails when
  * a listed feed, of the stop or of the tab, is not asked for.
  *
- * Kept in the preview's chunk, not in `health.ts`: the default site's first load does not carry
- * it. `VIEW_HEADLINES` there still serves the classic pages until the flip (#292), which drops it.
+ * Kept in the home's chunk, not in `health.ts`: the first load does not carry it. The classic
+ * pages' `VIEW_HEADLINES` and `deriveLiveStatus` went at the flip (#292).
  * Plain data with type-only imports, so the e2e can import it (`stopId.ts` maps an object to a stop).
  */
 export const HOME_STOP = 'home'
