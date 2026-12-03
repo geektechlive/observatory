@@ -9,6 +9,7 @@ import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { OrreryRenderer } from '@/components/orrery/three/OrreryRenderer'
+import { SUN_SPRITE_LIFT, sunDrawnReach } from '@/lib/orrery/suvi'
 import { arrivalTable } from '@/next/destination/arrivals'
 import { useArrivals } from '@/next/destination/useArrivals'
 
@@ -35,12 +36,29 @@ function setWidth(px: number) {
 
 describe('arrivalTable', () => {
   it('frames Earth, the Sun and Mars at the same size, 200 px wide and 67 px on a phone', () => {
-    for (const key of ['Earth', 'Sun', 'Mars']) {
-      expect(arrivalTable(1440).get(key)).toBe(200)
-      expect(arrivalTable(900).get(key)).toBe(200)
-      expect(arrivalTable(899).get(key)).toBe(67)
-      expect(arrivalTable(390).get(key)).toBe(67)
+    const px = (key: string, width: number) => {
+      const arrival = arrivalTable(width).get(key)
+      return typeof arrival === 'object' ? arrival.px : arrival
     }
+    for (const key of ['Earth', 'Sun', 'Mars']) {
+      expect(px(key, 1440)).toBe(200)
+      expect(px(key, 900)).toBe(200)
+      expect(px(key, 899)).toBe(67)
+      expect(px(key, 390)).toBe(67)
+    }
+  })
+
+  it('gives the Sun its corona as a halo, read from what the Sun draws (#372)', () => {
+    const reach = sunDrawnReach(1, 100)
+    // Spelled out in arrivals.ts (no import of suvi.ts there), so this pins it to the source.
+    const sun = arrivalTable(1440).get('Sun')
+    if (typeof sun !== 'object') throw new Error('the Sun has no halo')
+    expect(sun.px).toBe(200)
+    expect(sun.halo.radii).toBeCloseTo(reach.radius, 5)
+    expect(sun.halo.lift).toBe(SUN_SPRITE_LIFT)
+    // Only the Sun draws past its disc: the other bodies stay a plain radius.
+    expect(arrivalTable(1440).get('Earth')).toBe(200)
+    expect(arrivalTable(1440).get('Mars')).toBe(200)
   })
 
   it('frames the Moon as the Earth-Moon frame, not a body', () => {
@@ -69,7 +87,7 @@ describe('useArrivals', () => {
       useArrivals(renderer)
     })
     expect(setArrival).toHaveBeenCalledWith('Earth', 200)
-    expect(setArrival).toHaveBeenCalledWith('Sun', 200)
+    expect(setArrival).toHaveBeenCalledWith('Sun', expect.objectContaining({ px: 200 }))
     expect(setArrival).toHaveBeenCalledWith('Mars', 200)
     expect(setArrival).toHaveBeenCalledWith('naif:301', 'earth')
     expect(setArrival).toHaveBeenCalledWith('naif:-31', 'heliosphere')
@@ -79,11 +97,11 @@ describe('useArrivals', () => {
     // same frames; read from the calls made since the resize, not the first set.
     const calls = setArrival.mock.calls.slice(-arrivalTable(390).size) as [
       string,
-      number | string,
+      number | string | object,
     ][]
     expect(Object.fromEntries(calls)).toEqual({
       Earth: 67,
-      Sun: 67,
+      Sun: expect.objectContaining({ px: 67 }),
       Mars: 67,
       'naif:301': 'earth',
       'naif:-31': 'heliosphere',

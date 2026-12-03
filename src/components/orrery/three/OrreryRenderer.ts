@@ -85,6 +85,7 @@ import {
   type Arrival,
   arrivalDistance,
   arrivalPlan,
+  type Halo,
   liftedClearDirection,
   STOP_ELEVATION_DEG,
   stopFitPx,
@@ -416,6 +417,8 @@ export class OrreryRenderer {
     distance: number
     /** The arrival's radius on screen, px, before it is fitted to the free stage (#301). */
     px: number
+    /** What it draws past its disc (the Sun's corona): the fit keeps that in the stage too (#372). */
+    halo: Halo | undefined
     /** The camera is still where the arrival put it: a refit may move it. A drag or zoom ends it. */
     fits: boolean
   } | null = null
@@ -2460,7 +2463,7 @@ export class OrreryRenderer {
     const arrival = arrivalPlan(this.arrivals.get(name))
     const distance =
       isBody(name) && arrival.kind === 'px'
-        ? this.stopDistance(name, arrival.px)
+        ? this.stopDistance(name, arrival.px, arrival.halo)
         : name === 'Earth'
           ? this.earthView().position.distanceTo(target)
           : isBody(name)
@@ -2469,7 +2472,7 @@ export class OrreryRenderer {
     // A stop arrived at by px keeps what stands in front of it from covering it (#347).
     this.stop =
       isBody(name) && arrival.kind === 'px'
-        ? { name, distance, px: arrival.px, fits: this.flightStyle === 'ship' }
+        ? { name, distance, px: arrival.px, halo: arrival.halo, fits: this.flightStyle === 'ship' }
         : null
 
     // The ship flies straight in (#279): it arrives on the line in from where the camera is,
@@ -2519,7 +2522,7 @@ export class OrreryRenderer {
    * the ship style (#301, `stopFitPx`): the preview's Expand widens the panel over most of the
    * stage. The classic page never arrives by px, so it is unchanged.
    */
-  private stopDistance(name: BodyName, px: number): number {
+  private stopDistance(name: BodyName, px: number, halo?: Halo): number {
     const fitted =
       this.flightStyle === 'ship'
         ? stopFitPx(
@@ -2527,6 +2530,7 @@ export class OrreryRenderer {
             { width: this.width, height: this.height },
             this.inset,
             this.reserveBottomPx,
+            halo && { halo, heightPx: this.height, fovDeg: FOV },
           )
         : px
     return arrivalDistance(this.arrivalRadius(name), fitted, this.height, FOV)
@@ -2549,7 +2553,7 @@ export class OrreryRenderer {
     const target = this.controls.target
     const offset = this.camera.position.clone().sub(target)
     const now = offset.length()
-    const want = this.stopDistance(stop.name, stop.px)
+    const want = this.stopDistance(stop.name, stop.px, stop.halo)
     if (!(now > 0) || Math.abs(want - stop.distance) / stop.distance < STOP_REFIT_TOLERANCE) return
     stop.distance = want
     this.flyTo(

@@ -72,16 +72,37 @@ export function elevationDeg(dir: Vector3): number {
  * frame (`FocusPreset`). Pure helpers, so the choice the renderer makes at a pick can be tested
  * without WebGL.
  */
-export type Arrival = number | FocusPreset
+export type Arrival = number | FocusPreset | HaloArrival
+
+/**
+ * What a body draws beyond its disc (#372): a glow that reaches `radii` body radii from the
+ * centre (the Sun's corona), drawn on a sprite lifted `lift` body radii toward the camera, so it
+ * projects wider than the same reach on the sphere would.
+ */
+export interface Halo {
+  readonly radii: number
+  readonly lift: number
+}
+
+/** A radius on screen, px, for a body whose glow must stay in the stage as well as its disc. */
+export interface HaloArrival {
+  readonly px: number
+  readonly halo: Halo
+}
 
 /** What a pick does: take a frame, fly to a body that big on screen, or nothing special. */
 export type ArrivalPlan =
-  { kind: 'frame'; preset: FocusPreset } | { kind: 'px'; px: number } | { kind: 'none' }
+  | { kind: 'frame'; preset: FocusPreset }
+  | { kind: 'px'; px: number; halo?: Halo }
+  | { kind: 'none' }
 
 /** The frame comes first; then a positive radius for any body; anything else is the classic. */
 export function arrivalPlan(arrival: Arrival | undefined): ArrivalPlan {
   if (typeof arrival === 'string') return { kind: 'frame', preset: arrival }
   if (typeof arrival === 'number' && arrival > 0) return { kind: 'px', px: arrival }
+  if (typeof arrival === 'object' && arrival.px > 0) {
+    return { kind: 'px', px: arrival.px, halo: arrival.halo }
+  }
   return { kind: 'none' }
 }
 
@@ -97,18 +118,45 @@ export const STOP_MIN_STAGE_PX = 120
  * radius). It never grows a body. With no stage left (a phone's Expand takes the whole screen)
  * there is nothing to fit to, so the arrival size stands and the camera is left as it was.
  * `inset` is the view inset (the panel's right and bottom, the guide bar's or corner's top);
- * `reserveBottomPx` is the time bar's strip.
+ * `reserveBottomPx` is the time bar's strip. A body with a `halo` (the Sun's corona, #372) is fitted
+ * by what it draws: the largest disc whose glow, not only its disc, stays inside that margin.
+ * `view` is the camera's height and field of view, which that projection needs.
  */
 export function stopFitPx(
   px: number,
   stage: { readonly width: number; readonly height: number },
   inset: { readonly right: number; readonly bottom: number; readonly top: number },
   reserveBottomPx: number,
+  view?: { readonly halo: Halo; readonly heightPx: number; readonly fovDeg: number },
 ): number {
   const freeWidth = stage.width - inset.right
   const freeHeight = stage.height - Math.max(inset.bottom, reserveBottomPx) - inset.top
   if (freeWidth < STOP_MIN_STAGE_PX || freeHeight < STOP_MIN_STAGE_PX) return px
-  return Math.min(px, STOP_FIT_SHARE * 0.5 * Math.min(freeWidth, freeHeight))
+  const reach = STOP_FIT_SHARE * 0.5 * Math.min(freeWidth, freeHeight)
+  if (!view) return Math.min(px, reach)
+  const drawn = (disc: number) => haloPx(disc, view.halo, view.heightPx, view.fovDeg)
+  if (drawn(px) <= reach) return px
+  // The glow grows with the disc: bisect for the disc whose glow just fills the margin.
+  let lo = 0
+  let hi = px
+  for (let i = 0; i < SOLVE_ITERATIONS; i += 1) {
+    const mid = (lo + hi) / 2
+    if (drawn(mid) > reach) hi = mid
+    else lo = mid
+  }
+  return lo
+}
+
+/**
+ * The radius, px, a body's halo is drawn at when its disc is `discPx` (#372). The camera stands
+ * where the disc looks `discPx` big (`arrivalFactor`); the halo is a flat sprite `lift` radii
+ * nearer, `radii` wide from the centre, so it projects at that reach over its own, smaller depth.
+ */
+export function haloPx(discPx: number, halo: Halo, heightPx: number, fovDeg: number): number {
+  // The sprite's depth in radii; at or inside zero the camera is in it and no stage holds it.
+  const depth = arrivalFactor(discPx, heightPx, fovDeg) - halo.lift
+  const focalPx = heightPx / 2 / Math.tan(((fovDeg / 2) * Math.PI) / 180)
+  return depth > 0 ? (halo.radii * focalPx) / depth : Number.POSITIVE_INFINITY
 }
 
 /**

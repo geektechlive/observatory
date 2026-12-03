@@ -4,6 +4,14 @@ import { earthArrivalPx } from '../earth/earthArrival'
 import { BEYOND_KEYS, MARS_KEY, MOON_KEY } from './placeKeys'
 
 /**
+ * How far the live Sun's corona reaches, in Sun radii (crop / disc radius times the middle of the
+ * corona's fade, `sunDrawnReach`), and how far toward the camera its sprite is lifted
+ * (`SUN_SPRITE_LIFT`). Spelled out, not imported: `@/lib/orrery/suvi` by value from here split a
+ * shared chunk onto the classic `/orrery/` (as #284); a unit test pins both to `suvi.ts`.
+ */
+const SUN_HALO = { radii: 1.277949, lift: 1.05 } as const
+
+/**
  * How the preview frames a stop when the visitor picks it (#283, #285, #286). One setting per scene
  * key, which the renderer reads at the pick (`OrreryRenderer.setArrival`):
  *
@@ -22,7 +30,8 @@ export function arrivalTable(viewportWidth: number): ReadonlyMap<string, Arrival
   const px = earthArrivalPx(viewportWidth)
   const table = new Map<string, Arrival>([
     ['Earth', px],
-    ['Sun', px],
+    // The Sun draws a corona past its disc: the fit keeps that in the stage too (#372).
+    ['Sun', { px, halo: SUN_HALO }],
     [MARS_KEY, px],
     [MOON_KEY, 'earth'],
   ])
