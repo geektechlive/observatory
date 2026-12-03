@@ -47,6 +47,25 @@ test('an old dated link arrives at Mars on that date, paused; a scrub writes t; 
   expect(await hash(page)).toMatch(/^#place=mars/)
 })
 
+test('Back moves between places only: it never pulls a visitor out of live time', async ({
+  page,
+}) => {
+  await openHome(page, '/#t=2012-08-25&place=mars')
+  await expect(bar(page).locator('output')).toContainText('2012-08-25')
+  await page.getByRole('button', { name: 'Back out to the solar system' }).click()
+  await expect(page.locator('aside[data-destination]')).toHaveCount(0)
+  await bar(page).getByRole('button', { name: 'Now', exact: true }).click()
+  await expect(bar(page).getByRole('button', { name: 'Pause' })).toBeVisible()
+  await expect.poll(() => hash(page)).not.toContain('t=')
+
+  await page.goBack()
+  await expect(page.locator('aside[data-destination]')).toBeVisible()
+  await expect(bar(page).getByRole('button', { name: 'Pause' })).toBeVisible()
+  await expect(bar(page).locator('output')).not.toContainText('2012-08-25')
+  await expect.poll(() => hash(page)).toMatch(/^#place=mars/)
+  expect(await hash(page)).not.toContain('t=')
+})
+
 test('a hand-typed change of t moves the clock', async ({ page }) => {
   await openHome(page, '/#t=2012-08-25&place=mars')
   await expect(bar(page).locator('output')).toContainText('2012-08-25')

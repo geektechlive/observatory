@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { navigate, readLocation, urlWithHash } from '@/lib/viewRoute'
 import { parseSceneTime, withSceneTime } from '@/next/destination/address'
-import { useSceneTime } from '@/next/destination/useSceneTime'
+import { forgetSceneTime, useSceneTime } from '@/next/destination/useSceneTime'
 import { simTimeAt, useOrreryClock } from '@/store/orreryClock'
 
 const T0 = Date.parse('2026-11-14T00:00:00Z')
@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: T0 })
   window.history.replaceState(null, '', '/')
   useOrreryClock.getState().resetToNow()
+  forgetSceneTime()
 })
 afterEach(() => {
   cleanup()
@@ -181,5 +182,114 @@ describe('the scene time in the address (#382)', () => {
     expect(simTimeAt(useOrreryClock.getState(), Date.now())).toBeGreaterThan(
       MARS_DAY + 3 * 86_400_000,
     )
+  })
+})
+
+describe('Back and Forward, remounts and clamping (review of #382)', () => {
+  /** What a browser does for Back: the address changes, then popstate, then hashchange. */
+  function traverseTo(url: string) {
+    window.history.replaceState(null, '', url)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  }
+
+  it('keeps live time on Back: an older entry t is not applied, and the address follows the clock', () => {
+    window.history.replaceState(null, '', '/#t=2012-08-25T00:00:00Z&place=mars')
+    renderHook(() => {
+      useSceneTime()
+    })
+    act(() => {
+      navigate(urlWithHash('#t=2012-08-25T00:00:00Z&place=jupiter'))
+      useOrreryClock.getState().resetToNow()
+      vi.advanceTimersByTime(500)
+    })
+    expect(params()).toBe('place=jupiter')
+    act(() => {
+      traverseTo('/#t=2012-08-25T00:00:00Z&place=mars')
+    })
+    const clock = useOrreryClock.getState()
+    expect(clock.playing).toBe(true)
+    expect(simTimeAt(clock, Date.now())).toBeGreaterThanOrEqual(T0)
+    expect(params()).toBe('place=mars')
+  })
+
+  it('applies a hand-typed hashchange that is not a traversal', () => {
+    window.history.replaceState(null, '', '/#place=mars')
+    renderHook(() => {
+      useSceneTime()
+    })
+    act(() => {
+      window.history.replaceState(null, '', '/#t=2020-01-02T03:04:05Z&place=mars')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(useOrreryClock.getState().playing).toBe(false)
+    expect(simTimeAt(useOrreryClock.getState(), Date.now())).toBe(
+      Date.parse('2020-01-02T03:04:05Z'),
+    )
+  })
+
+  it('applies a hand-typed edit even though the browser raises popstate for it (it adds an entry)', () => {
+    window.history.replaceState(null, '', '/#place=mars')
+    renderHook(() => {
+      useSceneTime()
+    })
+    act(() => {
+      window.history.pushState(null, '', '/#t=2020-01-02T03:04:05Z&place=mars')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(useOrreryClock.getState().playing).toBe(false)
+    expect(simTimeAt(useOrreryClock.getState(), Date.now())).toBe(
+      Date.parse('2020-01-02T03:04:05Z'),
+    )
+  })
+
+  it('does not re-apply a stale t when the component remounts under a running clock', () => {
+    window.history.replaceState(null, '', '/#t=2012-08-25&place=mars')
+    const first = renderHook(() => {
+      useSceneTime()
+    })
+    act(() => {
+      useOrreryClock.getState().play()
+    })
+    first.unmount()
+    renderHook(() => {
+      useSceneTime()
+    })
+    expect(useOrreryClock.getState().playing).toBe(true)
+  })
+
+  it('rewrites a clamped t in the address once applied', () => {
+    window.history.replaceState(null, '', '/#t=+009999-01-01T00:00:00Z&place=mars')
+    renderHook(() => {
+      useSceneTime()
+    })
+    expect(params()).toBe('t=3000-12-31T23:59:59Z&place=mars')
+    expect(useOrreryClock.getState().playing).toBe(false)
+  })
+
+  it('normalises a bare date on load', () => {
+    window.history.replaceState(null, '', '/#t=2012-08-25&place=mars')
+    renderHook(() => {
+      useSceneTime()
+    })
+    expect(params()).toBe('t=2012-08-25T00:00:00Z&place=mars')
+  })
+
+  it('ignores a hand-deleted t: the clock stays, the next write puts it back', () => {
+    window.history.replaceState(null, '', '/#t=2012-08-25&place=mars')
+    renderHook(() => {
+      useSceneTime()
+    })
+    act(() => {
+      navigate(urlWithHash('#place=mars'), { replace: true })
+    })
+    expect(useOrreryClock.getState().playing).toBe(false)
+    expect(simTimeAt(useOrreryClock.getState(), Date.now())).toBe(MARS_DAY)
+    act(() => {
+      useOrreryClock.getState().step(86_400_000)
+      vi.advanceTimersByTime(500)
+    })
+    expect(params()).toBe('place=mars&t=2012-08-26T00:00:00Z')
   })
 })

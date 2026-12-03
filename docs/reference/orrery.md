@@ -224,12 +224,17 @@ three.js); `useOrreryLink.ts` is only the guide's apply path.
 - `t` is written to the second and clamped to `SIM_MIN_MS`/`SIM_MAX_MS`; a bare date means
   midnight UTC. A link with `t` opens paused, pausing before setting (the #121 lesson). `t` is
   left out while the clock runs at 1× within a minute of now. The home rewrites it 400 ms after a
-  change settles and every 5 s while the clock plays (#246), never per frame.
+  change settles and every 5 s while the clock plays (#246), never per frame. After applying a
+  `t` on load or a hand-typed edit it rewrites the address with the value as applied (clamped, to
+  the second). Back and Forward move between places only: they never apply an older entry's `t`
+  (each pick copies the current `t` into its entry), they keep the clock and rewrite the address
+  to match. A hand-deleted `t` is ignored: the clock stays and the next write puts it back.
 - `focus` is the catalog key: `Sun` and the planets by name, craft and moons `naif:<id>`, close
   approaches `sb:<number or designation>`, `L1`. The colon stays unencoded. Reading also accepts a
-  name, ignoring case, with `-` or `_` for spaces (`focus=voyager-1`). With both a focus and a
-  preset, the camera is on the preset and the inspector open on the focus, since choosing a
-  preset keeps the selection: the link selects first, then applies the preset. An unknown focus
+  name, ignoring case, with `-` or `_` for spaces (`focus=voyager-1`). At the home the focus
+  becomes `place`, and a `preset` in the same link is dropped (#382), so the camera arrives as the
+  stop frames it; the guide's apply path still takes a focus with a preset (it selects first, then
+  applies the preset, since choosing a preset keeps the selection). An unknown focus
   is dropped once the bodies have arrived and the close approaches have answered (`settled`). A
   failed bodies fetch is not settled: the link waits for the next fetch rather than losing its
   focus (seen once on the preview: the focus vanished, and a failed fetch reproduces it).
