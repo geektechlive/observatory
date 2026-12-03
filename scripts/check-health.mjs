@@ -638,11 +638,22 @@ export function createPacer(
   }
 }
 
-/** Run the specs with a fixed worker-pool concurrency, preserving input order. */
-async function runAll(baseUrl, specs, concurrency) {
+/**
+ * Run the specs with a fixed worker-pool concurrency, preserving input order. Every attempt,
+ * retries included, waits for the pacer first. The options are for tests.
+ */
+export async function runAll(
+  baseUrl,
+  specs,
+  concurrency,
+  {
+    check = runCheck,
+    pace = createPacer(PACE_MS),
+    deadlineAt = Date.now() + RUN_BUDGET_MS,
+    delayMs = retryDelayMs,
+  } = {},
+) {
   const results = new Array(specs.length)
-  const pace = createPacer(PACE_MS)
-  const deadlineAt = Date.now() + RUN_BUDGET_MS
   let next = 0
 
   const worker = async () => {
@@ -653,9 +664,9 @@ async function runAll(baseUrl, specs, concurrency) {
       results[index] = await runWithRetry(
         async () => {
           await pace()
-          return runCheck(baseUrl, spec)
+          return check(baseUrl, spec)
         },
-        { deadlineAt },
+        { deadlineAt, delayMs },
       )
     }
   }

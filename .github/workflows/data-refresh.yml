@@ -84,8 +84,9 @@ jobs:
     concurrency:
       group: data-refresh-${{ github.ref }}-health
       cancel-in-progress: false
-    # A failing endpoint replays a 60 s negative-cache entry, so each retry waits 65 s.
-    # With the whole site down that is ~8 min of checks; a timeout writes no report.
+    # A failing endpoint replays a 60 s negative-cache entry, so each retry waits 65 s, and
+    # every request start is paced 1.5 s apart. check-health.mjs stops waiting out retries at
+    # RUN_BUDGET_MS (12 min), so the report is written inside this timeout; a timeout writes none.
     timeout-minutes: 15
     # Job-level env so the failure step's `if:` can read it. A step-level env is not
     # visible to that expression.

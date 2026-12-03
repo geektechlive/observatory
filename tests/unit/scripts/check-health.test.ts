@@ -13,7 +13,7 @@ import {
   PACE_MS,
   retryDelayMs,
   REVALIDATE_RECHECK_MS,
-  RUN_BUDGET_MS,
+  runAll,
   runCheck,
   runWithRetry,
   SLOW_PRODUCE_MS,
@@ -677,18 +677,49 @@ describe('the probes for the formerly unprobed sources (#313 to #331)', () => {
 })
 
 describe('pacing the probes against our own rate limits', () => {
-  it('spaces request starts so one runner stays inside both 429 layers', () => {
+  it('keeps the gap wide enough for both 429 layers (a tripwire on the constant)', () => {
     // The zone allows 50 per 10 s and the Functions' middleware 60 per minute per isolate
     // (docs/reference/data-feeds-and-monitoring.md). Leave headroom under both.
     expect(10_000 / PACE_MS).toBeLessThanOrEqual(25)
     expect(60_000 / PACE_MS).toBeLessThanOrEqual(45)
   })
 
-  it('paces even the retries, and the whole run fits the budget', () => {
-    const attemptsAtMost = (CHECKS as unknown[]).length * 3
-    // Every attempt of every probe, all failing, is still inside the retry budget's pacing.
-    expect((CHECKS as unknown[]).length * PACE_MS).toBeLessThan(RUN_BUDGET_MS / 4)
-    expect(attemptsAtMost * PACE_MS).toBeLessThan(RUN_BUDGET_MS)
+  it('waits for the pacer before every attempt, retries included', async () => {
+    const order: string[] = []
+    const pace = vi.fn(() => {
+      order.push('pace')
+      return Promise.resolve()
+    })
+    const tries = new Map<string, number>()
+    const check = vi.fn((_base: string, spec: { path: string }) => {
+      const n = (tries.get(spec.path) ?? 0) + 1
+      tries.set(spec.path, n)
+      order.push(`check ${spec.path} ${String(n)}`)
+      // The first answer for /a is a 503, which is retried; the rest pass.
+      const failed = spec.path === '/a' && n === 1
+      return Promise.resolve(result({ path: spec.path, ok: !failed, status: failed ? 503 : 200 }))
+    })
+    const specs = [{ path: '/a' }, { path: '/b' }, { path: '/c' }]
+    // One worker, so the order is fixed: each attempt, the retry too, is paced before it runs.
+    const out = await runAll('https://x', specs, 1, { check, pace, delayMs: () => 0 })
+
+    expect(check).toHaveBeenCalledTimes(4)
+    expect(pace).toHaveBeenCalledTimes(4)
+    expect(order).toEqual([
+      'pace',
+      'check /a 1',
+      'pace',
+      'check /a 2',
+      'pace',
+      'check /b 1',
+      'pace',
+      'check /c 1',
+    ])
+    expect(out.map((r: { path: string; ok: boolean }) => [r.path, r.ok])).toEqual([
+      ['/a', true],
+      ['/b', true],
+      ['/c', true],
+    ])
   })
 
   it('makes concurrent callers wait one gap apart, in turn', async () => {
