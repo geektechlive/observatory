@@ -82,6 +82,25 @@ describe('/api/aircraft', () => {
     expect(res.headers.get('X-Upstream-Detail')).toBe('parse=8')
   })
 
+  it('calls one unreadable region among good ones an upstream blip, not drift', async () => {
+    let n = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        n += 1
+        return n === 1
+          ? new Response(JSON.stringify({ ac: 'nope' }))
+          : new Response(JSON.stringify({ ac: [] }))
+      }),
+    )
+    const tc = makeCtx('https://observatory.test/api/aircraft')
+    const res = await call(tc)
+    await tc.settle()
+    expect(res.headers.get('X-Data-Degraded')).toBe('1')
+    expect(res.headers.get('X-Error-Kind')).toBe('upstream')
+    expect(res.headers.get('X-Upstream-Detail')).toBe('parse=1')
+  })
+
   it('never has more than 6 region requests in flight (a Worker queues the rest, burning their timeout)', async () => {
     let inFlight = 0
     let peak = 0

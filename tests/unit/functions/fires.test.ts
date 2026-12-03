@@ -86,7 +86,7 @@ describe('/api/fires', () => {
     expect((await res.json<{ source: string }>()).source).toBe('VIIRS_SNPP_NRT')
   })
 
-  it('answers degraded and holds the empty list only briefly when every source is empty', async () => {
+  it('calls every source empty an upstream failure, never an answer to store', async () => {
     const fetchFn = stubFetch({
       VIIRS_NOAA20_NRT: () => new Response(CSV_EMPTY),
       VIIRS_NOAA21_NRT: () => new Response(CSV_EMPTY),
@@ -96,12 +96,53 @@ describe('/api/fires', () => {
     const res = await call(tc)
     await tc.settle()
     expect(fetchFn).toHaveBeenCalledTimes(3)
-    expect(res.status).toBe(200)
-    expect(res.headers.get('X-Data-Degraded')).toBe('1')
+    expect(res.status).toBe(503)
     expect(res.headers.get('X-Error-Kind')).toBe('upstream')
-    expect(res.headers.get('X-Data-Source')).toBe('firms')
-    expect(Number(res.headers.get('X-Cache-TTL'))).toBeLessThanOrEqual(300)
-    expect((await res.json<{ total: number }>()).total).toBe(0)
+    // Every source answered 200: no failed HTTP status to report.
+    expect(res.headers.get('X-Upstream-Status')).toBeNull()
+    expect((await res.json<{ error: string }>()).error).toBe(
+      'FIRMS: no detections from any satellite',
+    )
+  })
+
+  it('keeps serving the last good list, as STALE, when every source turns up empty', async () => {
+    stubFetch({ VIIRS_NOAA20_NRT: () => new Response(CSV_WITH_ROWS) })
+    const first = makeCtx('https://observatory.test/api/fires')
+    await call(first)
+    await first.settle()
+
+    // Past the 4 h TTL, every source empty.
+    vi.useFakeTimers({ now: Date.now() + 5 * 3600 * 1000 })
+    try {
+      stubFetch({
+        VIIRS_NOAA20_NRT: () => new Response(CSV_EMPTY),
+        VIIRS_NOAA21_NRT: () => new Response(CSV_EMPTY),
+        VIIRS_SNPP_NRT: () => new Response(CSV_EMPTY),
+      })
+      const revalidate = makeCtx('https://observatory.test/api/fires')
+      await call(revalidate)
+      await revalidate.settle()
+      const after = makeCtx('https://observatory.test/api/fires')
+      const res = await call(after)
+      await after.settle()
+      expect(res.headers.get('X-Cache')).toBe('STALE')
+      expect((await res.json<{ total: number }>()).total).toBe(3)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('names the failed HTTP status, not a 200 that carried error text', async () => {
+    stubFetch({
+      VIIRS_NOAA20_NRT: () => new Response('x', { status: 429 }),
+      VIIRS_NOAA21_NRT: () => new Response('Invalid MAP_KEY.'),
+      VIIRS_SNPP_NRT: () => new Response(CSV_EMPTY),
+    })
+    const tc = makeCtx('https://observatory.test/api/fires')
+    const res = await call(tc)
+    await tc.settle()
+    expect(res.status).toBe(503)
+    expect(res.headers.get('X-Upstream-Status')).toBe('429')
   })
 
   it('treats FIRMS error text as a failure, never as zero fires', async () => {

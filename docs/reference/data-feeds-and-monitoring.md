@@ -215,16 +215,19 @@ mean day to day:
   then `VIIRS_SNPP_NRT`; the first with rows wins and the body names it in `source`. FIRMS answered
   Suomi NPP with a header-only CSV (HTTP 200) on 2026-12-03 while NOAA-20 had ~770 kB.
 - A 200 whose first line is not a CSV header naming `latitude` and `longitude` (FIRMS error text)
-  is a failure, never zero fires. Every source failing is a 503 `X-Error-Kind: upstream`.
-- Every source valid but empty is a 200 marked `X-Data-Degraded` with `X-Error-Kind: upstream` and
-  `X-Data-Source: firms`, held 60 s instead of the 4 h TTL. The cache key is `firms:fires:viirs:v2`.
+  is a failure, never zero fires.
+- No source with rows (each failed, unreadable or empty) is a 503 `X-Error-Kind: upstream`
+  whose `error` says whether the satellites had no detections or no readable data, with
+  `X-Upstream-Status` only when a source answered an HTTP error.
+  It is never stored as the answer: the cache keeps serving the last good list as STALE (24 h)
+  rather than replacing it with an empty one. The cache key is `firms:fires:viirs:v2`.
 
 ### Aircraft (`/api/aircraft`, #390)
 
-- Eight adsb.lol regions, at most 6 requests in flight (a Worker keeps 6 connections open and
-  queues the rest, and a queued fetch's 12 s timeout is already running). A failed region is
-  recorded, never swallowed: the degraded 200 carries `X-Error-Kind` (`contract` only when every
-  failure is an unreadable payload), `X-Data-Source: adsb.lol`, `X-Upstream-Status` (the distinct
+- Eight adsb.lol regions, at most 6 requests in flight (a Worker invocation can have 6
+  connections waiting for response headers and queues the rest, and a queued fetch's 12 s timeout
+  is already running). A failed region is recorded, never swallowed: the degraded 200 carries
+  `X-Error-Kind` (`contract` only when every region answered an unreadable payload), `X-Data-Source: adsb.lol`, `X-Upstream-Status` (the distinct
   HTTP statuses, if any) and `X-Upstream-Detail` (counts, e.g. `http-429=2,timeout=1`).
 - On 2026-12-03 a preview from Cloudflare showed `timeout=1` to `timeout=2` of 8 with all 8 in
   flight, and four clean refreshes in a row (0.5 to 6.9 s) with the cap of 6. adsb.lol answered

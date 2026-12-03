@@ -9,7 +9,6 @@ import { cachedJson, fetchUpstream, upstreamError } from './_cache'
 // satellite while another had hundreds of kB (#389), so one source is not enough.
 const SOURCES = ['VIIRS_NOAA20_NRT', 'VIIRS_NOAA21_NRT', 'VIIRS_SNPP_NRT'] as const
 const CACHE_TTL_SECONDS = 4 * 3600 // 4h — matches satellite overpass cadence
-const DEGRADED_TTL_SECONDS = 60 // an empty answer from every source is retried soon
 const MAX_FIRES = 500 // top by FRP, to keep the globe/map light
 
 interface Env {
@@ -91,7 +90,8 @@ export const onRequest: PagesFunction<Env> = (ctx) => {
 
   return cachedJson(ctx, 'firms:fires:viirs:v2', CACHE_TTL_SECONDS, async () => {
     let sawEmpty = false
-    let lastStatus = 0
+    // The last HTTP failure, if any: a 200 with error text or no rows is not a failed status.
+    let lastFailStatus = 0
     for (const source of SOURCES) {
       const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${mapKey}/${source}/world/1`
       let upstream: Response
@@ -101,8 +101,10 @@ export const onRequest: PagesFunction<Env> = (ctx) => {
         // A timeout or network error. Never log the error: its text could carry the URL (the key).
         continue
       }
-      lastStatus = upstream.status
-      if (!upstream.ok) continue
+      if (!upstream.ok) {
+        lastFailStatus = upstream.status
+        continue
+      }
 
       const text = await upstream.text()
       // FIRMS answers an error ("Invalid MAP_KEY.", a quota message) as a 200 text body.
@@ -118,15 +120,17 @@ export const onRequest: PagesFunction<Env> = (ctx) => {
       }
     }
 
-    if (!sawEmpty) return upstreamError(lastStatus, 'FIRMS upstream error')
-    // Every satellite answered with no detections: not believable for the whole world in 24 h,
-    // so say so, and hold the empty list for a minute rather than the full 4 h (#389).
-    console.warn('[fires] every FIRMS source returned no detections; answering degraded')
-    return {
-      body: JSON.stringify({ fires: [], total: 0, updatedAt: new Date().toISOString() }),
-      ttl: DEGRADED_TTL_SECONDS,
-      degraded: true,
-      extraHeaders: { 'X-Error-Kind': 'upstream', 'X-Data-Source': 'firms' },
-    }
+    // No satellite gave rows. No detections for the whole world in 24 h is not believable, so it
+    // is an upstream failure like an unreachable FIRMS (#389): never stored as the answer, it
+    // lets the cache serve the last good list as STALE instead of replacing it with nothing.
+    if (sawEmpty) console.warn('[fires] every FIRMS source returned no detections')
+    const res = upstreamError(
+      lastFailStatus,
+      sawEmpty
+        ? 'FIRMS: no detections from any satellite'
+        : 'FIRMS: no satellite answered readable data',
+    )
+    if (lastFailStatus === 0) res.headers.delete('X-Upstream-Status')
+    return res
   })
 }

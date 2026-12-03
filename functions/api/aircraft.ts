@@ -20,7 +20,7 @@ const RADIUS_NM = 250
 const CACHE_TTL_SECONDS = 60 // 1 min
 const MAX_AIRCRAFT = 700
 const FAN_OUT_TIMEOUT_MS = 12000
-const MAX_CONNECTIONS = 6 // Workers' simultaneous open connections per invocation
+const MAX_CONNECTIONS = 6 // Workers: connections waiting for response headers, per invocation
 
 const AcSchema = z.object({
   hex: z.string().optional(),
@@ -65,8 +65,9 @@ async function fetchRegion(lat: number, lon: number): Promise<Region> {
 }
 
 /**
- * A Worker keeps at most 6 connections open; further fetches queue, and their timeout starts at
- * call time, so regions 7 and 8 could burn the 12 s waiting (#390). Run a pool of 6 workers.
+ * A Worker invocation can have at most 6 connections waiting for response headers at once
+ * (Cloudflare's Workers limits page); further fetches queue, and their timeout starts at call
+ * time, so regions 7 and 8 could burn the 12 s waiting (#390). Run a pool of 6 workers.
  */
 async function fetchAllRegions(): Promise<Region[]> {
   const results: Region[] = new Array<Region>(CENTERS.length)
@@ -82,7 +83,7 @@ async function fetchAllRegions(): Promise<Region[]> {
 }
 
 /** Headers for a degraded answer: why the regions failed, counted by reason. */
-function failureHeaders(failures: Failure[]): Record<string, string> {
+function failureHeaders(failures: Failure[], regionCount: number): Record<string, string> {
   const counts = new Map<string, number>()
   const statuses = new Set<number>()
   for (const f of failures) {
@@ -91,8 +92,12 @@ function failureHeaders(failures: Failure[]): Record<string, string> {
     if (f.reason === 'http') statuses.add(f.status)
   }
   const headers: Record<string, string> = {
-    // Drift (every failure is a payload we cannot read) must alert at once; the rest is an outage.
-    'X-Error-Kind': failures.every((f) => f.reason === 'parse') ? 'contract' : 'upstream',
+    // Drift (every region answered a payload we cannot read) must alert at once. One odd region
+    // among good ones is an upstream blip, held for the health check's streak (#71).
+    'X-Error-Kind':
+      failures.length === regionCount && failures.every((f) => f.reason === 'parse')
+        ? 'contract'
+        : 'upstream',
     'X-Data-Source': 'adsb.lol',
     'X-Upstream-Detail': [...counts].map(([k, n]) => `${k}=${String(n)}`).join(','),
   }
@@ -143,6 +148,6 @@ export const onRequest: PagesFunction = (ctx) =>
     return {
       body: JSON.stringify({ aircraft, updatedAt: new Date().toISOString() }),
       degraded,
-      ...(degraded ? { extraHeaders: failureHeaders(failures) } : {}),
+      ...(degraded ? { extraHeaders: failureHeaders(failures, results.length) } : {}),
     }
   })
