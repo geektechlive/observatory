@@ -4,13 +4,16 @@ import {
   CARTO_STYLE_URL,
   checkMapCredit,
   CHECKS,
+  createPacer,
   isTransient,
   judgeStale,
   main,
   MAP_CREDIT_CHECK,
   NEG_RETRY_DELAY_MS,
+  PACE_MS,
   retryDelayMs,
   REVALIDATE_RECHECK_MS,
+  RUN_BUDGET_MS,
   runCheck,
   runWithRetry,
   SLOW_PRODUCE_MS,
@@ -555,25 +558,6 @@ describe('every health source is probed or explicitly not (#307)', () => {
     // DELIBERATE
     weather: 'DELIBERATE: Open-Meteo is called from the browser, no endpoint of ours (#79)',
     'jpl-lookup': 'DELIBERATE: a search the visitor asks for; the contract runs client-side (#148)',
-    // GAP: no probe and no documented reason. One issue each.
-    'solar-regions': 'GAP',
-    aftershocks: 'GAP',
-    aircraft: 'GAP',
-    'air-quality': 'GAP',
-    aurora: 'GAP',
-    buoys: 'GAP',
-    cme: 'GAP',
-    co2: 'GAP',
-    epic: 'GAP',
-    exoplanets: 'GAP',
-    fires: 'GAP',
-    gdacs: 'GAP',
-    nws: 'GAP',
-    'people-in-space': 'GAP',
-    'solar-activity': 'GAP',
-    'solar-cycle': 'GAP',
-    'space-news': 'GAP',
-    'swpc-alerts': 'GAP',
   }
 
   /** Where a source's endpoint lives when it is not /api/<name>. */
@@ -613,6 +597,140 @@ describe('every health source is probed or explicitly not (#307)', () => {
     expect(entry?.check({ curPhase: 'Waxing Gibbous', sun: { rise: '07:30' } })).toBe(true)
     expect(entry?.check({})).toBe(false)
     expect(entry?.check(null)).toBe(false)
+  })
+})
+
+describe('the probes for the formerly unprobed sources (#313 to #331)', () => {
+  const probe = (path: string) =>
+    (CHECKS as { path: string; check: (b: unknown) => boolean }[]).find((c) => c.path === path)
+
+  /** path, a body that passes, and bodies that must fail (empty, wrong shape, the old shape). */
+  const cases: [string, unknown, unknown[]][] = [
+    [
+      '/api/aftershocks',
+      { forecasts: [{ id: 'us1' }], updatedAt: 'x' },
+      [{}, { forecasts: 'no' }, null],
+    ],
+    [
+      '/api/aircraft',
+      { aircraft: [{ lat: 1, lon: 2 }], updatedAt: 'x' },
+      [{}, { aircraft: [] }, { aircraft: null }],
+    ],
+    [
+      '/api/air-quality',
+      { stations: [{ lat: 1, lon: 2, pm25: 3 }] },
+      [{}, { stations: [] }, { stations: 'x' }],
+    ],
+    ['/api/aurora', { points: [[1, 2, 3]], reach: {} }, [{}, { points: [] }, { points: 'x' }]],
+    ['/api/buoys', { buoys: [{ station: '1' }] }, [{}, { buoys: [] }, { buoys: 3 }]],
+    [
+      '/api/cme',
+      { inbound: false, arrival: null, earthSpeed: 400, earthDensity: 1 },
+      [{}, { inbound: 'yes' }, null],
+    ],
+    ['/api/co2', { ppm: 428.4, date: '2026-12-01' }, [{}, { ppm: null }, { ppm: '428' }]],
+    ['/api/epic', { image: 'epic_1b_x', date: 'd' }, [{}, { image: '' }, { image: null }]],
+    ['/api/exoplanets', { count: 6473 }, [{}, { count: 0 }, { count: '6473' }]],
+    ['/api/fires', { fires: [{ lat: 1 }], total: 5 }, [{}, { fires: [], total: 0 }, null]],
+    ['/api/gdacs', { events: [{ id: '1' }] }, [{}, { events: 'x' }, null]],
+    ['/api/nws-alerts', { features: [] }, [{}, { features: 'x' }, null]],
+    [
+      '/api/people-in-space',
+      { number: 10, people: [{ name: 'A' }] },
+      [{}, { people: [] }, { people: 'x' }],
+    ],
+    [
+      '/api/solar-activity',
+      { xray: { series: [1] }, scales: [{ forecast: false, label: 'Today' }] },
+      [
+        {},
+        { xray: { series: [] }, scales: [] },
+        { scales: [{ label: 'old shape' }], xray: { series: [1] } },
+      ],
+    ],
+    [
+      '/api/solar-cycle',
+      { cycle: [{ month: '2019-01', ssn: 7.7 }], kpForecast: [] },
+      [{}, { cycle: [] }, { cycle: 'x' }],
+    ],
+    [
+      '/api/solar-regions',
+      { probabilities: { c: 1 }, regions: null },
+      [{}, { probabilities: null, regions: null }, { regions: { items: 'x' } }],
+    ],
+    ['/api/space-news', { articles: [{ title: 't' }] }, [{}, { articles: [] }, { articles: 'x' }]],
+    ['/api/swpc-alerts', { alerts: [] }, [{}, { alerts: 'x' }, null]],
+  ]
+
+  it.each(cases)('%s probes for its contract', (path, good, bad) => {
+    const entry = probe(path)
+    expect(entry, `no probe for ${path}`).toBeDefined()
+    expect(entry?.check(good)).toBe(true)
+    for (const body of bad) expect(entry?.check(body)).toBe(false)
+  })
+
+  it('sends no credentials: no probe path carries a key, token or password', () => {
+    for (const c of CHECKS as { path: string }[]) {
+      expect(c.path).not.toMatch(/key|token|pass|secret|auth/i)
+    }
+  })
+})
+
+describe('pacing the probes against our own rate limits', () => {
+  it('spaces request starts so one runner stays inside both 429 layers', () => {
+    // The zone allows 50 per 10 s and the Functions' middleware 60 per minute per isolate
+    // (docs/reference/data-feeds-and-monitoring.md). Leave headroom under both.
+    expect(10_000 / PACE_MS).toBeLessThanOrEqual(25)
+    expect(60_000 / PACE_MS).toBeLessThanOrEqual(45)
+  })
+
+  it('paces even the retries, and the whole run fits the budget', () => {
+    const attemptsAtMost = (CHECKS as unknown[]).length * 3
+    // Every attempt of every probe, all failing, is still inside the retry budget's pacing.
+    expect((CHECKS as unknown[]).length * PACE_MS).toBeLessThan(RUN_BUDGET_MS / 4)
+    expect(attemptsAtMost * PACE_MS).toBeLessThan(RUN_BUDGET_MS)
+  })
+
+  it('makes concurrent callers wait one gap apart, in turn', async () => {
+    const waits: number[] = []
+    const gate = createPacer(1_500, {
+      now: () => 1_000,
+      sleep: (ms: number) => {
+        waits.push(ms)
+        return Promise.resolve()
+      },
+    })
+    await Promise.all([gate(), gate(), gate()])
+    expect(waits).toEqual([1_500, 3_000])
+  })
+
+  it('does not wait when the gap has already passed', async () => {
+    let clock = 0
+    const waits: number[] = []
+    const gate = createPacer(1_500, {
+      now: () => clock,
+      sleep: (ms: number) => {
+        waits.push(ms)
+        return Promise.resolve()
+      },
+    })
+    await gate()
+    clock = 10_000
+    await gate()
+    expect(waits).toEqual([])
+  })
+
+  it('gives up retrying once the run budget is spent, so a report is still written', async () => {
+    const runOnce = vi.fn(async () => result({ status: 503, cache: 'NEG' }))
+    const delayMs = vi.fn(() => NEG_RETRY_DELAY_MS)
+    const out = await runWithRetry(runOnce, {
+      attempts: 3,
+      delayMs,
+      deadlineAt: Date.now() + 1_000,
+    })
+    expect(runOnce).toHaveBeenCalledTimes(1)
+    expect(out.attempts).toBe(1)
+    expect(out.ok).toBe(false)
   })
 })
 

@@ -23,6 +23,19 @@ import { rowCanPropagate } from '../src/lib/orbit/satCatalog.ts'
 const DEFAULT_BASE_URL = 'https://observatory.geektechlive.com'
 const TIMEOUT_MS = 15_000
 const CONCURRENCY = 3
+/**
+ * Minimum gap between two request starts, retries included. One runner is one `ip.src`, and
+ * `/api/` answers 429 past 50 requests per 10 s (the zone's rule, which counts cache HITs) and
+ * 60 a minute per isolate (`functions/_middleware.ts`). At 1.5 s that is at most 6 or 7 per
+ * 10 s and 40 per minute, however fast the answers come back (docs/reference/data-feeds-and-monitoring.md).
+ */
+export const PACE_MS = 1_500
+/**
+ * The run's own deadline. The workflow gives the job 15 minutes and a timeout writes no report,
+ * so once this much has passed a failing probe stops waiting out its retries (a NEG replay
+ * waits 65 s) and the report is written with what was seen.
+ */
+export const RUN_BUDGET_MS = 12 * 60_000
 /** Total attempts per endpoint, including the first. */
 const ATTEMPTS = 3
 /** Backoff before attempt N. Upstreams that blip usually recover in seconds. */
@@ -263,6 +276,113 @@ export const CHECKS = [
       b.rows.length > 0 &&
       b.rows.every((r) => Array.isArray(r) && r.length === 13 && typeof r[1] === 'string'),
   },
+  // The feeds below were unprobed until #313 to #331. None takes a request parameter, so each
+  // path is fixed. The body checks follow what the handler answers, not just `hasContent`
+  // (src/lib/health.ts), which any object with a key passes. A list that is never empty in
+  // real life must be non-empty here; one that can be (no alerts in force) only needs to exist.
+  {
+    path: '/api/aftershocks',
+    requires: 'a forecasts array (empty when no quake is big enough)',
+    check: (b) => Array.isArray(b?.forecasts),
+  },
+  {
+    // An empty list means every one of the 8 regions failed; one failed region already
+    // marks the answer degraded, which fails the probe by itself.
+    path: '/api/aircraft',
+    requires: 'a non-empty aircraft array',
+    check: (b) => Array.isArray(b?.aircraft) && b.aircraft.length > 0,
+  },
+  {
+    path: '/api/air-quality',
+    requires: 'a non-empty stations array',
+    check: (b) => Array.isArray(b?.stations) && b.stations.length > 0,
+  },
+  {
+    path: '/api/aurora',
+    requires: 'a non-empty points array',
+    check: (b) => Array.isArray(b?.points) && b.points.length > 0,
+  },
+  {
+    path: '/api/buoys',
+    requires: 'a non-empty buoys array',
+    check: (b) => Array.isArray(b?.buoys) && b.buoys.length > 0,
+  },
+  {
+    path: '/api/cme',
+    requires: 'an inbound flag',
+    check: (b) => typeof b?.inbound === 'boolean',
+  },
+  {
+    path: '/api/co2',
+    requires: 'ppm a number',
+    check: (b) => typeof b?.ppm === 'number',
+  },
+  {
+    path: '/api/epic',
+    requires: 'an image name',
+    check: (b) => typeof b?.image === 'string' && b.image !== '',
+  },
+  {
+    path: '/api/exoplanets',
+    requires: 'a count above zero',
+    check: (b) => typeof b?.count === 'number' && b.count > 0,
+  },
+  {
+    // FIRMS' world feed always has fires in 24 h, so an empty list is an outage. Without its
+    // key the handler answers an empty list marked degraded; on 2026-12-03 production answered
+    // an empty list without the marker, which the plain contract (any object) lets through.
+    path: '/api/fires',
+    requires: 'a non-empty fires array',
+    check: (b) => Array.isArray(b?.fires) && b.fires.length > 0,
+  },
+  {
+    path: '/api/gdacs',
+    requires: 'an events array',
+    check: (b) => Array.isArray(b?.events),
+  },
+  {
+    path: '/api/nws-alerts',
+    requires: 'a features array (empty when nothing is in force)',
+    check: (b) => Array.isArray(b?.features),
+  },
+  {
+    path: '/api/people-in-space',
+    requires: 'a non-empty people array',
+    check: (b) => Array.isArray(b?.people) && b.people.length > 0,
+  },
+  {
+    // The contract (src/lib/health.ts, solarActivityShaped): scales in the current shape, and
+    // either a scale or an X-ray series. A half answer is also marked degraded.
+    path: '/api/solar-activity',
+    requires: 'scales with forecast and label, and at least one scale or an X-ray series',
+    check: (b) =>
+      Array.isArray(b?.scales) &&
+      b.scales.every((d) => typeof d?.forecast === 'boolean' && typeof d?.label === 'string') &&
+      (b.scales.length > 0 || (Array.isArray(b?.xray?.series) && b.xray.series.length > 0)),
+  },
+  {
+    path: '/api/solar-cycle',
+    requires: 'a non-empty cycle array',
+    check: (b) => Array.isArray(b?.cycle) && b.cycle.length > 0,
+  },
+  {
+    // Either half is usable alone (src/lib/health.ts); a regions half carries its list.
+    path: '/api/solar-regions',
+    requires: 'flare probabilities or a regions list',
+    check: (b) =>
+      (b?.probabilities !== null && b?.probabilities !== undefined) ||
+      Array.isArray(b?.regions?.items),
+  },
+  {
+    path: '/api/space-news',
+    requires: 'a non-empty articles array',
+    check: (b) => Array.isArray(b?.articles) && b.articles.length > 0,
+  },
+  {
+    path: '/api/swpc-alerts',
+    requires: 'an alerts array (empty when none is current)',
+    check: (b) => Array.isArray(b?.alerts),
+  },
 ]
 
 /**
@@ -342,6 +462,7 @@ export function slowWarning(cache, produceMs) {
 export async function runWithRetry(runOnce, opts = {}) {
   const attempts = opts.attempts ?? ATTEMPTS
   const delayMs = opts.delayMs ?? retryDelayMs
+  const deadlineAt = opts.deadlineAt ?? Infinity
 
   let attempt = 1
   let result = await runOnce(attempt)
@@ -349,6 +470,11 @@ export async function runWithRetry(runOnce, opts = {}) {
   while ((unsettled(result) || (!result.ok && isTransient(result))) && attempt < attempts) {
     attempt += 1
     const wait = delayMs(attempt, result)
+    // No time left for this wait and another try: keep the answer we have.
+    if (Date.now() + wait > deadlineAt) {
+      attempt -= 1
+      break
+    }
     if (wait > 0) await new Promise((r) => setTimeout(r, wait))
     result = await runOnce(attempt)
   }
@@ -495,9 +621,28 @@ export async function checkMapCredit(fetchImpl = fetch) {
   }
 }
 
+/**
+ * A gate that lets one caller through per `gapMs`, in the order they ask. Each call takes the
+ * next free slot, so three workers asking at once start at 0, 1 gap and 2 gaps.
+ */
+export function createPacer(
+  gapMs,
+  { now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {},
+) {
+  let nextSlot = 0
+  return async () => {
+    const slot = Math.max(now(), nextSlot)
+    nextSlot = slot + gapMs
+    const wait = slot - now()
+    if (wait > 0) await sleep(wait)
+  }
+}
+
 /** Run the specs with a fixed worker-pool concurrency, preserving input order. */
 async function runAll(baseUrl, specs, concurrency) {
   const results = new Array(specs.length)
+  const pace = createPacer(PACE_MS)
+  const deadlineAt = Date.now() + RUN_BUDGET_MS
   let next = 0
 
   const worker = async () => {
@@ -505,7 +650,13 @@ async function runAll(baseUrl, specs, concurrency) {
       const index = next++
       if (index >= specs.length) return
       const spec = specs[index]
-      results[index] = await runWithRetry(() => runCheck(baseUrl, spec))
+      results[index] = await runWithRetry(
+        async () => {
+          await pace()
+          return runCheck(baseUrl, spec)
+        },
+        { deadlineAt },
+      )
     }
   }
 

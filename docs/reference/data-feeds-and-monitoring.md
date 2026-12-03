@@ -292,9 +292,23 @@ mean day to day:
   but no probe, so a USNO outage from 2026-11-29 raised no incident. A test in
   `tests/unit/scripts/check-health.test.ts` fails for any `SourceName` that has no entry in
   `CHECKS` and is not on its `UNPROBED` list, and for a list entry that is probed or gone. Each
-  list entry says whether the omission is deliberate (`weather`: Open-Meteo is called from the
-  browser; `jpl-lookup`: a visitor's search, its contract runs client-side) or a gap with its
-  own issue (#313 to #331). Adding a probe means deleting its entry.
+  list entry says why the omission is deliberate: `weather` (Open-Meteo is called from the
+  browser) and `jpl-lookup` (a visitor's search, its contract runs client-side). Since #313 to
+  #331 every other source is probed; adding a source means adding its probe, or a list entry
+  with its reason.
+- **The probes added in #313 to #331 take no parameters** (`aftershocks`, `aircraft`,
+  `air-quality`, `aurora`, `buoys`, `cme`, `co2`, `epic`, `exoplanets`, `fires`, `gdacs`,
+  `nws-alerts`, `people-in-space`, `solar-activity`, `solar-cycle`, `solar-regions`,
+  `space-news`, `swpc-alerts`). Each body check is stricter than `hasContent` in
+  `health.ts`: a list that is never empty in real life (`aircraft`, `air-quality`, `aurora`,
+  `buoys`, `fires`, `people-in-space`, `solar-cycle`, `space-news`) must be non-empty, one that can
+  be (`aftershocks`, `gdacs`, `nws-alerts`, `swpc-alerts`) only has to be an array.
+- **The probes are paced (`PACE_MS`, 1.5 s between request starts, retries included).** One
+  runner is one `ip.src`: the zone rule allows 50 per 10 s and `_middleware.ts` 60 a minute per
+  isolate. At 1.5 s a run sends at most 7 per 10 s and 40 a minute whatever the worker pool does
+  (3 workers). `RUN_BUDGET_MS` (12 min) is the run's deadline inside the job's 15: past it a
+  failing probe stops waiting out its retries (a NEG replay waits 65 s) so the report is still
+  written. Adding probes costs `PACE_MS` each of run time; the test pins both limits.
 - **A probe whose URL changes sets `name`.** The sun-moon probe asks for today's UTC date at
   Greenwich (a fixed past date would stay in the handler's 6 h cache and never reach USNO). The
   report signature, issue title and upstream streak are `health:<name>` (`/api/sun-moon`), not
