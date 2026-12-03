@@ -106,17 +106,18 @@ test.describe('The guide (#159)', () => {
     await openGuide(page)
     await expect(page.locator('button[data-lesson]')).toHaveCount(7)
 
-    // The first four lessons pair a preset with an object, and the object's card stays
-    // `display: none` for them (#386, `test.fixme` below): each is judged here by the camera's
-    // view and the address, which carries the object as the place.
+    // The first four lessons pair a preset with an object: the preset takes the camera, the
+    // address carries the object as the place, and the object's card opens beside the bar (#386).
 
     // 1. Voyager 1 at the heliopause: paused on the day, the Heliosphere view, craft focused.
     await showLesson(page, 'voyager-1')
     await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'heliosphere')
     await expect.poll(() => hash(page)).toContain('place=naif:-31')
     await expect.poll(() => hash(page)).toContain('t=2012-08-25T00:00:00Z')
-    // The drawer collapsed to a bar.
+    await expect(subject(page, 'Voyager 1')).toBeVisible({ timeout: 30_000 })
+    // The drawer collapsed to a bar, and the card sits clear of it.
     await expect(drawer(page)).toBeHidden()
+    expect(boxesApart(await panel(page).boundingBox(), await bar(page).boundingBox())).toBe(true)
 
     // 2. L1: back to now (no date in the link), the Earth frame opened on the marker.
     await backToGuide(page)
@@ -124,6 +125,7 @@ test.describe('The guide (#159)', () => {
     await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'earth')
     await expect.poll(() => hash(page)).toContain('place=L1')
     await expect.poll(() => hash(page)).not.toMatch(HAS_TIME)
+    await expect(subject(page, 'L1')).toBeVisible({ timeout: 30_000 })
     await expect
       .poll(async () => Number((await canvas(page).getAttribute('data-orrery-earth-frame')) ?? 0))
       .toBeGreaterThan(0)
@@ -134,6 +136,7 @@ test.describe('The guide (#159)', () => {
     await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'earth')
     await expect.poll(() => hash(page)).toContain('place=sb:2026%20TA1')
     await expect.poll(() => hash(page)).toMatch(HAS_TIME)
+    await expect(subject(page, /2026 TA1/)).toBeVisible({ timeout: 30_000 })
 
     // 4. Mars: opposition day, the Inner view.
     await backToGuide(page)
@@ -141,6 +144,7 @@ test.describe('The guide (#159)', () => {
     await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'inner')
     await expect.poll(() => hash(page)).toContain('place=mars')
     await expect.poll(() => hash(page)).toContain('t=2025-01-16T00:00:00Z')
+    await expect(subject(page, 'Mars')).toBeVisible({ timeout: 30_000 })
 
     // 5. The geostationary ring: the Earth orbit view, the satellites drawn at full strength.
     await backToGuide(page)
@@ -174,8 +178,9 @@ test.describe('The guide (#159)', () => {
     await expect.poll(() => hash(page)).not.toMatch(HAS_TIME)
   })
 
-  // Lessons with a preset and an object leave the object's card hidden: #386.
-  test.fixme('a lesson with a preset opens the object’s card (#386)', async ({ page }) => {
+  // A lesson with a preset and an object opens the object's card: the preset's flight ends on
+  // the pick, so the card's landing arrives (#386).
+  test('a lesson with a preset opens the object’s card (#386)', async ({ page }) => {
     await openOrrery(page)
     await openGuide(page)
     await showLesson(page, 'voyager-1')
@@ -340,11 +345,13 @@ test.describe('The guide on a phone (#159)', () => {
     await expect(canvas(page)).toHaveAttribute('data-orrery-animating', 'false', {
       timeout: 15_000,
     })
-    // Under the bar, not on top of it (the card is hidden for this lesson, #386, so there is no
-    // sheet to keep it clear of yet).
+    // Under the bar, not on top of it; and the card (open, #386) clear of the bar and the notice.
     const apart = (a: Box, b: Box) =>
       !a || !b || a.y + a.height <= b.y + 4 || b.y + b.height <= a.y + 4
     expect(apart(await notice.boundingBox(), await bar(page).boundingBox())).toBe(true)
+    await expect(subject(page, 'Voyager 1')).toBeVisible({ timeout: 30_000 })
+    expect(boxesApart(await panel(page).boundingBox(), await bar(page).boundingBox())).toBe(true)
+    expect(boxesApart(await panel(page).boundingBox(), await notice.boundingBox())).toBe(true)
 
     await backToGuide(page)
     await drawer(page).getByRole('button', { name: 'Close' }).click()

@@ -795,7 +795,7 @@ running this frame).
   (`focusOn`'s name, so the Moon and the heliosphere stops, which are frames and have no `focusBody`,
   report too) and is absent while it flies. It is written where the flight ends (both animators), on a
   cut (reduced motion, an instant move), when a drag or zoom cancels the flight, and at once when there
-  is nowhere to fly. `focusOn` and any non-pick preset clear it (`beginLanding`); a refit never does,
+  is nowhere to fly. `focusOn` and any preset that names no pick clear it (`beginLanding`); a preset applied with a `landing` key (a satellite link's `orbit`, `openOrbit`; a link or guide lesson that names both a preset and an object, #386: `useOrreryLink` hands the pick's key to `applyPreset`) keeps the mark on that pick, so its flight ends on the pick and the panel opens; a refit never clears it,
   because the destination panel opening is itself a refit and would close and reopen the panel.
   **The panel waits for it (#349).** `DestinationFrame` stays mounted but is `display: none`
   (`data-pending`) until `useLanded(objectKey)` sees the mark equal its key, so Esc, Back and the

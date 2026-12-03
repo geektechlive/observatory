@@ -12,7 +12,8 @@ interface LinkOptions extends FocusResolver {
   selected: SceneKey | null
   preset: FocusPreset | null
   select: (key: SceneKey) => void
-  applyPreset: (preset: FocusPreset) => void
+  /** `landing` is the pick the preset's flight arrives on, when a link names both (#386). */
+  applyPreset: (preset: FocusPreset, landing?: string) => void
   /**
    * Whether the object has a model for the "Look closer" view (#203). A link's `detail`
    * opens the view only when the focus resolved to an object this says yes to; otherwise
@@ -93,7 +94,9 @@ export function useOrreryLink(o: LinkOptions): (link: OrreryLink, opts?: ApplyLi
     // Select first: selecting clears the preset, and a link with both means the camera
     // is on the preset with the inspector open.
     if (key !== null) select(key)
-    if (want.preset !== null) applyPreset(want.preset)
+    // A link with both: the preset takes the camera and its flight ends on the pick, so the
+    // destination panel's landing is the pick's (#386), as openOrbit's is for a satellite.
+    if (want.preset !== null) applyPreset(want.preset, key ?? undefined)
     // The detail view opens last, on the resolved focus, and only if it has a model.
     // Otherwise it is closed: the address no longer asks for it (back to a plain focus).
     const { openDetail, closeDetail } = useOrreryView.getState()

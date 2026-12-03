@@ -1203,14 +1203,14 @@ export function OrreryPage({
     }
   }, [renderer, select, detailOpen])
 
-  const onPreset = (p: FocusPreset) => {
+  const onPreset = (p: FocusPreset, landing?: string) => {
     setPreset(p)
     setStopPreset(null)
     // Earth–Moon/L1 is where the L1 & L2 craft show apart from Earth (#92): turn them on.
     if (p === 'earth') setCraftFilter((f) => (f.l1 ? f : { ...f, l1: true }))
     // On a phone the sheet covers the stage; close it so the new view can be seen.
     setSheetOpen(false)
-    renderer?.applyPreset(p)
+    renderer?.applyPreset(p, undefined, landing ?? null)
   }
 
   // A pick made while there was no renderer (Find while the 3D chunk loads) is flown to once one is
