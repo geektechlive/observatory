@@ -52,10 +52,8 @@ preload map names one more lazy chunk, the shared GLB loader. One effect on the 
 - `OrreryPage.tsx`: the effect keyed on `detailOpen` that calls `renderer.attach(` and
   `renderer.detach()`.
 - `OrreryRenderer.ts`: `detach()`, and `schedule()` guarded by `this.attached`.
-- `tests/e2e/orrery-look-closer.spec.ts`: the textured-GLB leak check, the detach check and the
-  abort-on-close check. (Addendum 2026-12-03, #383: this was `orrery-detail-view.spec.ts` with a
-  30-open soak and a 12-open GLB soak; the flip deleted it and it was rebuilt for the home under
-  this name, with three opens in each leak check. The 30-open soak has no counterpart in the gate.)
+- `tests/e2e/orrery-detail-view.spec.ts`: the 30-open soak, the textured-GLB soak, the detach
+  check and the abort-on-close check.
 - `scripts/check-bundle.mjs`: `detailViewGzip` and the `*-detail-*` rules.
 - ADR 0020 and `docs/reference/satellite-models.md` for the models themselves.
 
@@ -78,3 +76,7 @@ The Earth stop's night side (city lights and the terminator) is drawn by the orr
 ## Addendum 2026-12-03: the classic globe renderer is deleted (#292)
 
 The flip removed `GlobeRenderer`, its bloom pass and its host, as the 2026-11-28 addendum said it would. `EarthMarkers` now imports `GlobeLayerObjects` from `layers.ts` directly. The orrery's one WebGL context, the studio close-up's own canvas and Expand's MapLibre map are the only contexts left.
+
+## Addendum 2026-12-03: the detail-view e2e is rebuilt as `orrery-look-closer.spec.ts` (#383)
+
+The flip deleted `tests/e2e/orrery-detail-view.spec.ts`, named under Evidence. Its checks were rebuilt for the home in `tests/e2e/orrery-look-closer.spec.ts`: the textured-GLB leak check, the detach check and the abort-on-close check, with three opens in each leak check instead of 30 and 12. The 30-open soak has no counterpart in the gate.

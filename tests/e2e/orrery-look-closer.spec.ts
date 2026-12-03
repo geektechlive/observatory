@@ -8,8 +8,8 @@
  *
  * What a unit test already pins is not repeated here: which objects get the button
  * (`orrery-inspector-look-closer.test.tsx`), the view's own states, keys and aborts with a fake
- * renderer (`orrery-detail-view.test.tsx`, `orrery-detail-loading.test.tsx`), the `detail=1` link
- * (`orrery-detail-link.test.tsx`) and the phone's Facts fold's framing numbers
+ * renderer (`orrery-detail-view.test.tsx`, `orrery-detail-loading.test.tsx`), the guide's detail link
+ * (`orrery-detail-link.test.tsx`; `detail` is no longer read from the address, #382) and the phone's Facts fold's framing numbers
  * (`detail-framing.test.ts`). These are the parts only a real GPU shows: the drag, the orrery
  * going idle, the GPU objects freed, Retry after a real network failure, an abort on a slow file.
  */

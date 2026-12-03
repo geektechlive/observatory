@@ -140,11 +140,15 @@ test.describe('satellites (#98)', () => {
     await page.getByRole('option', { name: /^ISS/ }).first().click()
     const px = async () =>
       JSON.parse((await attr(page, 'data-orrery-px')) || '{}') as Record<string, number | null>
-    await expect.poll(async () => (await px())['satSelect'] ?? 0).toBeGreaterThan(0)
-    const drawn = await px()
-    // Outside the marker, never as big as the Sun.
-    expect(drawn['satSelect']).toBeGreaterThan(drawn['satMarker'] ?? 0)
-    expect(drawn['satSelect']).toBeLessThan(drawn['sun'] ?? 0)
+    // Drawn, outside the marker and never as big as the Sun, all on one reading: a frame between
+    // two reads can clear the ring (#387).
+    await expect
+      .poll(async () => {
+        const drawn = await px()
+        const ring = drawn['satSelect'] ?? 0
+        return ring > 0 && ring > (drawn['satMarker'] ?? 0) && ring < (drawn['sun'] ?? 0)
+      })
+      .toBe(true)
   })
 
   test('the ISS opens in the panel from search', async ({ page }) => {
