@@ -82,6 +82,27 @@ describe('/api/aircraft', () => {
     expect(res.headers.get('X-Upstream-Detail')).toBe('parse=8')
   })
 
+  it('never has more than 6 region requests in flight (a Worker queues the rest, burning their timeout)', async () => {
+    let inFlight = 0
+    let peak = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        inFlight += 1
+        peak = Math.max(peak, inFlight)
+        await new Promise((r) => setTimeout(r, 5))
+        inFlight -= 1
+        return new Response(GOOD)
+      }),
+    )
+    const tc = makeCtx('https://observatory.test/api/aircraft')
+    const res = await call(tc)
+    await tc.settle()
+    expect(res.headers.get('X-Data-Degraded')).toBeNull()
+    expect(peak).toBeGreaterThan(1)
+    expect(peak).toBeLessThanOrEqual(6)
+  })
+
   it('keeps the regions that worked when some fail, and still says why', async () => {
     let n = 0
     vi.stubGlobal(

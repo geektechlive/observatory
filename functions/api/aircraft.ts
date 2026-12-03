@@ -20,6 +20,7 @@ const RADIUS_NM = 250
 const CACHE_TTL_SECONDS = 60 // 1 min
 const MAX_AIRCRAFT = 700
 const FAN_OUT_TIMEOUT_MS = 12000
+const MAX_CONNECTIONS = 6 // Workers' simultaneous open connections per invocation
 
 const AcSchema = z.object({
   hex: z.string().optional(),
@@ -63,6 +64,23 @@ async function fetchRegion(lat: number, lon: number): Promise<Region> {
   }
 }
 
+/**
+ * A Worker keeps at most 6 connections open; further fetches queue, and their timeout starts at
+ * call time, so regions 7 and 8 could burn the 12 s waiting (#390). Run a pool of 6 workers.
+ */
+async function fetchAllRegions(): Promise<Region[]> {
+  const results: Region[] = new Array<Region>(CENTERS.length)
+  let next = 0
+  const worker = async (): Promise<void> => {
+    for (let i = next++; i < CENTERS.length; i = next++) {
+      const center = CENTERS[i]
+      if (center) results[i] = await fetchRegion(center[0], center[1])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(MAX_CONNECTIONS, CENTERS.length) }, worker))
+  return results
+}
+
 /** Headers for a degraded answer: why the regions failed, counted by reason. */
 function failureHeaders(failures: Failure[]): Record<string, string> {
   const counts = new Map<string, number>()
@@ -84,7 +102,7 @@ function failureHeaders(failures: Failure[]): Record<string, string> {
 
 export const onRequest: PagesFunction = (ctx) =>
   cachedJson(ctx, 'adsb:aircraft:v2', CACHE_TTL_SECONDS, async () => {
-    const results = await Promise.all(CENTERS.map(([lat, lon]) => fetchRegion(lat, lon)))
+    const results = await fetchAllRegions()
     const failures: Failure[] = results.flatMap((r) => (r.ok ? [] : [r]))
     const degraded = failures.length > 0
     const regions = results.flatMap((r) => (r.ok ? [r.ac] : []))
