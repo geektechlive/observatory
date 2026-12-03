@@ -42,7 +42,8 @@ This is Microsoft's documented side-by-side setup from the TypeScript 7.0 announ
   moved it to 11.0.10, past the 11.0.7 fix for GHSA-cf2h-pxjq-68xw. The `ws` override
   (`>=8.0.0 <8.23.0` to `^8.23.1`) exists because miniflare 5.20261129.0-beta pins `ws` to exactly
   8.21.0 and is the newest miniflare (wrangler 4.170.0 is the newest wrangler), so no parent update
-  fixes GHSA-37g9-w4hg-h9qr. Drop it when miniflare asks for ws 8.23.0 or later.
+  fixes GHSA-37g9-w4hg-h9qr. `pnpm why ws --prod` prints nothing (checked 2026-12-02), so `ws`
+  never ships. Re-check on each `pnpm update`; drop it when miniflare asks for ws 8.23.0 or later.
 - `@types/node` follows the Node the scripts run on in GitHub Actions (`node-version` in
   `data-refresh.yml`, currently 26, the active LTS). Bump the two together.
 - satellite.js 7 needs a stub for its multi-thread WASM build:
