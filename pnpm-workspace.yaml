@@ -8,6 +8,8 @@
 # keeps (11 removed makeRe, regexp, AST, debug and matchOne). jsx-a11y's 3.x is
 # outside the range and untouched. Drop this once eslint ships minimatch 11
 # (eslint#21492, eslint/rewrite#535, both open on 2026-11-07).
+# The floor is ^11.0.7, the GHSA-cf2h-pxjq-68xw patched version (#376), so Dependabot
+# does not read the override as a vulnerable 11.0.1.
 #
 # ws DoS GHSA-37g9-w4hg-h9qr (#376): vulnerable >=8.0.0 <8.23.0, fixed in 8.23.0.
 # miniflare 5.20261129.0-beta (the newest, via wrangler 4.170.0, the newest) pins
@@ -15,7 +17,7 @@
 # 2026-12-02), so no parent update reaches the fix. miniflare only runs our local
 # dev server and tests. Drop this once miniflare asks for ws >=8.23.0.
 overrides:
-  'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  'minimatch@>=7.0.0 <11.0.7': ^11.0.7
   'ws@>=8.0.0 <8.23.0': ^8.23.1
 
 # Packages allowed to run install scripts (pnpm 11 replaced `onlyBuiltDependencies`
