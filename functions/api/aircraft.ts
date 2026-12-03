@@ -32,25 +32,67 @@ const AcSchema = z.object({
 })
 const RawSchema = z.object({ ac: z.array(AcSchema).nullable().optional() })
 
-async function fetchRegion(lat: number, lon: number): Promise<z.infer<typeof AcSchema>[] | null> {
+type Aircraft = z.infer<typeof AcSchema>
+type Failure =
+  | { reason: 'http'; status: number }
+  | { reason: 'parse' }
+  | { reason: 'timeout' }
+  | { reason: 'network' }
+type Region = { ok: true; ac: Aircraft[] } | ({ ok: false } & Failure)
+
+/** Fetch one region; a failure says why (#390), never the upstream's text. */
+async function fetchRegion(lat: number, lon: number): Promise<Region> {
   try {
     const res = await fetchUpstream(
       `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${RADIUS_NM}`,
       { headers: { Accept: 'application/json' } },
       { timeoutMs: FAN_OUT_TIMEOUT_MS },
     )
-    if (!res.ok) return null
-    const parsed = RawSchema.safeParse(await res.json())
-    return parsed.success ? (parsed.data.ac ?? []) : null
-  } catch {
-    return null
+    if (!res.ok) return { ok: false, reason: 'http', status: res.status }
+    let json: unknown
+    try {
+      json = await res.json()
+    } catch {
+      return { ok: false, reason: 'parse' }
+    }
+    const parsed = RawSchema.safeParse(json)
+    return parsed.success ? { ok: true, ac: parsed.data.ac ?? [] } : { ok: false, reason: 'parse' }
+  } catch (err) {
+    const timedOut = err instanceof Error && /timeout|timed out|aborted/i.test(err.message)
+    return { ok: false, reason: timedOut ? 'timeout' : 'network' }
   }
+}
+
+/** Headers for a degraded answer: why the regions failed, counted by reason. */
+function failureHeaders(failures: Failure[]): Record<string, string> {
+  const counts = new Map<string, number>()
+  const statuses = new Set<number>()
+  for (const f of failures) {
+    const label = f.reason === 'http' ? `http-${String(f.status)}` : f.reason
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+    if (f.reason === 'http') statuses.add(f.status)
+  }
+  const headers: Record<string, string> = {
+    // Drift (every failure is a payload we cannot read) must alert at once; the rest is an outage.
+    'X-Error-Kind': failures.every((f) => f.reason === 'parse') ? 'contract' : 'upstream',
+    'X-Data-Source': 'adsb.lol',
+    'X-Upstream-Detail': [...counts].map(([k, n]) => `${k}=${String(n)}`).join(','),
+  }
+  if (statuses.size > 0) headers['X-Upstream-Status'] = [...statuses].join(',')
+  return headers
 }
 
 export const onRequest: PagesFunction = (ctx) =>
   cachedJson(ctx, 'adsb:aircraft:v2', CACHE_TTL_SECONDS, async () => {
-    const regions = await Promise.all(CENTERS.map(([lat, lon]) => fetchRegion(lat, lon)))
-    const degraded = regions.some((r) => r === null)
+    const results = await Promise.all(CENTERS.map(([lat, lon]) => fetchRegion(lat, lon)))
+    const failures: Failure[] = results.flatMap((r) => (r.ok ? [] : [r]))
+    const degraded = failures.length > 0
+    const regions = results.flatMap((r) => (r.ok ? [r.ac] : []))
+    if (degraded) {
+      console.warn(
+        `[aircraft] ${String(failures.length)} of ${String(results.length)} regions failed`,
+      )
+    }
 
     const seen = new Set<string>()
     const aircraft: {
@@ -61,7 +103,6 @@ export const onRequest: PagesFunction = (ctx) =>
       callsign: string
     }[] = []
     for (const region of regions) {
-      if (region === null) continue
       for (const a of region) {
         if (typeof a.lat !== 'number' || typeof a.lon !== 'number') continue
         const key = a.hex ?? `${a.lat},${a.lon}`
@@ -84,5 +125,6 @@ export const onRequest: PagesFunction = (ctx) =>
     return {
       body: JSON.stringify({ aircraft, updatedAt: new Date().toISOString() }),
       degraded,
+      ...(degraded ? { extraHeaders: failureHeaders(failures) } : {}),
     }
   })
