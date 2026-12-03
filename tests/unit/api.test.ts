@@ -357,11 +357,31 @@ describe('fetchSunMoon', () => {
     expect(result.sun.rise).toBe('05:25')
   })
 
-  it('throws on a non-ok response', async () => {
+  it('throws on a bad request: no fallback can fix our own 400', async () => {
     vi.stubGlobal('fetch', mockFetch(400, {}))
     await expect(fetchSunMoon({ lat: 0, lon: 0, tz: 0, date: '2026-06-18' })).rejects.toThrow(
       /Sun\/Moon fetch failed/,
     )
+  })
+
+  it('computes the times in the browser when the endpoint answers 503 (#381)', async () => {
+    vi.stubGlobal('fetch', mockFetch(503, {}))
+    const result = await fetchSunMoon({ lat: 41.88, lon: -87.63, tz: -6, date: '2026-12-02' })
+    expect(result.computed).toBe(true)
+    expect(result.sun.rise).toMatch(/^\d{2}:\d{2}$/)
+    expect(result.moon.set).toMatch(/^\d{2}:\d{2}$/)
+  })
+
+  it('computes the times in the browser when the request itself fails (#381)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network down')))
+    const result = await fetchSunMoon({ lat: 41.88, lon: -87.63, tz: -6, date: '2026-12-02' })
+    expect(result.computed).toBe(true)
+  })
+
+  it('does not mark an endpoint answer as computed', async () => {
+    vi.stubGlobal('fetch', mockFetch(200, SUN_MOON_FIXTURE))
+    const result = await fetchSunMoon({ lat: 40.7, lon: -74, tz: -4, date: '2026-06-18' })
+    expect(result.computed).toBeUndefined()
   })
 })
 

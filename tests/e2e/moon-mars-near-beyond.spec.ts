@@ -68,9 +68,9 @@ test.describe('the stops (1440 px, a browser in Auckland)', () => {
     await expect(body(page).getByRole('listitem')).toHaveCount(12)
   })
 
-  test('the Moon says so when USNO does not answer, and still names the next phase', async ({
-    page,
-  }) => {
+  // #381: with USNO down the browser works the times out and says so (the unavailable copy
+  // now shows only if that compute cannot load either).
+  test('the Moon computes its times and says so when USNO does not answer', async ({ page }) => {
     await offlineSun(page)
     await serveNearFeeds(page)
     await page.route('**/api/sun-moon*', (route) =>
@@ -78,8 +78,11 @@ test.describe('the stops (1440 px, a browser in Auckland)', () => {
     )
     await gotoPreview(page, { craft: false, url: '/?next=1#place=moon' })
     await expect(panel(page)).toBeVisible({ timeout: 60_000 })
-    await expect(body(page)).toContainText('USNO service is not answering', { timeout: 60_000 })
-    await expect(body(page)).toContainText('The next phase is')
+    await expect(body(page)).toContainText('computed in your browser, not by USNO', {
+      timeout: 60_000,
+    })
+    await expect(body(page)).toContainText('Moonrise')
+    await expect(body(page)).toContainText('Next:')
   })
 
   test('#place=mars opens the planet card with no weather tab, and the camera still flies in (#267)', async ({

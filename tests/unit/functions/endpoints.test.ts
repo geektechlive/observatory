@@ -117,6 +117,17 @@ describe('sun-moon validation', () => {
     expect(res.status).toBe(400)
   })
 
+  it('still answers 503 with X-Error-Kind when USNO fails, so the health probe sees the outage (#381)', async () => {
+    mockFetchUpstream.mockResolvedValue(fakeResponse(503, {}))
+    const ctx = makeCtx(
+      'https://observatory.test/api/sun-moon?lat=51.48&lon=0&tz=0&date=2026-12-02',
+    )
+    const res = await callSunMoon(ctx)
+    expect(res.status).toBe(503)
+    expect(res.headers.get('X-Error-Kind')).toBe('upstream')
+    expect(res.headers.get('X-Upstream-Status')).toBe('503')
+  })
+
   it('rounds lat/lon to 2 decimals for the upstream URL on a valid request', async () => {
     mockFetchUpstream.mockResolvedValue(
       fakeResponse(200, {

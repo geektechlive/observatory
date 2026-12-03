@@ -21,6 +21,8 @@ export const SunMoonSchema = z.object({
     set: z.string().nullable(),
   }),
   updatedAt: z.string(),
+  /** True when the browser worked the times out itself because USNO did not answer (#381). */
+  computed: z.boolean().optional(),
 })
 
 export type SunMoon = z.infer<typeof SunMoonSchema>

@@ -78,7 +78,9 @@ export function MoonNowTab({ children }: TabContentProps) {
       )}
       {children}
       <p className={earth.source ?? ''}>
-        Sources: US Naval Observatory (phase, rise and set), JPL Horizons (position).
+        {data?.computed === true
+          ? 'Phase, rise and set times computed in your browser, not by USNO, while USNO is not answering. Source: JPL Horizons (position).'
+          : 'Sources: US Naval Observatory (phase, rise and set), JPL Horizons (position).'}
       </p>
     </div>
   )

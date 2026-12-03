@@ -130,6 +130,11 @@ export function SunMoonPanel() {
               : `${data.lat.toFixed(1)}°, ${data.lon.toFixed(1)}° · local`}
           </Label>
         </div>
+        {data.computed === true && (
+          <div className={styles.footer ?? ''}>
+            <Label>Computed in your browser, not by USNO</Label>
+          </div>
+        )}
       </div>
     </GlassPanel>
   )
