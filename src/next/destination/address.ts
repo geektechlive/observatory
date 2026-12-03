@@ -3,11 +3,14 @@
  * A view's own state is the hash without the view name, so these are two more keys in the home
  * view's hash. This file is only the codec for the two keys; reading and writing the address
  * itself stays in `src/lib/viewRoute.ts` (`readLocation`, `navigate`, `subscribeLocation`).
+ * It also holds the codec for the scene time, `t` (#382, `useSceneTime.ts` applies and writes it).
  *
- * Every other key in the hash (`t`, `focus`, `layers`) is kept as it was, byte for byte, so a
+ * Every other key in the hash (`skyat`, `focus`, `layers`) is kept as it was, byte for byte, so a
  * `+` in a year is never turned into a space. An orrery link's `focus=` is read as the place
  * when the address has no `place`, so an old shared link still opens its object.
  */
+
+import { isoSeconds, parseTime } from '@/components/orrery/orreryLink'
 
 import { EARTH_PLACE, isHomeSkyPart, TONIGHT_TAB } from '../earth/skyKeys'
 
@@ -87,6 +90,37 @@ export function withDestination(params: string, dest: Destination): string {
     if (dest.tab !== null) kept.push(`tab=${encode(dest.tab)}`)
   }
   return kept.join('&')
+}
+
+/**
+ * The scene time in the params (#382): `t=2012-08-25T00:00:00Z`, an old orrery link's key, now the
+ * home's. UTC, a bare date meaning midnight, clamped to the clock's range; null when missing or
+ * not understood. Only `t`: the sky's own moment is `skyat`.
+ */
+export function parseSceneTime(params: string): number | null {
+  for (const part of params.split('&')) {
+    if (!part.startsWith('t=')) continue
+    const value = decode(part.slice(2))?.trim()
+    return value ? parseTime(value) : null
+  }
+  return null
+}
+
+/**
+ * The params with the scene time written (to the second) where `t` is, or last when it was
+ * absent; null drops it. Every other part is kept byte for byte.
+ */
+export function withSceneTime(params: string, t: number | null): string {
+  const parts = params.split('&').filter((part) => part !== '')
+  const at = parts.findIndex((part) => part.startsWith('t='))
+  if (t === null) {
+    if (at >= 0) parts.splice(at, 1)
+  } else if (at >= 0) {
+    parts[at] = `t=${isoSeconds(t)}`
+  } else {
+    parts.push(`t=${isoSeconds(t)}`)
+  }
+  return parts.join('&')
 }
 
 /** The hash for those params, with its `#`, or '' when there is nothing to write. */

@@ -42,16 +42,6 @@ const TONIGHT = 'tonight'
 const SKY = 'sky'
 const SKY_AT = 'skyat'
 
-/** An orrery link's presets (`orreryLink.ts`). */
-const PRESETS: ReadonlySet<string> = new Set([
-  'sun',
-  'inner',
-  'outer',
-  'heliosphere',
-  'earth',
-  'orbit',
-])
-
 /**
  * What an Earth or Earth orbit layer in an old `#layers=` link opens, first match winning: the
  * Earth console's layers each belong to one tab of the Earth stop, or to the Earth orbit stop. The
@@ -91,8 +81,13 @@ export const OLD_VIEW_KEYS: Readonly<Record<string, readonly string[]>> = {
   orbit: [LAYERS_KEY],
 }
 
-/** The keys a home address carries, read as they are. */
-export const HOME_KEYS: readonly string[] = ['place', 'tab', 't', 'preset', 'detail', SKY, SKY_AT]
+/**
+ * The keys a home address carries, read as they are. An orrery link's `preset` and `detail` are
+ * read by the old parser (`OLD_VIEW_KEYS`) and dropped here on purpose (#382): the home's address
+ * names a stop, which owns its camera and its "Look closer" view, and neither is written back, so
+ * a carried one would only sit in the address stale.
+ */
+export const HOME_KEYS: readonly string[] = ['place', 'tab', 't', SKY, SKY_AT]
 
 const TAB_ID = /^[a-z][a-z0-9-]*$/
 
@@ -136,12 +131,6 @@ function carried(key: string, raw: string): boolean {
       return tabText(raw) !== null
     case 't':
       return matching(raw, CLOCK_TIME)
-    case 'preset': {
-      const value = decode(raw)?.trim()
-      return value !== undefined && PRESETS.has(value)
-    }
-    case 'detail':
-      return decode(raw)?.trim() === '1'
     case SKY:
       return matching(raw, SKY_TARGET)
     case SKY_AT:

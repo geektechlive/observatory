@@ -215,13 +215,16 @@ year-a-second rate and a 10-second soak.
 ## Shareable links (#108)
 
 `/orrery/#t=<ISO UTC>&focus=<key>&preset=<id>` (ADR 0036: the view is the path, the hash holds
-the params; the old `#orrery?t=…` form is rewritten on read). The format
-lives in `src/components/orrery/orreryLink.ts` (no three.js), and the hook in
-`useOrreryLink.ts`.
+the params; the old `#orrery?t=…` form is rewritten on read). Since the flip (#292, #382) that
+address is rewritten to the home's `/#t=<ISO UTC>&place=<key>`: `t` is read and written by
+`src/next/destination/useSceneTime.ts`, `focus` becomes `place`, and `preset` and `detail` are
+dropped (ADR 0040's addendum). The format lives in `src/components/orrery/orreryLink.ts` (no
+three.js); `useOrreryLink.ts` is only the guide's apply path.
 
 - `t` is written to the second and clamped to `SIM_MIN_MS`/`SIM_MAX_MS`; a bare date means
   midnight UTC. A link with `t` opens paused, pausing before setting (the #121 lesson). `t` is
-  left out while the clock runs at 1× within a minute of now.
+  left out while the clock runs at 1× within a minute of now. The home rewrites it 400 ms after a
+  change settles and every 5 s while the clock plays (#246), never per frame.
 - `focus` is the catalog key: `Sun` and the planets by name, craft and moons `naif:<id>`, close
   approaches `sb:<number or designation>`, `L1`. The colon stays unencoded. Reading also accepts a
   name, ignoring case, with `-` or `_` for spaces (`focus=voyager-1`). With both a focus and a
@@ -514,7 +517,7 @@ craft without them, opens the studio with a canvas of its own (ADR 0021).
     - the target bracket and range (`flightTarget.ts`, cyan as telemetry), placed on the
       craft's projected position, fading between 12 and 40 px of model radius;
     - the credit: the sources, any moon left out near the craft, and the model's licence.
-  - **Cold links.** A cold `detail=` link to a craft waits for the tracks and DISCOS before
+  - **Cold links.** A cold guide link with `detail` to a craft waits for the tracks and DISCOS before
     choosing the fly-in or the studio, so the studio never mounts first.
   - **Probes** on the orrery canvas: `data-orrery-fly` (phase), `data-orrery-fly-true`,
     `data-orrery-fly-decor`, `data-orrery-fly-km`, `data-orrery-fly-model-m`.
@@ -631,7 +634,9 @@ craft without them, opens the studio with a canvas of its own (ADR 0021).
 - **Which objects.** `modelForKey` (`modelDescriptor.ts`): `naif:<id>` through
   `spacecraftDescriptor`, `sat:<norad>` through `modelForSatellite`. The renderer has no
   satellite family field yet, so only an object's own entry can match; both tables are empty
-  until #194. A link with `detail=1` to an object with no model opens the focus alone.
+  until #194. The home's address no longer carries `detail` (#382, ADR 0040's addendum); only
+  the guide's apply path (`useOrreryLink`) still opens the view, and on an object with no model it
+  opens the focus alone.
 - **Probes for tests.** The page root carries `data-orrery-detail-scenes`, `-models` and
   `-opened` (live scenes, live models, scenes ever made), `-leaked` and `-leaked-textures`
   (what the renderer still held after each model's dispose; must stay 0), the detail canvas

@@ -38,9 +38,10 @@ type Pending = Pick<OrreryLink, 'focus' | 'preset' | 'detail'> & { fresh: boolea
 /**
  * The path a link takes into the scene: the guide's "Show me" (#159) applies one. It sets the clock
  * (paused), then the preset or the focus once the renderer and the object are there. The address
- * is not read or written here since the flip (#292): the home's address is `place=` and `tab=`
- * (`src/next/destination/DestinationAddress.tsx`), and an old `/orrery/#focus=…` link is rewritten
- * to it before the page renders.
+ * is not read or written here since the flip (#292): the home's address is `place=`, `tab=` and the
+ * scene time `t=` (`src/next/destination/DestinationAddress.tsx`, `useSceneTime.ts`, #382), and an
+ * old `/orrery/#focus=…` link is rewritten to it before the page renders (`preset` and `detail`
+ * are dropped there).
  */
 export function useOrreryLink(o: LinkOptions): (link: OrreryLink, opts?: ApplyLinkOptions) => void {
   const pending = useRef<Pending | null>(null)

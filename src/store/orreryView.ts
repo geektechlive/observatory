@@ -23,8 +23,8 @@ interface OrreryViewState {
   stopPreset: FocusPreset | null
   /**
    * The "Look closer" model view is open on this object (#203), or null. Always the
-   * selected object: choosing another, or deselecting, closes it. Written to the link as
-   * `detail=1` (useOrreryLink); the view subscribes to this and renders nothing at null.
+   * selected object: choosing another, or deselecting, closes it. Not in the address since
+   * #382; the guide's link applies it (useOrreryLink). The view subscribes to this and renders nothing at null.
    */
   detail: SceneKey | null
   setSelected: (next: SceneKey | null | ((current: SceneKey | null) => SceneKey | null)) => void

@@ -16,6 +16,7 @@ import { framePlace } from './placeKeys'
 import { resolveTab, stopForKey } from './registry'
 import { saysSame, shownDestination } from './shown'
 import { useArrivals } from './useArrivals'
+import { useSceneTime } from './useSceneTime'
 
 /**
  * Makes the address say what the page shows. A change the visitor made (another object, a tab,
@@ -62,6 +63,7 @@ export function DestinationAddress({
   useArrivals(renderer)
   useSkinNight(renderer)
   useNearSync(selected, approaches, select)
+  useSceneTime() // the address's `t` (#382)
   const tab = useDestination((s) => (s.at === selected ? s.tab : null))
   const pending = useRef<Destination | null>(null)
   // The Earth orbit view is opened once per link to a satellite (shared step).

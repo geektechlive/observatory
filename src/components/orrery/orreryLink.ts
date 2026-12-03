@@ -50,7 +50,7 @@ function decode(s: string): string | null {
   }
 }
 
-function parseTime(raw: string): number | null {
+export function parseTime(raw: string): number | null {
   if (!CLOCK_TIME.test(raw)) return null
   // A bare date or a time without a zone is UTC, whatever the browser's zone.
   const iso = raw.includes('T') ? (raw.endsWith('Z') ? raw : `${raw}Z`) : `${raw}T00:00:00Z`
@@ -81,7 +81,7 @@ export function parseOrreryLink(hash: string): OrreryLink {
 /** The colon stays readable (`naif:-31`); everything else is encoded. */
 const encode = (s: string) => encodeURIComponent(s).replaceAll('%3A', ':')
 
-function isoSeconds(ms: number): string {
+export function isoSeconds(ms: number): string {
   return new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z')
 }
 

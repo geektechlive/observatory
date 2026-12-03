@@ -48,7 +48,7 @@ describe('homeParams: every old address has a stop (#289, ADR 0036)', () => {
     ['orrery', 'focus=Earth', 'place=earth'],
     ['orrery', 't=2012-08-25&focus=Mars', 't=2012-08-25&place=mars'],
     ['orrery', 't=+009000-01-01T00:00:00Z', 't=+009000-01-01T00:00:00Z'],
-    ['orrery', 'preset=outer&detail=1', 'preset=outer&detail=1'],
+    ['orrery', 'preset=outer&detail=1', ''],
     ['orrery', 'preset=nope&detail=2&t=garbage', ''],
     // The other three views.
     ['sun', '', 'place=sun'],
@@ -90,6 +90,7 @@ describe('homeParams: every old address has a stop (#289, ADR 0036)', () => {
         'target=sbc:20000004&t=2026-11-14T22:00:00Z',
         'place=earth&tab=aurora',
         'preset=inner&detail=1',
+        't=2012-08-25T00:00:00Z&place=mars',
       ]) {
         const once = homeParams(view, params)
         expect(homeParams('earth', once)).toBe(once)
@@ -211,17 +212,17 @@ describe('the map follows what the views read (drift)', () => {
     expect([...mapped].sort()).toEqual([...LAYER_KEYS].sort())
   })
 
-  it('lists the presets the orrery link reads', () => {
+  it('drops the orrery link preset and detail: the home has no key for them (#382)', () => {
     for (const preset of Object.keys(PRESETS)) {
-      expect(homeParams('orrery', `preset=${preset}`)).toBe(`preset=${preset}`)
+      expect(homeParams('orrery', `preset=${preset}`)).toBe('')
     }
-    expect(homeParams('orrery', 'preset=constructor')).toBe('')
+    expect(homeParams('orrery', 'focus=Mars&preset=inner&detail=1&t=2012-08-25')).toBe(
+      't=2012-08-25&place=mars',
+    )
   })
 
   it('carries the keys the home writes (place, tab, the sky link) and the orrery clock', () => {
-    expect([...HOME_KEYS].sort()).toEqual(
-      ['detail', 'place', 'preset', 'sky', 'skyat', 't', 'tab'].sort(),
-    )
+    expect([...HOME_KEYS].sort()).toEqual(['place', 'sky', 'skyat', 't', 'tab'].sort())
     expect(HOME_SKY_KEYS).toEqual({ target: 'sky', t: 'skyat' })
     expect(homeParams('sky', '')).toBe(`place=${EARTH_PLACE}&tab=${TONIGHT_TAB}`)
   })
@@ -252,6 +253,7 @@ describe('the map follows what the views read (drift)', () => {
     'lib/viewRoute.ts',
     'next/NextHome.tsx',
     'next/destination/DestinationAddress.tsx',
+    'next/destination/useSceneTime.ts',
     'next/earth/homeSkyAddress.ts',
     'next/earth/homeSkyLink.ts',
     'next/today/pickItem.ts',

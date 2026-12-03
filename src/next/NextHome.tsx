@@ -9,7 +9,7 @@ import { readLocation } from '@/lib/viewRoute'
 
 import { AboutHost } from './chrome/AboutHost'
 import { Credits } from './chrome/Credits'
-import { parseDestination } from './destination/address'
+import { parseDestination, parseSceneTime } from './destination/address'
 import { DESTINATION } from './destination/slot'
 import styles from './NextHome.module.css'
 import { OpeningLayer } from './opening/OpeningLayer'
@@ -41,8 +41,12 @@ export function NextHome() {
   const reducedMotion = useReducedMotion()
   const hud = useRef<HTMLDivElement>(null)
   const live = useRef<HTMLParagraphElement>(null)
-  // An address that names a place (#281) is a visitor going somewhere, not arriving: no sweep.
-  const [deepLink] = useState(() => parseDestination(readLocation().params).place !== null)
+  // An address that names a place (#281) or a moment (#382) is a visitor going somewhere, not
+  // arriving: no sweep, which would play 1977 to now over the date the link asked for.
+  const [deepLink] = useState(() => {
+    const { params } = readLocation()
+    return parseDestination(params).place !== null || parseSceneTime(params) !== null
+  })
   const opening = useOpening({ hud, live, stage, reducedMotion, loadFailed, skipOpening: deepLink })
 
   // The Today hub (#287) waits for the opening to end; it is drawn from inside the orrery's stage.
