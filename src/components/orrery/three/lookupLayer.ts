@@ -11,6 +11,7 @@
  */
 import type { Vector3 } from 'three'
 import {
+  type BufferAttribute,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -296,7 +297,7 @@ export class LookupLayer {
     if (was?.start === run.start && was.length === run.length && was.whole === run.whole) return
     this.drawnRun = run
     const count = Math.min(MAX_PATH_POINTS, run.length + (closed && run.whole && n > 0 ? 1 : 0))
-    const attr = this.path.geometry.getAttribute('position') as Float32BufferAttribute
+    const attr = this.path.geometry.getAttribute('position') as BufferAttribute
     for (let k = 0; k < count; k += 1) {
       const v = toScene(points[(run.start + k) % n] ?? { x: 0, y: 0, z: 0 })
       attr.setXYZ(k, v.x, v.y, v.z)
@@ -368,7 +369,7 @@ export class LookupLayer {
     const key = [this.jd, near.t, near.radius, e.x, e.y, e.z]
     if (key.every((v, i) => v === this.nearKey[i])) return this.nearPath.geometry.drawRange.count
     this.nearKey = key
-    const attr = this.nearPath.geometry.getAttribute('position') as Float32BufferAttribute
+    const attr = this.nearPath.geometry.getAttribute('position') as BufferAttribute
     let n = 0
     let nowWritten = times.length === 0 || this.jd < (times[0] ?? Infinity)
     for (let i = 0; i < times.length; i += 1) {

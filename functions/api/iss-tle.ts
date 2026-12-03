@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import type { IssTle } from '../../src/schemas/iss-tle'
 import { IssTleSchema } from '../../src/schemas/iss-tle'
 import type { CacheableResult } from './_cache'

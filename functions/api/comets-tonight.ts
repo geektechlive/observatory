@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvStreamReader, serveKvBody } from './_kvBody'
 
 // The Tonight panel's comets and bright asteroids (#135, #99 item 4): a week of each one's spans, cut by

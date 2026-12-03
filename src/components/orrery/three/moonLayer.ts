@@ -6,7 +6,7 @@
  * sit on the planet's dot. A moon with no sample covering the date is hidden, never
  * extrapolated.
  */
-import type { Object3D, Vector3 } from 'three'
+import type { BufferAttribute, Object3D, Vector3 } from 'three'
 import {
   BufferGeometry,
   Color,
@@ -91,15 +91,18 @@ export interface MoonMarker {
   mesh: Mesh
 }
 
-interface Entry {
+/**
+ * A moon's orbit loop (#107): local points at unit radius, placed and scaled each frame.
+ * Under the A1 style (#278) the Line2 of `neon`, else a LineLoop; `neon` says which, so
+ * code past an `if (entry.neon)` sees the LineLoop without a cast (#378).
+ */
+type OrbitLoop =
+  | { line: Object3D; neon: NeonPath }
+  | { line: LineLoop<BufferGeometry, LineBasicMaterial>; neon: null }
+
+type Entry = OrbitLoop & {
   body: MoonBody
   mesh: Mesh
-  /**
-   * Its orbit loop (#107): local points at unit radius, placed and scaled each frame. A
-   * LineLoop, or under the A1 style (#278) the Line2 of `neon`.
-   */
-  line: Object3D
-  neon: NeonPath | null
   /** The date the loop was built for, and how it was made. */
   orbitJd: number
   orbitKind: MoonOrbitKind | null
@@ -115,7 +118,7 @@ const MOON_LINE_OPACITY = 0.32
 /** Free a moon's loop: the shared classic material is the layer's to dispose. */
 function disposeLine(entry: Entry): void {
   if (entry.neon) entry.neon.dispose()
-  else (entry.line as LineLoop).geometry.dispose()
+  else entry.line.geometry.dispose()
 }
 
 /**
@@ -172,24 +175,24 @@ export class MoonLayer {
           opacity: MOON_LINE_OPACITY,
           capacity: MOON_ORBIT_POINTS + 1,
         }) ?? null
-      let line: Object3D
-      if (neon) line = neon.object
+      let loop: OrbitLoop
+      if (neon) loop = { line: neon.object, neon }
       else {
         const geometry = new BufferGeometry()
         geometry.setAttribute(
           'position',
           new Float32BufferAttribute(new Float32Array(MOON_ORBIT_POINTS * 3), 3),
         )
-        line = new LineLoop(geometry, this.lineMaterial)
+        loop = { line: new LineLoop(geometry, this.lineMaterial), neon: null }
       }
+      const { line } = loop
       line.name = `${body.key}:orbit`
       line.visible = false
       this.orbits.add(line)
       this.entries.set(body.key, {
         body,
         mesh,
-        line,
-        neon,
+        ...loop,
         orbitJd: Number.NaN,
         orbitKind: null,
         headIndex: 0,
@@ -225,8 +228,8 @@ export class MoonLayer {
       entry.neon.setPoints(flat, orbit.points.length, true)
       return
     }
-    const loop = entry.line as LineLoop<BufferGeometry, LineBasicMaterial>
-    const attr = loop.geometry.getAttribute('position') as Float32BufferAttribute
+    const loop = entry.line
+    const attr = loop.geometry.getAttribute('position') as BufferAttribute
     orbit.points.forEach((rel, i) => {
       // Both placements are linear in the radius: at radius 1 around the origin, then
       // the line's position and scale put it around the planet as drawn.

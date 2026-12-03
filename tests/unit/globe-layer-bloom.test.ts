@@ -84,13 +84,15 @@ describe('GlobeLayerObjects bloom set, high tier', () => {
   it('draws glyphs and nameplates only in the overlay pass, after the glow is added', () => {
     // The bloom add lands on every pixel under a halo; a glyph drawn before it washed
     // out (the white "S" event letters vanished on an M5 Pro, 2026-10-23).
-    const overlay = all(objects).filter((o) => o instanceof Sprite && drawsIn(o, overlayOnly))
+    const overlay = all(objects).filter(
+      (o): o is Sprite => o instanceof Sprite && drawsIn(o, overlayOnly),
+    )
     // 5 markers (event, 2 GDACS, launch pad, Hubble plate) + the ISS name.
     expect(overlay).toHaveLength(6)
     for (const s of overlay) {
       expect(drawsIn(s, mainOnly)).toBe(false)
       expect(drawsIn(s, bloomOnly)).toBe(false)
-      expect((s as Sprite).material.blending).not.toBe(AdditiveBlending)
+      expect(s.material.blending).not.toBe(AdditiveBlending)
     }
   })
 

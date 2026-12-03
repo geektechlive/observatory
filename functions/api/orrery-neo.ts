@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvCacheContext, type KvStreamReader, serveKv } from './_kvBody'
 
 // The orrery's close approaches (#92): this fortnight's CAD objects placed with JPL

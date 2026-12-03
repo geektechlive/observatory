@@ -6,6 +6,7 @@
  * hidden, never extrapolated. Meshes and the path buffer are made once and reused.
  */
 import {
+  type BufferAttribute,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -193,8 +194,7 @@ export class AsteroidLayer {
   /** The selected object's sampled pass, through the frame as it is now. */
   private placePath(frame: EarthFrameView): void {
     const entry = this.selected ? this.entries.get(this.selected) : undefined
-    const attr = this.pathLine?.geometry.getAttribute('position') as
-      Float32BufferAttribute | undefined
+    const attr = this.pathLine?.geometry.getAttribute('position') as BufferAttribute | undefined
     const flat = this.pathFlat
     let n = 0
     if (entry) {

@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { cachedJson } from './_cache'
 import { fetchKpReadings, fetchPswHour } from './_swpc'
 

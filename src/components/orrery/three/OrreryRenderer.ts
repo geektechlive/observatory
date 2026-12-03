@@ -6,6 +6,7 @@
  */
 import {
   AmbientLight,
+  type BufferAttribute,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -1701,7 +1702,7 @@ export class OrreryRenderer {
       const line = this.orbits.get(planet)
       if (!line) continue
       // Rewritten in place when the size matches: the fly-in's ease resamples every frame (#268).
-      const attr = line.geometry.getAttribute('position') as Float32BufferAttribute | undefined
+      const attr = line.geometry.getAttribute('position') as BufferAttribute | undefined
       if (attr && attr.array.length === points.length) {
         attr.copyArray(points)
         attr.needsUpdate = true

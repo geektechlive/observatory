@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { SDO_TIME_FILES, type SdoChannel, sdoStamp, type SdoTimes } from '../../src/lib/sdoTimes'
 import { cachedJson, contractError, fetchUpstream, upstreamError } from './_cache'
 

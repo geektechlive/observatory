@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { EonetResponseSchema } from '../../src/schemas/eonet'
 import { cachedJson, contractError, fetchUpstream, upstreamError } from './_cache'
 

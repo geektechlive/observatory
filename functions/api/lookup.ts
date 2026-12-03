@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { parseLookupQuery, parseSbdbLookup, sbdbLookupUrl } from '../../src/lib/orrery/jplLookup'
 import type { LookupResponse } from '../../src/schemas/jplLookup'
 import { cachedJson, contractError, upstreamError } from './_cache'

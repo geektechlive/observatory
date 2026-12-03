@@ -2,7 +2,7 @@
  * The real stars (#261), drawn by the orrery at true scale in the fly-in (#268): every catalogue
  * star once, on a sphere round the camera, tinted by colour index, faded with the ease.
  */
-import type { Points, PointsMaterial } from 'three'
+import { Points, type PointsMaterial } from 'three'
 import { describe, expect, it } from 'vitest'
 
 import { buildStars, setStarsOpacity, starColour } from '@/components/orrery/three/starField'
@@ -11,10 +11,10 @@ import { BRIGHT_STAR_STRIDE, BRIGHT_STARS } from '@/lib/orrery/brightStars'
 describe('the star field', () => {
   it('draws every catalogue star once, on a sphere of the given radius', () => {
     const stars = buildStars(1e5)
-    const count = stars.children.reduce(
-      (n, p) => n + (p as Points).geometry.getAttribute('position').count,
-      0,
-    )
+    // Every child is a Points: setStarsOpacity and disposeStars rely on it (#378).
+    const fields = stars.children.filter((p): p is Points => p instanceof Points)
+    expect(fields).toHaveLength(stars.children.length)
+    const count = fields.reduce((n, p) => n + p.geometry.getAttribute('position').count, 0)
     expect(count).toBe(BRIGHT_STARS.length / BRIGHT_STAR_STRIDE)
     const first = (stars.children[0] as Points).geometry.getAttribute('position')
     // The vectors are stored to 4 decimals, so the sphere is true to about 1 part in 10^4.

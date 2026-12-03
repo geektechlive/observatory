@@ -24,11 +24,14 @@ export type ModelLoader = (url: string) => Promise<Object3D>
 
 type AnyMesh = Mesh<BufferGeometry, Material | Material[]>
 
-/** Each mesh under `root`, typed (GLTFLoader builds plain Meshes). */
+/** three's own `isMesh` flag, as a type guard (GLTFLoader builds plain Meshes). */
+const isMesh = (o: Object3D): o is AnyMesh => (o as Partial<AnyMesh>).isMesh === true
+
+/** Each mesh under `root`, typed. */
 function meshes(root: Object3D): AnyMesh[] {
   const out: AnyMesh[] = []
   root.traverse((o) => {
-    if ((o as Partial<AnyMesh>).isMesh) out.push(o as AnyMesh)
+    if (isMesh(o)) out.push(o)
   })
   return out
 }

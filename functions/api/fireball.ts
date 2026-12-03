@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvCacheContext, type KvStreamReader, serveKvBodyCached } from './_kvBody'
 
 // The 30 most recent fireballs JPL reports (#146). The refresh job (jpl-feeds.mjs) maps

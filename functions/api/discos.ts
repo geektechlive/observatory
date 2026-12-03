@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvCacheContext, type KvStreamReader, serveKv } from './_kvBody'
 
 // ESA DISCOSweb (#101): mass, size, shape and operator for the orrery's spacecraft and a

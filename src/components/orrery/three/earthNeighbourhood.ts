@@ -6,6 +6,7 @@
  * closed and the approaches are hidden (asteroids.ts says why).
  */
 import {
+  type BufferAttribute,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -155,7 +156,7 @@ export class EarthNeighbourhood {
   place(jd: number, frame: EarthFrameView): void {
     this.asteroids.place(jd, frame)
     if (this.sunLineClassic) {
-      const attr = this.sunLineClassic.geometry.getAttribute('position') as Float32BufferAttribute
+      const attr = this.sunLineClassic.geometry.getAttribute('position') as BufferAttribute
       attr.setXYZ(1, frame.earth.x, frame.earth.y, frame.earth.z)
       attr.needsUpdate = true
       this.sunLineClassic.geometry.computeBoundingSphere()

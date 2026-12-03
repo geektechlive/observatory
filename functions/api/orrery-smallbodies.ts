@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvStreamReader, serveKvBody } from './_kvBody'
 
 // The orrery's comets and interstellar objects (#99): the comets JPL forecasts brightest

@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvCacheContext, type KvStreamReader, serveKvBodyCached } from './_kvBody'
 
 // The Sky view's Sun, Moon and planets: the geocentric position for the UTC date of the

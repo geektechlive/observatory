@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { cachedJson, fetchUpstream, upstreamError } from './_cache'
 
 // NASA FIRMS active fire detections (VIIRS, last 24h). Needs a free MAP_KEY,

@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvCacheContext, type KvStreamReader, serveKv } from './_kvBody'
 
 // The orrery's craft, Earth and Moon (#93), sampled from JPL Horizons by

@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvStreamReader, serveKvBody } from './_kvBody'
 
 // The orrery's dwarf planets (#99 item 8): Pluto, Ceres, Eris, Makemake and Haumea, one

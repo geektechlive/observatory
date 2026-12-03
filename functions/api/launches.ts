@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { LaunchesResponseSchema } from '../../src/schemas/launches'
 import type { CacheableResult } from './_cache'
 import { cachedJson, contractError, fetchUpstream, upstreamError } from './_cache'

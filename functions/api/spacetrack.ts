@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvCacheContext, type KvStreamReader, serveKv } from './_kvBody'
 
 // Space-Track.org (#101): re-entry predictions, recent decays and the Box Score

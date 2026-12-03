@@ -1,4 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
 import { z } from 'zod'
 
 import { fluxToClass, type SolarScaleDay } from '../../src/schemas/solarActivity'

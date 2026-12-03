@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { SAT_GROUPS } from '../../src/lib/orbit/satCatalog'
 import { type KvCacheContext, type KvStreamReader, serveKv } from './_kvBody'
 

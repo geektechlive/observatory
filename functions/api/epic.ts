@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { RawEpicArraySchema } from '../../src/schemas/epic'
 import { cachedJson, contractError, fetchUpstream, upstreamError } from './_cache'
 

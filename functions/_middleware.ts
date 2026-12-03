@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { visitorKey } from './api/_ip'
 
 const RATE_LIMIT_MAX = 60

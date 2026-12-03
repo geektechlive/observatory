@@ -10,6 +10,7 @@
  * marker is hidden outside the span.
  */
 import {
+  type BufferAttribute,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -241,7 +242,7 @@ export class SmallBodyLayer {
   linePoint(key: string, index: number): Vector3 | null {
     const line = this.items.get(key)?.line
     if (!line || index >= line.geometry.drawRange.count) return null
-    const attr = line.geometry.getAttribute('position') as Float32BufferAttribute
+    const attr = line.geometry.getAttribute('position') as BufferAttribute
     return new Vector3(attr.getX(index), attr.getY(index), attr.getZ(index))
   }
 

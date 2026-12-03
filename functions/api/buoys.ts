@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { cachedJson, fetchUpstream, upstreamError } from './_cache'
 
 // NOAA NDBC latest buoy observations (fixed-width text). Public, no key.

@@ -29,6 +29,11 @@ This is Microsoft's documented side-by-side setup from the TypeScript 7.0 announ
   refuses to run because `tsconfig.json` exists (TS5112).
 - `functions/` is typechecked via `tsconfig.functions.json` with `lib: ["ES2022"]` and **no DOM
   lib**: workers-types `Response`/`Request` collide with `lib.dom`.
+- `PagesFunction` is the ambient global from that config's `types`; never
+  `import type { PagesFunction } from '@cloudflare/workers-types'`. The package has no `types` or
+  `exports` field, so the import loads its module copy (`index.ts`), a second `Response` class
+  that `no-unsafe-class-instance-assignment` flags (#378). So only `tests/unit/functions/` may
+  import a Function that names `PagesFunction`; other test and `src` configs lack the global.
 
 ## Pins and holds
 

@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { NeoResponseSchema } from '../../src/schemas/neo'
 import { cachedJson, contractError, fetchUpstream, upstreamError } from './_cache'
 

@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { SatellitesResponseSchema } from '../../src/schemas/satellites'
 import type { CacheableResult } from './_cache'
 import { cachedJson } from './_cache'

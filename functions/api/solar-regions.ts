@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { parseProbabilities, parseRegions } from '../../src/lib/swpcRegions'
 import { cachedJson, contractError, type ErrorKind, fetchUpstream, upstreamError } from './_cache'
 

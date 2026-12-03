@@ -5,6 +5,7 @@
  * dashed. A craft with no sample covering the date is hidden, never extrapolated.
  */
 import {
+  type BufferAttribute,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -58,6 +59,30 @@ interface Stalk {
   top: Vector3
   foot: Vector3
 }
+
+/**
+ * The drawn whole-mission trajectory. `neon` says which lines draw it, so code past an
+ * `if (t.neon)` sees the classic `Line`s without a cast (#378).
+ */
+type Trajectory = {
+  /** Points drawn each side of the split, kept for the checks (the A1 lines have no drawRange). */
+  counts: { past: number; future: number }
+  jds: number[]
+  /** The path's points, au, kept so the fly-in's ease can re-place them each frame. */
+  points: readonly Vec3[]
+} & (
+  | {
+      past: Object3D
+      future: Object3D
+      /** The A1 style's lines (#278), when it draws the path; `past` and `future` are theirs. */
+      neon: { past: NeonPath; future: NeonPath }
+    }
+  | {
+      past: Line<BufferGeometry, LineBasicMaterial>
+      future: Line<BufferGeometry, LineBasicMaterial>
+      neon: null
+    }
+)
 
 /** What a test (or the renderer) can see of a craft's stalk. */
 export interface StalkView {
@@ -124,17 +149,7 @@ export class CraftLayer {
   private modelKey: string | null = null
   private dsnIds: ReadonlySet<string> = new Set()
   private trajectoryKey: string | null = null
-  private trajectory: {
-    past: Object3D
-    future: Object3D
-    /** The A1 style's lines (#278), when it draws the path; `past` and `future` are theirs. */
-    neon: { past: NeonPath; future: NeonPath } | null
-    /** Points drawn each side of the split, kept for the checks (the A1 lines have no drawRange). */
-    counts: { past: number; future: number }
-    jds: number[]
-    /** The path's points, au, kept so the fly-in's ease can re-place them each frame. */
-    points: readonly Vec3[]
-  } | null = null
+  private trajectory: Trajectory | null = null
 
   private readonly toScene: (pos: Vec3) => Vector3
   private readonly neonKit: NeonKit | null
@@ -253,7 +268,7 @@ export class CraftLayer {
     stalk.top.copy(mesh.position)
     stalk.foot.set(mesh.position.x, 0, mesh.position.z)
     const line = south ? stalk.south : stalk.north
-    const pos = line.geometry.getAttribute('position') as Float32BufferAttribute
+    const pos = line.geometry.getAttribute('position') as BufferAttribute
     pos.setXYZ(0, stalk.top.x, stalk.top.y, stalk.top.z)
     pos.setXYZ(1, stalk.foot.x, stalk.foot.y, stalk.foot.z)
     pos.needsUpdate = true
@@ -261,7 +276,7 @@ export class CraftLayer {
     if (south) line.computeLineDistances()
     // A small cross where the stalk lands, in the plane.
     const s = Math.max(0.05, TICK_SHARE * Math.hypot(stalk.foot.x, stalk.foot.z))
-    const t = stalk.tick.geometry.getAttribute('position') as Float32BufferAttribute
+    const t = stalk.tick.geometry.getAttribute('position') as BufferAttribute
     const { x, z } = stalk.foot
     t.setXYZ(0, x - s, 0, z)
     t.setXYZ(1, x + s, 0, z)
@@ -392,10 +407,10 @@ export class CraftLayer {
       t.neon.future.setPoints(flat)
       return
     }
-    const pastLine = t.past as Line
-    const futureLine = t.future as Line
-    const past = pastLine.geometry.getAttribute('position') as Float32BufferAttribute
-    const future = futureLine.geometry.getAttribute('position') as Float32BufferAttribute
+    const pastLine = t.past
+    const futureLine = t.future
+    const past = pastLine.geometry.getAttribute('position') as BufferAttribute
+    const future = futureLine.geometry.getAttribute('position') as BufferAttribute
     t.points.forEach((p, i) => {
       const v = this.toScene(p)
       past.setXYZ(i, v.x, v.y, v.z)
@@ -510,8 +525,8 @@ export class CraftLayer {
       t.neon.future.setFrom(place(from))
       return
     }
-    ;(t.past as Line).geometry.setDrawRange(0, k)
-    ;(t.future as Line).geometry.setDrawRange(from, n - from)
+    t.past.geometry.setDrawRange(0, k)
+    t.future.geometry.setDrawRange(from, n - from)
   }
 
   /**
@@ -533,8 +548,8 @@ export class CraftLayer {
     if (!t) return null
     if (t.neon) return { ...t.counts }
     return {
-      past: (t.past as Line).geometry.drawRange.count,
-      future: (t.future as Line).geometry.drawRange.count,
+      past: t.past.geometry.drawRange.count,
+      future: t.future.geometry.drawRange.count,
     }
   }
 
@@ -546,9 +561,9 @@ export class CraftLayer {
       t.neon.past.dispose()
       t.neon.future.dispose()
     } else {
-      for (const line of [t.past as Line, t.future as Line]) {
+      for (const line of [t.past, t.future]) {
         line.geometry.dispose()
-        ;(line.material as LineBasicMaterial).dispose()
+        line.material.dispose()
       }
     }
     this.trajectory = null

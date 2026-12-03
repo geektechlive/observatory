@@ -75,6 +75,7 @@ export function buildStars(radius: number): Group {
 export function setStarsOpacity(stars: Object3D, opacity: number): void {
   stars.visible = opacity > 0
   for (const child of stars.children) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- buildStars adds only Points (#378)
     const m = (child as Points<BufferGeometry, PointsMaterial>).material
     m.opacity = opacity
   }
@@ -83,6 +84,7 @@ export function setStarsOpacity(stars: Object3D, opacity: number): void {
 /** Free the field's geometry and materials. */
 export function disposeStars(stars: Object3D): void {
   for (const child of stars.children) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- buildStars adds only Points (#378)
     const p = child as Points<BufferGeometry, PointsMaterial>
     p.geometry.dispose()
     p.material.dispose()

@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { type KvCacheContext, type KvStreamReader, serveKvBodyCached } from './_kvBody'
 
 // JPL Sentry's 50 highest Palermo scale impact-risk objects (#146). The refresh job

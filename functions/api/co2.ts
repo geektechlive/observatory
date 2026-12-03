@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { cachedJson, contractError, fetchUpstream, upstreamError } from './_cache'
 
 // NOAA GML global CO2 trend: the average of its four baseline observatories (Barrow, Mauna Loa,

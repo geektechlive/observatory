@@ -1,5 +1,3 @@
-import type { PagesFunction } from '@cloudflare/workers-types'
-
 import { parseEphemerisLimit, parseHorizonsVectors } from '../../src/lib/horizons'
 import {
   horizonsTrajectoryUrl,
