@@ -30,5 +30,12 @@ export const onRequest: PagesFunction = (ctx) =>
     return {
       body: JSON.stringify({ times: times as SdoTimes, updatedAt: new Date().toISOString() }),
       degraded: results.some((r) => r.stamp === null),
+      // A file that would not load is an outage; one that loaded but did not parse is drift.
+      extraHeaders: results.some((r) => r.stamp === null)
+        ? {
+            'X-Error-Kind': results.some((r) => !r.fetched) ? 'upstream' : 'contract',
+            'X-Data-Source': 'sdo',
+          }
+        : {},
     }
   })

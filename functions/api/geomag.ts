@@ -77,6 +77,10 @@ export const onRequest: PagesFunction = (ctx) =>
   cachedJson(ctx, 'noaa:geomag:latest', CACHE_TTL_SECONDS, async () => {
     const [dst, bz] = await Promise.all([fetchDst(ctx), fetchBz(ctx)])
     const degraded = dst.series.length === 0 || bz.series.length === 0
+    const failed = [
+      dst.series.length === 0 ? 'dst' : null,
+      bz.series.length === 0 ? 'bz' : null,
+    ].filter((s) => s !== null)
 
     return {
       body: JSON.stringify({
@@ -87,5 +91,8 @@ export const onRequest: PagesFunction = (ctx) =>
         updatedAt: new Date().toISOString(),
       }),
       degraded,
+      ...(degraded
+        ? { extraHeaders: { 'X-Error-Kind': 'upstream', 'X-Data-Source': failed.join(',') } }
+        : {}),
     }
   })

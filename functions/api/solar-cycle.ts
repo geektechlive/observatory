@@ -79,6 +79,9 @@ export const onRequest: PagesFunction = (ctx) =>
   cachedJson(ctx, 'noaa:solar-cycle:latest', CACHE_TTL_SECONDS, async () => {
     const [cycleData, kpForecastData] = await Promise.all([fetchCycle(), fetchKpForecast()])
     const degraded = !cycleData.ok || !kpForecastData.ok
+    const failed = [cycleData.ok ? null : 'cycle', kpForecastData.ok ? null : 'kp-forecast'].filter(
+      (s) => s !== null,
+    )
     return {
       body: JSON.stringify({
         cycle: cycleData.cycle,
@@ -88,5 +91,8 @@ export const onRequest: PagesFunction = (ctx) =>
         updatedAt: new Date().toISOString(),
       }),
       degraded,
+      ...(degraded
+        ? { extraHeaders: { 'X-Error-Kind': 'upstream', 'X-Data-Source': failed.join(',') } }
+        : {}),
     }
   })

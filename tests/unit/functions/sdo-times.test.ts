@@ -66,6 +66,8 @@ describe('/api/sdo-times', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('X-Data-Degraded')).toBe('1')
     expect((await res.json<Body>()).times['0304']).toBeNull()
+    expect(res.headers.get('X-Error-Kind')).toBe('upstream')
+    expect(res.headers.get('X-Data-Source')).toBe('sdo')
   })
 
   it('is an upstream error when every file fails', async () => {

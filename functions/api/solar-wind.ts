@@ -54,6 +54,10 @@ export const onRequest: PagesFunction = (ctx) =>
     const imfBz = lastNonNull(bzValues)
 
     const degraded = last8Kp.length === 0 || windSpeed === null || imfBz === null
+    const failed = [
+      last8Kp.length === 0 ? 'kp' : null,
+      windSpeed === null || imfBz === null ? 'plasma' : null,
+    ].filter((s) => s !== null)
 
     return {
       body: JSON.stringify({
@@ -68,5 +72,8 @@ export const onRequest: PagesFunction = (ctx) =>
         updatedAt: new Date().toISOString(),
       }),
       degraded,
+      ...(degraded
+        ? { extraHeaders: { 'X-Error-Kind': 'upstream', 'X-Data-Source': failed.join(',') } }
+        : {}),
     }
   })
