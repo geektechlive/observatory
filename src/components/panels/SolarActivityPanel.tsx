@@ -1,6 +1,7 @@
 import { DataAge } from '@/components/ui/DataAge'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Label } from '@/components/ui/Label'
+import { NoValue } from '@/components/ui/NoValue'
 import { PanelState } from '@/components/ui/PanelState'
 import { Readout } from '@/components/ui/Readout'
 import { Sparkline } from '@/components/ui/Sparkline'
@@ -149,7 +150,7 @@ export function SolarActivityPanel() {
                       title={cell.title}
                       style={color === undefined ? undefined : { color, borderColor: color }}
                     >
-                      {cell.text}
+                      {cell.text === NO_VALUE ? <NoValue /> : cell.text}
                     </span>
                   )
                 })}

@@ -1,10 +1,10 @@
 import { DataAge } from '@/components/ui/DataAge'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Label } from '@/components/ui/Label'
+import { NoValue } from '@/components/ui/NoValue'
 import { PanelState } from '@/components/ui/PanelState'
 import { Swatch } from '@/components/ui/Swatch'
 import { usePlanets } from '@/hooks/usePlanets'
-import { NO_VALUE } from '@/lib/noValue'
 import { BODY_HEX } from '@/lib/palette'
 import { panelView } from '@/lib/panelView'
 import type { Planet } from '@/schemas/planets'
@@ -128,7 +128,7 @@ export function PlanetsPanel() {
                 <Swatch color={BODY_HEX[p.name] ?? FALLBACK_BODY} />
                 <span className={styles.name ?? ''}>{p.name}</span>
                 <span className={styles.mag ?? ''}>
-                  {p.mag !== null ? `m ${p.mag.toFixed(1)}` : NO_VALUE}
+                  {p.mag !== null ? `m ${p.mag.toFixed(1)}` : <NoValue />}
                 </span>
                 <span
                   className={`${styles.vis ?? ''} ${visible ? (styles.visOk ?? '') : (styles.visGlare ?? '')}`}
