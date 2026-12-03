@@ -7,15 +7,17 @@
 import { describe, expect, it } from 'vitest'
 
 import { nextPhases } from '@/lib/moonPhases'
-import { computeSunMoon, formatLocal } from '@/lib/sunMoonCompute'
+import { computeSunMoon, formatLocal, localSunTransit } from '@/lib/sunMoonCompute'
 import { SunMoonSchema } from '@/schemas/sunMoon'
 
 import lat20Tz5 from './fixtures/usno-20n90e-2026-12-01-tz5.json'
 import lat20Tz7 from './fixtures/usno-20n90e-2026-12-01-tz7.json'
 import arcticJun from './fixtures/usno-70n-2026-06-21.json'
 import arcticDec from './fixtures/usno-70n-2026-12-21.json'
+import apia from './fixtures/usno-apia-2026-12-02.json'
 import auckland from './fixtures/usno-auckland-2026-12-02.json'
 import chicago from './fixtures/usno-chi-2026-12-02.json'
+import chicagoJan from './fixtures/usno-chi-2027-01-15.json'
 import greenwich from './fixtures/usno-greenwich-2026-12-02.json'
 import nyc from './fixtures/usno-nyc-2026-06-21.json'
 import sydney from './fixtures/usno-sydney-2026-12-07.json'
@@ -87,6 +89,11 @@ const CASES = [
   ['20N 90E, 1 Dec 2026 (tz 7, Waning Gibbous)', lat20Tz7, '2026-12-01'],
   // A zone 13 hours ahead: the Sun's transit must stay on the local day.
   ['Auckland, 2 Dec 2026 (tz 13)', auckland, '2026-12-02'],
+  // A zone far from its longitude (Samoa keeps UTC+13 at 171.76W): the transit must be the local
+  // day's own, not the next one's.
+  ['Apia, 2 Dec 2026 (tz 13, lon -171.76)', apia, '2026-12-02'],
+  // A boundary: First Quarter falls later that day, illumination is 49%, USNO says Waxing Crescent.
+  ['Chicago, 15 Jan 2027 (49%, quarter later that day)', chicagoJan, '2027-01-15'],
 ] as const
 
 describe('computeSunMoon against pinned USNO answers', () => {
@@ -170,6 +177,19 @@ describe('computeSunMoon edges', () => {
     // Before the fix this call never returned. A synchronous loop cannot be timed out by
     // vitest, so the guard is this bounded answer, not a per-test timeout.
     expect(nextPhases(Number.NaN, 8)).toEqual([])
+  })
+
+  it('the 70N answers carry USNO phase names too, so all 15 pinned answers are compared', () => {
+    expect(run(arcticJun, '2026-06-21').got.curPhase).toBe('Waxing Crescent')
+    expect(run(arcticDec, '2026-12-21').got.curPhase).toBe('Waxing Gibbous')
+  })
+
+  it('finds the transit inside the local day where the zone is far from the longitude', () => {
+    // HH:MM cannot show the day, so check the instant: Samoa, UTC+13 at 171.76W.
+    const startMs = Date.UTC(2026, 11, 2) - 13 * 3_600_000
+    const transit = localSunTransit(startMs, 13, -171.76)
+    expect(transit).toBeGreaterThanOrEqual(startMs)
+    expect(transit).toBeLessThan(startMs + 86_400_000)
   })
 
   it('keeps the Sun transit on the local day in a zone 13 hours ahead', () => {

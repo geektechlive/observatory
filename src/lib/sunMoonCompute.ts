@@ -277,6 +277,20 @@ function sunTransit(guessMs: number, lon: number): number {
 }
 
 /**
+ * The Sun's upper transit for the local day that starts at `startMs`, in a zone `tz` hours ahead.
+ * The Newton solve starts at that local date's mean solar noon: local noon, moved by how far the
+ * longitude's own zone (lon / 15 hours) is from `tz`, taken the short way round the clock.
+ * Starting from the UTC date's noon, or from an unwrapped difference, put Samoa (UTC+13 at
+ * 171.76W) a whole day out.
+ */
+export function localSunTransit(startMs: number, tz: number, lon: number): number {
+  // lon / 15 and tz are both hours from UTC but can sit a day apart (-11.45 and +13): wrap the
+  // difference into [-12, 12) so it is the real offset from the zone's own meridian.
+  const offsetHours = ((((lon / 15 - tz + 12) % 24) + 24) % 24) - 12
+  return sunTransit(startMs + 12 * HOUR_MS - offsetHours * HOUR_MS, lon)
+}
+
+/**
  * "HH:MM" on the clock `tz` hours ahead of UTC, rounded to the nearest minute like USNO's, except
  * that a time within 30 s of the next local midnight is floored so it stays on its own day
  * (23:59:40 reads 23:59, never 00:00 of the day it was computed for).
@@ -300,11 +314,15 @@ function formatLocalDate(ms: number, tz: number): string {
 
 /**
  * USNO's `curphase` word from the whole-percent illumination at local noon. USNO does not publish
- * its rule; this one is fitted to the 13 pinned answers (tests/unit/fixtures/usno-*.json: New,
- * Full and Third Quarter days and ordinary ones) and every one agrees. 0 is New
- * Moon, 100 Full Moon, 50 a quarter (First when waxing, and "Third" when waning, which is USNO's
- * `curphase` word where its `closestphase` says "Last Quarter"), else Crescent below 50, Gibbous
- * above. A disagreeing USNO answer becomes a new fixture before this changes.
+ * its rule; this one is fitted to the 15 pinned answers (tests/unit/fixtures/usno-*.json: New,
+ * Full and Third Quarter days, a 49% boundary day and ordinary ones) and every one agrees. 0 is
+ * New Moon, 100 Full Moon, 50 a quarter (First when waxing, and "Third" when waning, which is
+ * USNO's `curphase` word where its `closestphase` says "Last Quarter"), else Crescent below 50,
+ * Gibbous above. A disagreeing USNO answer becomes a new fixture before this changes.
+ *
+ * Its limit: the name flips on a one-point illumination error at 0, 50 or 100. Our Moon series is
+ * good to a point or so, so on those three days the name can be the neighbouring one ("Waxing
+ * Gibbous" for a Full Moon day, say) while the percentage is still right.
  */
 function phaseName(fracIllum: number, waxing: boolean): string {
   if (fracIllum === 0) return 'New Moon'
@@ -337,7 +355,13 @@ function phaseAt(ms: number, tz: number) {
   }
 }
 
-/** Throws RangeError unless the query is one the endpoint itself would accept. */
+/**
+ * Throws RangeError for a query the endpoint (functions/api/sun-moon.ts) would reject, and for a
+ * little more. The same: lat in [-90, 90], lon in [-180, 180], tz in [-12, 14], date shaped
+ * YYYY-MM-DD. Stricter: the date must be a real calendar day (the endpoint only checks the shape,
+ * so 2026-13-45 passes there). Looser: tz need not be a multiple of 0.25, which the endpoint
+ * requires; the arithmetic here is fine with any zone in range.
+ */
 function assertValid({ lat, lon, tz, date }: ComputeQuery): [number, number, number] {
   const [y = 0, mo = 0, d = 0] = DATE_PATTERN.test(date) ? date.split('-').map(Number) : []
   const asDate = new Date(Date.UTC(y, mo - 1, d))
@@ -367,9 +391,7 @@ export function computeSunMoon(query: ComputeQuery): SunMoon {
   const sunAlt = (ms: number) => altitude(sunPosition(ms), ms, latR, lonR)
   const rs = crossings(sunAlt, SUN_H0, startMs, endMs)
   const civil = crossings(sunAlt, CIVIL_H0, startMs, endMs)
-  // Mean solar noon of this calendar date at this longitude is the Newton start; it does not
-  // depend on the zone, so a zone far from the longitude's own cannot pull it to another day.
-  const transit = sunTransit(utcMidnight + 12 * HOUR_MS - (lonR / 15) * HOUR_MS, lonR)
+  const transit = localSunTransit(startMs, tz, lonR)
 
   const moonAlt = (ms: number) => {
     const moon = moonPosition(ms)

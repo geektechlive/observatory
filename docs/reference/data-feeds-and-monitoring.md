@@ -271,7 +271,8 @@ mean day to day:
   fetcher logs a throw with `console.warn` and surfaces the original failure.
 - USNO's phase-name rule is unpublished. The compute uses a rule fitted to the pinned fixtures
   (noon illumination rounded: 0 New Moon, 100 Full Moon, 50 First or Third Quarter, else
-  Crescent or Gibbous): a disagreeing USNO answer becomes a new fixture first.
+  Crescent or Gibbous), checked against 15 pinned answers. A disagreeing USNO answer becomes a new
+  fixture first. Its limit: a one-point illumination error at 0, 50 or 100 flips the name.
 
 ## The health check (`scripts/check-health.mjs`)
 

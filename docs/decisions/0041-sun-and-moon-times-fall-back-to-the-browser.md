@@ -43,7 +43,9 @@ Quarter"), otherwise Crescent below 50 and Gibbous above it, Waxing or Waning by
   call only; the compute is one lazy chunk.
 - The Moon series is truncated, so a time can be a minute or two off USNO's. The note says the
   times are computed, which is the honest label.
-- The phase rule is fitted to the pinned fixtures (`tests/unit/fixtures/usno-*.json`), not derived.
+- The phase rule is fitted to the 15 pinned USNO answers (`tests/unit/fixtures/usno-*.json`), not
+  derived, and every one is asserted. Its limit: a one-point illumination error at 0, 50 or 100
+  flips the name to the neighbouring one.
   Revisit if a new USNO answer disagrees: add it as a fixture, then change the rule.
 - Revisit if USNO gets a second source on the server (the fallback would then move there), or if
   the first-load budget changes so the code could ship eagerly.
