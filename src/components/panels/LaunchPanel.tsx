@@ -158,6 +158,7 @@ export function LaunchPanel() {
           const weather = weatherSummary(launch)
           const tags = launch.tags ?? []
           const vehicle = launch.vehicle?.name ?? launch.name
+          const date = formatDate(launch)
 
           return (
             <div
@@ -181,7 +182,7 @@ export function LaunchPanel() {
                 <span className={styles.headerVehicle ?? ''}>{vehicle}</span>
                 <span className={styles.headerMeta ?? ''}>{meta}</span>
                 <span className={styles.headerDate ?? ''}>
-                  {formatDate(launch) === NO_VALUE ? <NoValue /> : formatDate(launch)}
+                  {date === NO_VALUE ? <NoValue /> : date}
                 </span>
                 <span className={styles.chevron ?? ''} aria-hidden="true">
                   {isOpen ? '▲' : '▼'}
