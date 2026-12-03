@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { prefetchOrreryBodies } from '@/hooks/orreryBodiesQuery'
 import { defaultRetry, defaultRetryDelay } from '@/hooks/useSourceQuery'
 import { installRevalidation } from '@/lib/api/revalidate'
 import { prefetchOrrery, scheduleOrreryIdlePrefetch } from '@/lib/orreryPrefetch'
@@ -63,6 +64,9 @@ preloadTexturesAtBoot(bootView)
 // page has loaded and the browser is idle, so the Orrery tab opens without a wait.
 if (bootView === 'orrery') {
   void prefetchOrrery()
+  // The preview home's first visible frame waits for the craft data (#334): ask for it now, with
+  // the chunks, not when OrreryPage runs. Only the preview: the default `/orrery/` is unchanged.
+  if (preview) prefetchOrreryBodies(queryClient)
 } else if (document.readyState === 'complete') {
   scheduleOrreryIdlePrefetch()
 } else {
