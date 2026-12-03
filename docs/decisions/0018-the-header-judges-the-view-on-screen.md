@@ -85,3 +85,7 @@ The note of 2026-11-30 above says `useMarsWeather` reported to `sourceHealth` an
 ## Addendum 2026-12-03: the view lists are gone (#292)
 
 The decision text above (the header judges each view by `VIEW_HEADLINES`) describes a list that no longer exists. At the flip `VIEW_HEADLINES`, `HealthView` and `deriveLiveStatus` were deleted from `src/lib/health.ts`, with the classic header and `tests/e2e/view-headlines.spec.ts`. The decision itself stands, per stop: `STOP_HEADLINES` and `TAB_HEADLINES` in `src/next/chrome/stopHealth.ts` are the lists, pinned to the registry by `stop-health.test.ts` and cold-loaded by `stop-headlines.spec.ts`. The 2026-11-30 line "The classic header is unchanged" is history.
+
+## Addendum 2026-12-03: the six unreported tab feeds report and are listed (#337 to #342)
+
+The bullet of 2026-11-30 ending "The tabs whose feeds do not report yet are `[]`, and not judged: Earth's Aurora and Climate, the Sun's Now, Near Earth's Risk and Fireballs, and Beyond's Exoplanets" is no longer true. `useAurora`, `useCo2`, `useSolarActivity`, `useSentry`, `useFireball` and `useExoplanets` now report through `useReportedHealth`, and `aurora`, `co2`, `solar-activity`, `sentry`, `fireball` and `exoplanets` are on those tabs' `TAB_HEADLINES` entries. A tab with no data no longer reads LIVE there. A hook called disabled or from another tab reports nothing until it has an answer, and never overwrites a reported state with `unknown`, so it cannot hold a light on SYNCING. The text above is left as written.

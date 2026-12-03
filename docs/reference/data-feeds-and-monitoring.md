@@ -159,11 +159,23 @@ mean day to day:
   `jpl-lookup` and `jpl-trajectory` in `src/lib/health.ts` (not headline: only a search asks)
   are applied by `src/lib/api/jplLookup.ts`, which calls an answer that fails them "JPL didn't
   answer this time" instead of drawing nothing, and `useLookupHealth` reports them to the store.
-- **The header's pill judges the view on screen (#178, ADR 0018).** `VIEW_HEADLINES` lists each
-  view's headline sources; SYNCING until they have all reported, LIVE when all pass, DEGRADED
-  otherwise. One site-wide list of seven never settled, because no view mounts every hook (on
-  2026-11-08 every view read SYNCING indefinitely). `tests/e2e/view-headlines.spec.ts` checks a
-  cold load of each view asks for its whole list.
+- **The LIVE light judges the stop on screen, and its open tab (#178, #288, #308, ADR 0018).**
+  `STOP_HEADLINES` lists the feeds a stop asks for on every tab and `TAB_HEADLINES` the feeds
+  only one tab asks for (both in `src/next/chrome/stopHealth.ts`); SYNCING until they have all
+  reported, LIVE when all pass, DEGRADED otherwise. One site-wide list never settled, because no
+  view mounts every hook (on 2026-11-08 every view read SYNCING indefinitely).
+  `tests/e2e/stop-headlines.spec.ts` cold-loads each stop at each tab and checks every listed
+  feed is asked for.
+  - **A feed can be listed only if its hook reports to `sourceHealth`:** `useSourceQuery`, or
+    `useReportedHealth` for a plain query (the content contract of `src/lib/health.ts`). One
+    nobody reports stays `unknown` and holds the light on SYNCING. `sun-moon`, `aurora`, `co2`,
+    `solar-activity`, `sentry`, `fireball` and `exoplanets` report this way (#308, #337 to #342);
+    `tests/unit/*-tab-health.test.tsx` (harness `tabHealthHarness.tsx`) mounts each hook with its
+    fetcher failing, empty and answering and reads the light of its tab.
+  - **A hook that can be off or shared reports nothing until it has an answer:** `useAurora` and
+    `useFireball` are also called disabled (the Earth layers) or from other tabs, and
+    `useReportedHealth` never overwrites a reported state with `unknown`, so those calls are
+    harmless. Every instance of a query key reports the same data.
 - **Open-Meteo is called straight from the browser (#79), only after the user shares a
   location.** It needs `https://api.open-meteo.com` in `connect-src` (a unit test checks it,
   because dev ignores `_headers`). It sees the visitor's IP and the location rounded to 0.1°, and
