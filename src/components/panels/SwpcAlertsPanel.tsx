@@ -2,12 +2,25 @@ import { DataAge } from '@/components/ui/DataAge'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { PanelState } from '@/components/ui/PanelState'
 import { useSwpcAlerts } from '@/hooks/useSwpcAlerts'
-import { formatRelativeTime, utcIso } from '@/lib/format'
+import { formatRelativeTime, utcIso, utcMs } from '@/lib/format'
 import { panelView } from '@/lib/panelView'
 import { statusVar } from '@/lib/severity'
 import { swpcAlertStatus } from '@/lib/swpcAlertTone'
 
 import styles from './swpc-alerts-panel.module.css'
+
+/** A copy, newest first by UTC issue time (#373); a missing or unreadable time sorts last. */
+function newestFirst<T extends { issued?: string | undefined }>(alerts: readonly T[]): T[] {
+  const key = (a: T) => {
+    const t = a.issued ? utcMs(a.issued) : Number.NaN
+    return Number.isFinite(t) ? t : -Infinity
+  }
+  return [...alerts].sort((a, b) => {
+    const ka = key(a)
+    const kb = key(b)
+    return ka === kb ? 0 : kb > ka ? 1 : -1
+  })
+}
 
 /**
  * `all` lists every alert the feed carries (the preview's Expand); the console shows six. Each
@@ -48,7 +61,7 @@ export function SwpcAlertsPanel({ all = false }: { all?: boolean }) {
     <GlassPanel variant="tile" label="SWPC Alerts">
       <DataAge {...age} />
       <ol className={styles.list ?? ''}>
-        {(all ? data.alerts : data.alerts.slice(0, 6)).map((a, i) => (
+        {(all ? newestFirst(data.alerts) : newestFirst(data.alerts).slice(0, 6)).map((a, i) => (
           <li key={`${a.productId}-${i}`} className={styles.item ?? ''}>
             <div className={styles.top ?? ''}>
               <span

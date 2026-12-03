@@ -68,6 +68,51 @@ describe('SwpcAlertsPanel tone', () => {
     expect(container.textContent).toContain('<b>x</b>')
   })
 
+  it('lists the newest alert first, by UTC issue time, in the console and in Expand (#373)', () => {
+    // Feed order is oldest first, as SWPC sends it; zone-less strings are UTC.
+    const alerts: SwpcAlerts['alerts'] = [
+      { productId: 'EF3A', issued: '2026-11-02 14:10:05.100', summary: 'CONTINUED ALERT: old' },
+      { productId: 'K04W', issued: '2026-12-01 21:03:00.000', summary: 'WARNING: K-index 4' },
+      { productId: 'ALTK04', issued: '2026-11-30 09:30:00.000', summary: 'ALERT: K-index 4' },
+      { productId: 'NOTIME', issued: '', summary: 'no time sent' },
+    ]
+    hooks.useSwpcAlerts.mockReturnValue({
+      data: { updatedAt: feed.updatedAt, alerts },
+      isLoading: false,
+      error: null,
+      dataUpdatedAt: 1,
+    })
+    const codes = (c: HTMLElement) =>
+      [...c.querySelectorAll('li')].map(
+        (li) => li.firstElementChild?.firstElementChild?.textContent,
+      )
+    const { container, rerender } = render(<SwpcAlertsPanel />)
+    expect(codes(container)).toEqual(['K04W', 'ALTK04', 'EF3A', 'NOTIME'])
+    rerender(<SwpcAlertsPanel all />)
+    expect(codes(container)).toEqual(['K04W', 'ALTK04', 'EF3A', 'NOTIME'])
+    // The query's own array is never reordered.
+    expect(alerts.map((a) => a.productId)).toEqual(['EF3A', 'K04W', 'ALTK04', 'NOTIME'])
+  })
+
+  it('the console keeps the newest six, not the newest of the first six (#373)', () => {
+    const alerts: SwpcAlerts['alerts'] = Array.from({ length: 8 }, (_, i) => ({
+      productId: `A${String(i)}`,
+      issued: `2026-11-0${String(i + 1)} 00:00:00.000`,
+      summary: 's',
+    }))
+    hooks.useSwpcAlerts.mockReturnValue({
+      data: { updatedAt: feed.updatedAt, alerts },
+      isLoading: false,
+      error: null,
+      dataUpdatedAt: 1,
+    })
+    const { container } = render(<SwpcAlertsPanel />)
+    const codes = [...container.querySelectorAll('li')].map(
+      (li) => li.firstElementChild?.firstElementChild?.textContent,
+    )
+    expect(codes).toEqual(['A7', 'A6', 'A5', 'A4', 'A3', 'A2'])
+  })
+
   it('Expand falls back to the headline when a cached body has no text', () => {
     hooks.useSwpcAlerts.mockReturnValue({
       data: feed,
