@@ -27,6 +27,7 @@ import {
   rangeRateKmS,
 } from '@/lib/orrery'
 import { dwarfNotice, type OrreryEntryGroup } from '@/lib/orrery/dwarfView'
+import { forwardWheel } from '@/lib/orrery/forwardWheel'
 import { isLookupKey } from '@/lib/orrery/lookupTrack'
 import { modelForKey, sceneModel } from '@/lib/orrery/modelDescriptor'
 import { moonBodies } from '@/lib/orrery/moonState'
@@ -593,6 +594,22 @@ export function OrreryPage({
       renderer.leaveFlyIn()
     }
   }, [renderer, flyInOn, detail])
+
+  // A wheel over a label zooms as it would over the canvas (#272): the labels are buttons that
+  // take the pointer, so the wheel is handed to the canvas, through the host's zoom gates below
+  // to the controls. Not passive, so the original can be cancelled when the canvas cancels it.
+  useEffect(() => {
+    const layer = labelsLayer.current
+    if (!renderer || !layer) return
+    const canvas = renderer.canvas
+    const onWheel = (e: WheelEvent) => {
+      forwardWheel(e, canvas)
+    }
+    layer.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      layer.removeEventListener('wheel', onWheel)
+    }
+  }, [renderer])
 
   // Zoom-to-enter (#261): a fresh zoom-in gesture at the closest zoom on the selected craft
   // opens its fly-in. Capture, so the gate reads the camera before the controls move it.

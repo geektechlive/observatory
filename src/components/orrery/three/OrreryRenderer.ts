@@ -1970,8 +1970,8 @@ export class OrreryRenderer {
 
   /**
    * The drift's listeners, only when the drift is on (a classic page adds none): any key, press,
-   * touch or wheel anywhere on the page holds it (a wheel over a label never reaches the canvas,
-   * #272), and a page coming back into view wakes the loop the drift let go of.
+   * touch or wheel anywhere on the page holds it (a press or touch over a label never reaches the
+   * canvas), and a page coming back into view wakes the loop the drift let go of.
    */
   private listenForDrift(on: boolean): void {
     if (!this.drift.enabled) return

@@ -120,6 +120,19 @@ tests/e2e/orrery-soak.spec.ts`), so run it after a change to the frame loop, a l
     between slots as the camera moves.
   - Opening the Controls sheet or the guide chip changing calls `invalidate()`, so a paused
     scene's labels see the new furniture.
+- **A wheel over a label zooms as it would over the canvas (#272).** The labels are buttons that
+  take the pointer, so `OrreryPage` listens for `wheel` on the labels layer (not passive) and
+  `forwardWheel` (`lib/orrery/forwardWheel.ts`) dispatches a non-bubbling copy on the canvas,
+  with the deltas, delta mode, pointer position and modifier keys (a trackpad pinch is a wheel
+  with `ctrlKey`). The copy passes the canvas host's capture-phase zoom gates (#261) and reaches
+  OrbitControls; when the canvas cancels it, the original is cancelled, so the page scrolls or
+  zooms exactly when it would over the canvas. Bubble-phase listeners above the canvas see only
+  the original; window capture listeners (the drift's hold) see both, which is harmless. While
+  Look closer is open the labels layer is `visibility: hidden`, so nothing is forwarded to the
+  orrery behind the model. Before, 24 wheel steps over a re-entry label left the camera where it
+  was. A touch pinch that starts with a finger on a label is not forwarded: in headless Chromium
+  with touch emulation (1440 x 900, 2026-12-03) it left the camera where it was, while the same
+  pinch on the canvas zoomed it in about tenfold. Real phones are untested.
 - **Close-approach labels are capped on a small stage (#130).** Below `SMALL_STAGE_PX` (600 px)
   only `ASTEROID_LABELS_SMALL_STAGE` (6) of the approaches in view keep a label
   (`asteroidLabelKeys`): the hazardous first, then the smallest nominal miss distance (CAD's,
