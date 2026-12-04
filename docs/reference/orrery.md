@@ -192,6 +192,20 @@ tests/e2e/orrery-soak.spec.ts`), so run it after a change to the frame loop, a l
   controls' `start` and `end`, so leftover damping can't release a focus chosen just after;
   the follow's own moves are excluded. The focus stays chosen and drawn; choosing it again or
   a preset follows again. e2e: `orrery-pan-focus.spec.ts` (damped and reduced motion).
+- **A drag's glide lasts the same time at any refresh rate (#275).** OrbitControls (three
+  0.187) applies `dampingFactor` once per `update()` call, not per unit of time, so the fixed
+  0.08 made a flick glide half as long on a 120 Hz screen as on 60 Hz. The 60 Hz feel is the
+  designed one. Both the orrery and the Look closer view now set the factor before their
+  frame's `update()` from the time since the last frame (`DampingClock` in
+  `three/frameDamping.ts`): `1 - (1 - 0.08)^(dt / (1000/60))`. Each update moves the camera by
+  exactly what it takes off the leftover motion, so the leftover and the distance travelled
+  both match the 60 Hz curve at any rate. No previous frame, a gap over 50 ms (idle, a hidden
+  tab) or a bad dt gets one 60 Hz step, never 0 (a 0 would make `update()` report no change and
+  stop the loop mid-glide). Not covered: the `update()` calls inside OrbitControls' pointer
+  handlers during a drag reuse the last frame's factor, and the glide's stop is still OrbitControls'
+  per-update `EPS` test, so the last faint tail ends a little sooner at 120 Hz. Reduced motion
+  still turns damping off. `tests/unit/orrery-frame-damping.test.ts` runs a flick through the
+  real OrbitControls at 60, 120 and 144 Hz.
 - **The inspector's footprint** is passed to `setViewInset`, which shifts the projection window
   so the focused body sits in the free part of the stage.
   - **A close approach, L1 or an L1/L2 craft is framed with Earth (#133, `nearFocusView` in
@@ -583,7 +597,7 @@ craft without them, opens the studio with a canvas of its own (ADR 0021).
 
 - **Its own canvas and renderer.** `DetailView.tsx` (a lazy chunk, `DetailView-*.js`) mounts only
   while `detail` is set in `store/orreryView.ts`. `three/DetailScene.ts` makes the canvas, a
-  `WebGLRenderer`, two lights and an `OrbitControls` (damping, no panning). Frames are on demand: a camera change, damping still settling, a resize or
+  `WebGLRenderer`, two lights and an `OrbitControls` (damping timed by elapsed time, #275; no panning). Frames are on demand: a camera change, damping still settling, a resize or
   a new model asks for one; nothing runs otherwise. It creates its own canvas, so a canvas whose
   context was force-lost is never reused.
 - **Framing is by the model's real outline (#205), not the body radius.** `fitModel` leaves booms

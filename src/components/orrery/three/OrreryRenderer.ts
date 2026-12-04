@@ -106,6 +106,7 @@ import {
   type FlyInState,
 } from './flyInDriver'
 import { followShift, PanTracker } from './followShift'
+import { DampingClock, ORBIT_DAMPING_60 } from './frameDamping'
 import {
   earthPresetView,
   type FocusPreset,
@@ -626,7 +627,8 @@ export class OrreryRenderer {
 
     this.controls = new OrbitControls(this.camera, this.canvas)
     this.controls.enableDamping = !this.reducedMotion
-    this.controls.dampingFactor = 0.08
+    // Set from elapsed time before each frame's update() (frameDamping.ts, #275).
+    this.controls.dampingFactor = ORBIT_DAMPING_60
     this.controls.minDistance = cameraMinDistance(Number.POSITIVE_INFINITY)
     this.controls.maxDistance = MAX_CAMERA_DISTANCE
     this.controls.addEventListener('change', this.onControlsChangeDraw)
@@ -3100,6 +3102,9 @@ export class OrreryRenderer {
   /** The camera and target before controls.update(), to tell a move from float noise (#310). */
   private readonly settle = { position: new Vector3(), target: new Vector3() }
 
+  /** Times the frame's controls.update(), so a glide lasts as long at 120 Hz as at 60 (#275). */
+  private readonly dampingClock = new DampingClock(ORBIT_DAMPING_60)
+
   /** Where a drift would run now: round the body the camera is at, or at the solar-system view. */
   private driftContext(): DriftContext {
     if (this.focusBody && this.following) return 'arrival'
@@ -3205,6 +3210,7 @@ export class OrreryRenderer {
     // Its 'change' event would also ask for a frame (markDirty): not for noise, so the frame's own
     // call is judged here and only a real move is drawn.
     this.updatingControls = true
+    this.controls.dampingFactor = this.dampingClock.factorAt(now)
     let changed: boolean
     try {
       changed = this.controls.update()

@@ -22,6 +22,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { type OutlineFraming, outlineFraming } from '@/lib/orrery/detailFraming'
 
 import { positionsOf, type PreparedModel, texturesOf } from './craftModelLoad'
+import { DampingClock, ORBIT_DAMPING_60 } from './frameDamping'
 import { cappedPixelRatio, watchPixelRatio } from './pixelRatio'
 
 /** Which part of the scene the view is drawing, for the leak test. */
@@ -106,7 +107,9 @@ export const createDetailScene: CreateDetailScene = (host, options) => {
 
   const controls = new OrbitControls(camera, canvas)
   controls.enableDamping = !options.reducedMotion
-  controls.dampingFactor = 0.08
+  // Set from elapsed time before each frame's update() (frameDamping.ts, #275).
+  controls.dampingFactor = ORBIT_DAMPING_60
+  const dampingClock = new DampingClock(ORBIT_DAMPING_60)
   controls.enablePan = false
   controls.minDistance = MIN_DISTANCE
   controls.maxDistance = MAX_DISTANCE
@@ -121,10 +124,11 @@ export const createDetailScene: CreateDetailScene = (host, options) => {
   /** Carries the centred model. */
   const holder = new Group()
 
-  const draw = () => {
+  const draw = (now: number) => {
     frameId = 0
     if (disposed) return
     // update() is true while damping still moves the camera: keep going until it settles.
+    controls.dampingFactor = dampingClock.factorAt(now)
     const moving = controls.update()
     renderer.render(scene, camera)
     reportCamera()
