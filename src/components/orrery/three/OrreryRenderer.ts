@@ -139,6 +139,8 @@ import type { SceneLayer } from './sceneLayer'
 import { type DriftContext, DriftState, isRealTime, NO_DRIFT_WORLD, rotateAbout } from './shipDrift'
 import {
   type FlightStyle,
+  followedShift,
+  followWeight,
   type Keepout,
   planShipFlight,
   refitPose,
@@ -566,6 +568,14 @@ export class OrreryRenderer {
     ms: number
     /** The ship style's turn-and-fly plan; null for the classic blend (#279). */
     plan: ShipPlan | null
+    /**
+     * The followed object and where it was drawn when the flight began, or null when nothing is
+     * followed (#295). The flight carries its motion since then, so a fast clock does not leave the
+     * follow to snap the camera after it on arrival.
+     */
+    follow: { key: SceneKey; anchor: Vector3 } | null
+    /** That motion as last carried, weighted (`followedShift`). */
+    shift: Vector3
   } | null = null
   /** The spacecraft fly-in while it runs (#268): flyInDriver.ts. */
   private fly: FlyInDriver | null = null
@@ -2718,6 +2728,10 @@ export class OrreryRenderer {
           this.shipKeepouts(fromTarget),
         )
       : null
+    // Where the followed object is drawn now: a pick has placed it (and opened the Earth frame
+    // for a near one) to aim at it, so this is the place the end was framed on (#295).
+    const key = this.following ? this.focusBody : null
+    const anchor = key ? this.drawnPosition(key) : null
     this.flight = {
       fromPos,
       toPos,
@@ -2726,8 +2740,25 @@ export class OrreryRenderer {
       start: performance.now(),
       ms: plan ? shipDuration(plan) : 900,
       plan,
+      follow: key && anchor ? { key, anchor } : null,
+      shift: new Vector3(),
     }
     this.markDirty()
+  }
+
+  /**
+   * The followed object's motion since the flight began, times `weight` (`followWeight`: 0 at the
+   * start, 1 on arrival), for the frame to add to the camera and its target (#295). It reads where
+   * the object was last drawn, never ahead. Not drawn now: the last shift holds, so the end does
+   * not snap back to the pick's.
+   */
+  private followedMotion(
+    f: { follow: { key: SceneKey; anchor: Vector3 } | null; shift: Vector3 },
+    weight: number,
+  ): Vector3 {
+    const drawn = f.follow ? this.drawnPosition(f.follow.key) : null
+    if (f.follow && drawn) followedShift(f.follow.anchor, drawn, weight, f.shift)
+    return f.shift
   }
 
   /**
@@ -3172,10 +3203,13 @@ export class OrreryRenderer {
     if (flying && this.flight) {
       const f = this.flight
       if (f.plan) {
-        // The ship: turn, then fly straight (or fly, then turn): one animator, two legs.
-        const done = shipPoseAt(f.plan, now - f.start, this.shipPose)
-        this.camera.position.copy(this.shipPose.position)
-        this.controls.target.copy(this.shipPose.target)
+        // The ship: turn, then fly straight (or fly, then turn): one animator, two legs. It carries
+        // the followed object's motion, all of it by arrival, so the follow goes on from there.
+        const elapsed = now - f.start
+        const done = shipPoseAt(f.plan, elapsed, this.shipPose)
+        const shift = this.followedMotion(f, done ? 1 : followWeight(elapsed, f.ms))
+        this.camera.position.copy(this.shipPose.position).add(shift)
+        this.controls.target.copy(this.shipPose.target).add(shift)
         if (done) {
           this.flight = null
           this.land()
@@ -3187,8 +3221,9 @@ export class OrreryRenderer {
       } else {
         const t = Math.min(1, (now - f.start) / f.ms)
         const k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
-        this.camera.position.lerpVectors(f.fromPos, f.toPos, k)
-        this.controls.target.lerpVectors(f.fromTarget, f.toTarget, k)
+        const shift = this.followedMotion(f, k)
+        this.camera.position.lerpVectors(f.fromPos, f.toPos, k).add(shift)
+        this.controls.target.lerpVectors(f.fromTarget, f.toTarget, k).add(shift)
         if (t >= 1) {
           this.flight = null
           this.land()

@@ -764,6 +764,17 @@ running this frame).
 - **Keep-outs.** If the straight line would enter the Sun's corona, or the body being left (half the
   present range round it: a long orbit can put the camera behind it), the path bends into one
   quadratic arc that clears it. It still ends exactly on the pose.
+- **A moving target (#295).** The end is fixed at the pick and the follow is off while a flight runs,
+  so with the clock fast the body moved on and the follow snapped the camera after it on arrival
+  (Mars at 1 day/s: 150 to 180 px; Earth orbit: 509 px). A flight to a followed object now records
+  where it was drawn at the pick (`flight.follow`) and adds its motion since then to the camera and
+  the target alike, weighted 0 at the start and 1 on arrival (`followWeight`, `followedShift` in
+  `shipFlight.ts`; the classic blend uses its own ease). A translation, so it never turns the view;
+  it reads where the body was last drawn, never ahead. Measured after: 1 px at arrival. Near Earth
+  it also carries the object's move as the Earth frame opens, at any clock (as the follow does,
+  #92): the target moves up to about 1.5 degrees over the leg and the object stays within 6 px of
+  centre, where before it wandered 22 to 34 px (ADR 0040 addendum 2026-12-03, #295).
+  `tests/unit/orrery-flight-follow-295.test.ts`.
 - **Labels hide** for the whole ship flight and return on arrival. A label that had focus hands it to
   the stage (`tabindex="-1"` in the ship style only), so a keyboard visitor keeps their place.
   Refits (the inspector opening, a resize) stay the 0.9 s classic blend or a cut, except one that

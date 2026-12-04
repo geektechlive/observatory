@@ -163,6 +163,30 @@ export function shipDuration(plan: ShipPlan): number {
   return plan.turnMs + plan.flyMs
 }
 
+/**
+ * How much of the followed body's motion a flight carries `elapsedMs` into `totalMs` (#295): 0 at
+ * the start, so the camera leaves from where it is, and 1 at arrival, so the follow takes over
+ * with no jump. The flight's own ease, so it starts and ends at rest like the legs.
+ */
+export function followWeight(elapsedMs: number, totalMs: number): number {
+  if (!(totalMs > 0)) return 1
+  return easeInOutCubic(Math.min(1, Math.max(0, elapsedMs / totalMs)))
+}
+
+/**
+ * The followed body's motion since the flight began (`drawn` less `anchor`, where it was drawn at
+ * the pick) times `weight`, written into `out` (#295). Added to the camera and its target alike, a
+ * plain translation: it never turns the view. Only where the body has been drawn, never ahead.
+ */
+export function followedShift(
+  anchor: Vector3,
+  drawn: Vector3,
+  weight: number,
+  out: Vector3,
+): Vector3 {
+  return out.copy(drawn).sub(anchor).multiplyScalar(weight)
+}
+
 const qTurn = new Quaternion()
 const qStep = new Quaternion()
 const qNone = new Quaternion()
