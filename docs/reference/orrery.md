@@ -208,6 +208,29 @@ tests/e2e/orrery-soak.spec.ts`), so run it after a change to the frame loop, a l
   real OrbitControls at 60, 120 and 144 Hz.
 - **The inspector's footprint** is passed to `setViewInset`, which shifts the projection window
   so the focused body sits in the free part of the stage.
+  - **The shift eases; it is never a cut (#394, ADR 0040 addendum 2026-12-05).** `setViewInset`
+    stores the inset asked for (`this.inset`, which every refit and `data-orrery-inset` read) and
+    hands it to an `InsetEase` (`three/insetEase.ts`, pure and unit-tested). `applyInset` draws
+    with the eased value: each frame `frame()` steps it, applies it, marks the frame dirty and
+    keeps the loop alive (`insetMoving` in `animating`) until the last step lands on the target,
+    then the loop stops as before. `INSET_EASE_MS` is 320, the destination panel's own slide-in
+    (`panel-in-side`), an ease-out quad (its first frame is 2x the mean speed; a cubic's 3x). A
+    change part way continues from what is drawn. Reduced motion, and `setReducedMotion(true)`
+    mid-ease, cut; `resize()` cuts too (a window that changed size is not the panel opening).
+    Before, Mars at 1440 x 900 moved 228 px in one frame at the landing; now the landing, Expand,
+    Collapse and a phone's sheet each take 8 to 30 drawn steps in the headless runs (frames about
+    30 ms apart), the worst one 0.29 of the travel; the e2e fails at 0.45, a cut is 1. The ease
+    advances by at most `MAX_INSET_STEP_MS` (50) a frame, so a slow frame cannot make a jump. It
+    is not "a few px a frame": 228 px in 320 ms is about 24 px a frame at 60 Hz (computed), the
+    price of a 320 ms ease; a longer one would be gentler but outlasts the panel's slide-in. The camera's distance refit on an inset change
+    (`refitStop`) was already a blend, not a cut, and the target stays on the projection axis,
+    so it does not move the body's centre. The framing readers (`freeShare`, `presetReserves`,
+    `stopDistance`, `focusRoom`) read the inset asked for, because they plan where the view ends
+    up. The Moon (a preset frame, refit by `refitPreset`) slides too in the e2e, at 1440 and on
+    a phone, and its drawn radius moves by no more than 3 px in a step (0 in the runs). An inset that arrives in
+    the same ResizeObserver pass as a window resize is cut (`resizedSinceFrame`), whichever
+    callback runs first. `tests/unit/orrery-inset-ease.test.ts`,
+    `tests/e2e/preview-inset-ease-394.spec.ts`.
   - **A close approach, L1 or an L1/L2 craft is framed with Earth (#133, `nearFocusView` in
     `framing.ts`).** L1/L2 had the same fault: at 1440 x 900 from the Earth–Moon view,
     DSCOVR and JWST left Earth under the inspector (e2e, before the review fix). A modelled

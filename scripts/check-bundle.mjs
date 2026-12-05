@@ -62,7 +62,11 @@ export const BUDGETS = {
   // #333 (the live Sun image's start can be held until the preview's poster lifts: StartGate)
   // took OrreryRenderer from 47,945 to 48,028 (+83, gzip -9); 48.5 kB leaves room. The entry is
   // unchanged by it (its +0.4 kB is #334's early craft request).
-  orreryGzip: 48_500,
+  // #394 (the view inset eases: InsetEase, the frame's step, the resize cut) took OrreryRenderer
+  // from 48,211 to 48,598 (+387, gzip -9, builds of the parent commit and of this one); 49 kB
+  // leaves room. The entry is 8,058 to 8,060 (+2, the renamed chunk's hash), vendor and the
+  // runtime are byte for byte the same size.
+  orreryGzip: 49_000,
   satBrowserGzip: 6_000,
   textureBytes: 1_500_000,
   // #105 measured the orrery's planet maps and ring strip at 486 kB together (Earth reuses

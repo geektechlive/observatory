@@ -317,7 +317,8 @@ numbers**. The three builds ran in turn, 5 runs each, medians (ranges in bracket
   and CME (about 15 kB together) are shared hooks and stay.
 - **The entry grew by 476 B gzip:** the early request imports the fetcher and its zod schema,
   no orrery code (`entry-has-no-orrery` passes). `OrreryRenderer` grew by 83 B (the hold), so
-  `orreryGzip` rose from 48.0 to 48.5 kB.
+  `orreryGzip` rose from 48.0 to 48.5 kB. The view inset's ease (#394) took `OrreryRenderer` from
+  48,211 to 48,598 B (+387) and `orreryGzip` to 49.0 kB; the entry grew by 2 B (a hashed name).
 - **Pinned by** `tests/e2e/preview-load-order.spec.ts`: the `OrreryPage` chunk is held until the
   craft data has been requested, and exactly one request is made; with the craft data held, no
   close-approach or NOAA Sun request leaves, and both do once the poster lifts, also when the

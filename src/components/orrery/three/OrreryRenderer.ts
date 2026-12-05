@@ -119,6 +119,7 @@ import {
   sunlitFocusDirection,
 } from './framing'
 import { loadGltfScene } from './gltfLoad'
+import { InsetEase } from './insetEase'
 import { type LookupData, LookupLayer, lookupMarkerRadius } from './lookupLayer'
 import { MoonLayer } from './moonLayer'
 import { bodyNearPlane, FILL_INTENSITY, NearPass } from './nearPass'
@@ -534,8 +535,21 @@ export class OrreryRenderer {
   private preset: FocusPreset | null = DEFAULT_PRESET
   /** The view is still exactly a preset's (the user has not turned or zoomed): refit on resize. */
   private presetPristine = true
-  /** Px of the stage covered by the inspector, so the focus sits in what is left (#91). */
+  /**
+   * Px of the stage covered by the inspector, so the focus sits in what is left (#91). The inset
+   * asked for: refits and `data-orrery-inset` read it. The projection offset actually drawn eases
+   * to it (`insetEase`, #394).
+   */
   private inset = { right: 0, bottom: 0, top: 0 }
+  /** The inset the projection window is drawn with: eases to `inset` over INSET_EASE_MS (#394). */
+  private readonly insetEase = new InsetEase({ right: 0, bottom: 0, top: 0 })
+  /**
+   * The canvas was resized since the last frame. The page's inset measure runs in the same
+   * ResizeObserver pass as resize(), in either order, so an inset that arrives with a window
+   * resize is cut too, not eased (#394). It survives a paused rAF (a hidden tab), so the first
+   * inset after one is a cut; accepted.
+   */
+  private resizedSinceFrame = false
   /**
    * The key of the pick the camera is on its way to, or has reached (#349): `data-orrery-landed`
    * carries it once the flight is in, so the destination panel can open when it settles. Set at a
@@ -2050,6 +2064,11 @@ export class OrreryRenderer {
   setReducedMotion(on: boolean): void {
     if (on === this.reducedMotion) return
     this.reducedMotion = on
+    // An inset ease in progress is a motion: reduced motion cuts it (#394).
+    if (on) {
+      this.insetEase.cut()
+      this.applyInset()
+    }
     this.drift.setReducedMotion(on)
     this.controls.enableDamping = !on
     this.reportDriftOption()
@@ -2080,13 +2099,23 @@ export class OrreryRenderer {
 
   resize(width: number, height: number): void {
     if (width < 1 || height < 1) return
+    const ratio = cappedPixelRatio(window)
+    const changed =
+      width !== this.width || height !== this.height || ratio !== this.renderer.getPixelRatio()
     this.width = width
     this.height = height
     // The satellite layer reads the ratio from the renderer each frame (placeSats).
-    this.renderer.setPixelRatio(cappedPixelRatio(window))
+    this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     this.neon?.setSize(width, height)
     this.camera.aspect = width / height
+    // A window that changed size is not the panel opening: the offset follows it at once (#394).
+    // Only when the size or ratio really changed: a call that changes nothing (the pixel-ratio
+    // watch, the page's effect re-running) must not cut an ease the panel is in the middle of.
+    if (changed) {
+      this.insetEase.cut()
+      this.resizedSinceFrame = true
+    }
     this.applyInset()
     // A preset is framed for an aspect; refit it while the user hasn't moved the camera.
     if (this.preset && this.presetPristine) this.refitPresetNow(this.preset)
@@ -2109,6 +2138,10 @@ export class OrreryRenderer {
     // The inset in force, for the e2e check that the view inset follows the inspector (#203).
     this.canvas.dataset['orreryInset'] =
       `${String(next.right)},${String(next.bottom)},${String(next.top)}`
+    // The projection offset eases to it, over the panel's own slide-in; reduced motion cuts (#394).
+    // The framing readers (freeShare, presetReserves, stopDistance, focusRoom) keep `this.inset`: they plan the
+    // camera for where the view will end up, not for a frame part way.
+    this.insetEase.retarget(next, performance.now(), this.reducedMotion || this.resizedSinceFrame)
     this.applyInset()
     // The picture moved by the sheet: a preset is fitted for where it now sits.
     if (changed) this.refitPreset()
@@ -2128,8 +2161,9 @@ export class OrreryRenderer {
     this.markDirty()
   }
 
+  /** Sets the projection window from the inset being drawn, which trails `inset` while it eases. */
   private applyInset(): void {
-    const { right, bottom, top } = this.inset
+    const { right, bottom, top } = this.insetEase.value
     if (right === 0 && bottom === top) this.camera.clearViewOffset()
     else
       this.camera.setViewOffset(
@@ -3197,6 +3231,15 @@ export class OrreryRenderer {
       else this.endOpening(opening)
     }
     this.flushReaim()
+    // The panel's inset eases in (#394): each step moves the projection window and is drawn. The
+    // step that lands on the target answers true too, so the settled view is drawn; the frame after
+    // it finds nothing moving and the loop stops.
+    this.resizedSinceFrame = false
+    const insetMoving = this.insetEase.step(now)
+    if (insetMoving) {
+      this.applyInset()
+      this.dirty = true
+    }
     const clock = this.clock.motion()
     const moving = clock.playing && clock.rate > 1
     const flying = this.flight !== null
@@ -3341,6 +3384,7 @@ export class OrreryRenderer {
       this.fadeEasing ||
       this.drifting ||
       this.layerWants ||
+      insetMoving ||
       this.opening !== null
     this.canvas.dataset['orreryAnimating'] = String(animating)
     const drifting = String(this.drifting)
