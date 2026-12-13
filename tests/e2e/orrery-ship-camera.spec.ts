@@ -59,6 +59,32 @@ test('/?next=1 is the ship style and drifts at home at about 1.2 degrees a secon
   expect(rate).toBeLessThan(1.6)
 })
 
+for (const goes of ['hidden', 'removed'] as const) {
+  test(`a label ${goes} from under the pointer lets the drift go on once the pointer moves (#399)`, async ({
+    page,
+  }) => {
+    await offlineSun(page)
+    await gotoPreview(page)
+    await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'true', { timeout: 30_000 })
+    // A label of our own, where the test can find it: the real ones move.
+    await page.locator('[data-orrery-labels]').evaluate((layer) => {
+      const label = document.createElement('button')
+      label.id = 'test-label'
+      label.style.cssText =
+        'position:fixed;left:200px;top:400px;width:120px;height:60px;z-index:99;pointer-events:auto'
+      layer.append(label)
+    })
+    await page.mouse.move(260, 430)
+    await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'false')
+    await page.locator('#test-label').evaluate((label, how) => {
+      if (how === 'removed') label.remove()
+      else label.style.display = 'none'
+    }, goes)
+    await page.mouse.move(300, 700)
+    await expect(canvas(page)).toHaveAttribute('data-orrery-drifting', 'true')
+  })
+}
+
 test('a key press pauses the home drift and lets the loop stop', async ({ page }) => {
   await offlineSun(page)
   await gotoPreview(page)

@@ -385,6 +385,9 @@ export interface OrreryRendererOptions {
   drift?: boolean
 }
 
+const isOnLabel = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest('[data-orrery-labels]') !== null
+
 export class OrreryRenderer {
   readonly canvas: HTMLCanvasElement
   private readonly renderer: WebGLRenderer
@@ -2015,17 +2018,25 @@ export class OrreryRenderer {
     this.drift.hold(performance.now())
   }
 
+  /** Whether the pointer is over a label: the last thing it entered says so. */
+  private overLabel = false
+
+  private setOverLabel(on: boolean): void {
+    if (on === this.overLabel) return
+    this.overLabel = on
+    this.drift.setHover(on)
+    // The loop let go of the drift while it was held: wake it.
+    if (!on) this.markDirty()
+  }
+
+  // A label removed from under the pointer gets no `pointerout`, so entering anything else
+  // counts as leaving it too (#399).
   private readonly onPointerOver = (e: Event) => {
-    if (e.target instanceof Element && e.target.closest('[data-orrery-labels]')) {
-      this.drift.setHover(true)
-    }
+    this.setOverLabel(isOnLabel(e.target))
   }
 
   private readonly onPointerOut = (e: Event) => {
-    if (!(e.target instanceof Element) || !e.target.closest('[data-orrery-labels]')) return
-    this.drift.setHover(false)
-    // The loop let go of the drift while it was held: wake it.
-    this.markDirty()
+    if (isOnLabel(e.target)) this.setOverLabel(false)
   }
 
   private readonly onVisible = () => {
