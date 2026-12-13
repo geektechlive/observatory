@@ -33,6 +33,27 @@
   backdrop-filter: blur(6px);
 }
 
+/* The age of the aircraft positions (#390), top right: the credits and the legend have the
+   bottom left corner. */
+.aircraftStatus {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  background: var(--scrim);
+  border: 1px solid var(--plate-edge);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--bone-dim);
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+
+.aircraftStatus:empty {
+  display: none;
+}
+
 .imageryToggle,
 .airToggle {
   position: absolute;

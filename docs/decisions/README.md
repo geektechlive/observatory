@@ -49,3 +49,4 @@ that makes the decision.
 | [0039](0039-the-control-rail-folds-its-layer-groups.md)           | The control rail folds its layer groups, and each switch hint is one line                                     | #273           |
 | [0040](0040-the-orrery-is-home-and-data-lives-at-destinations.md) | The orrery is the home page; the data lives at destinations inside it, behind a preview switch until the flip | #274, #276     |
 | [0041](0041-sun-and-moon-times-fall-back-to-the-browser.md)       | Sun and Moon times fall back to the browser when USNO is down; the endpoint still answers 503                 | #381, #307     |
+| [0042](0042-aircraft-may-be-an-hour-old.md)                       | Aircraft refresh every 15 minutes and may be an hour old in an outage, with their age shown                   | #390, #396     |

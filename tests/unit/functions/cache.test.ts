@@ -377,6 +377,67 @@ describe('cachedJson stale-if-error', () => {
     expect(await res.text()).toBe('{"fresh":1}')
   })
 
+  it('serves nothing older than maxStaleSeconds, failing or refreshing (#390)', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(t0)
+    const tc = makeCtx()
+    const opts = { maxStaleSeconds: 3600 }
+    await cachedJson(tc.ctx, 'k', 900, async () => ({ body: '{"good":1}' }), opts)
+    await tc.settle()
+
+    now.mockReturnValue(t0 + 3_600_000)
+    const old = await cachedJson(tc.ctx, 'k', 900, failing, opts)
+    expect(old.headers.get('X-Cache')).toBe('REVALIDATING')
+    await tc.settle()
+    const stale = await cachedJson(tc.ctx, 'k', 900, failing, opts)
+    expect(stale.headers.get('X-Cache')).toBe('STALE')
+
+    now.mockReturnValue(t0 + 3_601_000)
+    const gone = await cachedJson(tc.ctx, 'k', 900, failing, opts)
+    expect(gone.status).toBe(503)
+    expect(gone.headers.get('X-Cache')).toBe('NEG')
+  })
+
+  it('waits for a fresh answer when the stored one is past maxStaleSeconds (#390)', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(t0)
+    const tc = makeCtx()
+    const opts = { maxStaleSeconds: 3600 }
+    await cachedJson(tc.ctx, 'k', 900, async () => ({ body: '{"good":1}' }), opts)
+    await tc.settle()
+
+    now.mockReturnValue(t0 + 3_601_000)
+    const res = await cachedJson(tc.ctx, 'k', 900, async () => ({ body: '{"fresh":1}' }), opts)
+    expect(res.headers.get('X-Cache')).toBe('MISS')
+    expect(await res.text()).toBe('{"fresh":1}')
+  })
+
+  it('holds a negative entry for the error Retry-After, only when asked and up to the cap (#390)', async () => {
+    const heldFor = async (after: string | null, opts?: { maxNegativeSeconds: number }) => {
+      const store = installFakeCache()
+      const tc = makeCtx()
+      const refused = async () => {
+        const res = upstreamError(429, 'over quota')
+        if (after !== null) res.headers.set('Retry-After', after)
+        return res
+      }
+      const first = await cachedJson(tc.ctx, 'k', 900, refused, opts)
+      await tc.settle()
+      const replay = await cachedJson(tc.ctx, 'k', 900, refused, opts)
+      // A browser must not hold our error for longer than a minute, whatever we do.
+      expect(first.headers.get('Cache-Control')).toBe('public, max-age=60')
+      expect(replay.headers.get('X-Cache')).toBe('NEG')
+      expect(replay.headers.get('Cache-Control')).toBe('public, max-age=60')
+      const entry = [...store].find(([url]) => url.includes('neg'))?.[1]
+      return new Headers(entry?.headers).get('Cache-Control')
+    }
+    const opts = { maxNegativeSeconds: 3600 }
+    expect(await heldFor('900', opts)).toBe('public, max-age=900')
+    expect(await heldFor('50000', opts)).toBe('public, max-age=3600')
+    expect(await heldFor('5', opts)).toBe('public, max-age=60')
+    expect(await heldFor(null, opts)).toBe('public, max-age=60')
+    expect(await heldFor('Wed, 21 Oct 2026 07:28:00 GMT', opts)).toBe('public, max-age=60')
+    expect(await heldFor('900')).toBe('public, max-age=60')
+  })
+
   it('replays the error kind on a neg hit when there is no stale body', async () => {
     const tc = makeCtx()
     await cachedJson(tc.ctx, 'k', 100, async () => contractError('Invalid EONET response'))

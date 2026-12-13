@@ -229,7 +229,7 @@ export const PROVIDERS = {
     id: 'adsb-lol',
     name: 'adsb.lol',
     url: 'https://adsb.lol/',
-    gives: 'Aircraft near you, as they report themselves.',
+    gives: 'Aircraft over eight busy regions, as they report themselves.',
     credit: 'Aircraft: adsb.lol (ODbL)',
   },
   gdacs: {

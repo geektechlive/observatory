@@ -286,8 +286,8 @@ export const CHECKS = [
     check: (b) => Array.isArray(b?.forecasts),
   },
   {
-    // An empty list means every one of the 8 regions failed; one failed region already
-    // marks the answer degraded, which fails the probe by itself.
+    // Every region failing is a 503, or the last good list as STALE for an hour (ADR 0042);
+    // one failed region marks the answer degraded, which fails the probe by itself.
     path: '/api/aircraft',
     requires: 'a non-empty aircraft array',
     check: (b) => Array.isArray(b?.aircraft) && b.aircraft.length > 0,

@@ -181,30 +181,47 @@ async function replayNeg(negHit: Response): Promise<Response> {
   const body = await negHit.text()
   const headers = new Headers(negHit.headers)
   headers.set('X-Cache', 'NEG')
+  headers.set('Cache-Control', NEG_CLIENT_CACHE_CONTROL)
   return new Response(body, { status: negStatus(negHit), headers })
+}
+
+/** A producer's error headers that its negative entry keeps. */
+const PASSED_ERROR_HEADERS = [
+  'X-Upstream-Status',
+  'X-Upstream-Detail',
+  'X-Data-Source',
+  'Retry-After',
+  'X-Queue',
+] as const
+
+/** What a visitor's browser may hold of an error: never more than a minute, however long we wait. */
+const NEG_CLIENT_CACHE_CONTROL = `public, max-age=${NEG_TTL_SECONDS}`
+
+/** How long to leave a failing upstream alone: its Retry-After in seconds, within the caller's cap. */
+function negativeTtl(from: Headers | null, maxSeconds: number): number {
+  const asked = Number(from?.get('Retry-After') ?? NaN)
+  if (!Number.isFinite(asked)) return NEG_TTL_SECONDS
+  return Math.max(NEG_TTL_SECONDS, Math.min(Math.ceil(asked), maxSeconds))
 }
 
 /**
  * Store a short-lived negative entry so a failing upstream is retried at most once per
- * minute instead of on every request. Stored at status 200 with the real status in
- * X-Neg-Status so the Cache API never rejects the entry.
+ * minute (or per Retry-After, see `maxNegativeSeconds`) instead of on every request. Stored at
+ * status 200 with the real status in X-Neg-Status so the Cache API never rejects the entry.
  */
-/** A producer's error headers that its negative entry keeps. */
-const PASSED_ERROR_HEADERS = ['X-Upstream-Status', 'Retry-After', 'X-Queue'] as const
-
 function storeNegative(
-  ctx: CacheCtx,
-  cache: Cache,
-  negReq: Request,
+  slot: CacheSlot,
   status: number,
   body: string,
   kind: ErrorKind,
   from: Headers | null = null,
 ): Response {
+  const { ctx, cache, negReq } = slot
+  const ttl = negativeTtl(from, slot.maxNegativeSeconds)
   const headers = new Headers({
     'Content-Type': 'application/json',
-    'Cache-Control': `public, max-age=${NEG_TTL_SECONDS}`,
-    'X-Cache-TTL': String(NEG_TTL_SECONDS),
+    'Cache-Control': `public, max-age=${ttl}`,
+    'X-Cache-TTL': String(ttl),
     'X-Neg-Status': String(status),
     [ERROR_KIND_HEADER]: kind,
   })
@@ -218,6 +235,7 @@ function storeNegative(
 
   const out = new Headers(headers)
   out.set('X-Cache', 'NEG')
+  out.set('Cache-Control', NEG_CLIENT_CACHE_CONTROL)
   return new Response(body, { status, headers: out })
 }
 
@@ -243,6 +261,7 @@ interface CacheSlot {
   cacheReq: Request
   negReq: Request
   ttlSeconds: number
+  maxNegativeSeconds: number
 }
 
 /**
@@ -254,7 +273,7 @@ async function produceAndStore(
   slot: CacheSlot,
   produce: () => Promise<CacheableResult>,
 ): Promise<Response> {
-  const { ctx, cache, key, cacheReq, negReq } = slot
+  const { ctx, cache, key, cacheReq } = slot
 
   let result: CacheableResult
   const started = Date.now()
@@ -268,7 +287,7 @@ async function produceAndStore(
     const body = JSON.stringify({
       error: isContract ? 'Invalid upstream response' : 'Upstream unavailable',
     })
-    return storeNegative(ctx, cache, negReq, statusFor(kind), body, kind)
+    return storeNegative(slot, statusFor(kind), body, kind)
   }
 
   if (result instanceof Response) {
@@ -276,7 +295,7 @@ async function produceAndStore(
     if (result.ok) return result
     const kind = errorKindOf(result)
     const body = (await result.text()) || JSON.stringify({ error: 'Upstream error' })
-    return storeNegative(ctx, cache, negReq, statusFor(kind), body, kind, result.headers)
+    return storeNegative(slot, statusFor(kind), body, kind, result.headers)
   }
 
   const effectiveTtl = result.ttl ?? slot.ttlSeconds
@@ -337,13 +356,19 @@ async function produceAndStore(
  * @param opts.staleIfError  false for an inner raw-feed cache nested in a handler's own
  *                     cache: an old raw body would be parsed and re-cached by the outer
  *                     layer as a fresh MISS, hiding its age. It turns off both fallbacks.
+ * @param opts.maxStaleSeconds  the oldest entry either fallback may serve, for data that is
+ *                     wrong rather than old after a while (aircraft, #390). Default: the 24 h
+ *                     the entry is stored.
+ * @param opts.maxNegativeSeconds  lets a negative entry last as long as the error's
+ *                     `Retry-After` (seconds), up to this, for an upstream with a daily quota
+ *                     (#390). Default: always 60 s.
  */
 export async function cachedJson(
   ctx: CacheCtx,
   key: string,
   ttlSeconds: number,
   produce: () => Promise<CacheableResult>,
-  opts: { staleIfError?: boolean } = {},
+  opts: { staleIfError?: boolean; maxStaleSeconds?: number; maxNegativeSeconds?: number } = {},
 ): Promise<Response> {
   const cache = caches.default
   const origin = new URL(ctx.request.url).origin
@@ -354,13 +379,19 @@ export async function cachedJson(
     cacheReq: keyToRequest(origin, key),
     negReq: keyToRequest(origin, `${key}:neg`),
     ttlSeconds,
+    maxNegativeSeconds: opts.maxNegativeSeconds ?? NEG_TTL_SECONDS,
   }
 
   const hit = await cache.match(slot.cacheReq)
   const timing = hit ? entryTiming(hit) : undefined
   if (hit && timing && timing.age <= timing.ttl) return replayHit(hit, timing.age, timing.ttl)
   const stale =
-    hit && timing && opts.staleIfError !== false ? { entry: hit, age: timing.age } : undefined
+    hit &&
+    timing &&
+    opts.staleIfError !== false &&
+    timing.age <= (opts.maxStaleSeconds ?? Number.POSITIVE_INFINITY)
+      ? { entry: hit, age: timing.age }
+      : undefined
 
   const negHit = await cache.match(slot.negReq)
   if (negHit) {

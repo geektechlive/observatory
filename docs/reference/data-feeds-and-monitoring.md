@@ -201,7 +201,7 @@ mean day to day:
 - Response caching is the Cloudflare Cache API (`caches.default`), not KV. The cache key's host
   must be one the zone serves, or `cache.put()` is a silent no-op; the helper derives it from the
   request's own origin.
-- Lookup order is the positive key then `${key}:neg`, so a 60 s negative entry can never shadow
+- Lookup order is the positive key then `${key}:neg`, so a negative entry (60 s, or longer where a handler sets `maxNegativeSeconds`) can never shadow
   fresh data. A non-ok producer `Response` is an error; a 2xx one is an uncached passthrough
   (unused since launches went KV-first in #30).
 - Never proxy an upstream status code: `upstreamError()` is always 503, with the upstream status
@@ -222,17 +222,28 @@ mean day to day:
   It is never stored as the answer: the cache keeps serving the last good list as STALE (24 h)
   rather than replacing it with an empty one. The cache key is `firms:fires:viirs:v2`.
 
-### Aircraft (`/api/aircraft`, #390)
+### Aircraft (`/api/aircraft`, #390, ADR 0042)
 
-- Eight adsb.lol regions, at most 6 requests in flight (a Worker invocation can have 6
-  connections waiting for response headers and queues the rest, and a queued fetch's 12 s timeout
-  is already running). A failed region is recorded, never swallowed: the degraded 200 carries
-  `X-Error-Kind` (`contract` only when every region answered an unreadable payload), `X-Data-Source: adsb.lol`, `X-Upstream-Status` (the distinct
-  HTTP statuses, if any) and `X-Upstream-Detail` (counts, e.g. `http-429=2,timeout=1`).
+- **The quota rules everything.** Without a key adsb.lol allows 500 requests a day per IP
+  (https://www.adsb.lol/docs/open-data/api.md), and Cloudflare's egress IPs are shared. So: a
+  15-minute TTL, the first of the eight regions asked alone, and no further region after a 429.
+- **At most 6 requests in flight.** A Worker invocation can have 6 connections waiting for response
+  headers and queues the rest, and a queued fetch's 12 s timeout is already running.
+- **Every region failing is an error** (503 `upstream`, or 500 `contract` when every answer was
+  unreadable), never an empty list: the last good one is served as STALE until it is an hour old
+  (`maxStaleSeconds`). After a 429 our negative entry lasts as long as `Retry-After`, 15 minutes
+  without one, an hour at most (`maxNegativeSeconds`); browsers still hold the error for 60 s only.
+- **Some regions failing** is a degraded 200 with the rest. Both kinds carry `X-Error-Kind`,
+  `X-Data-Source: adsb.lol`, `X-Upstream-Status` (the distinct HTTP statuses, if any) and
+  `X-Upstream-Detail` (counts, e.g. `http-429=1,skipped=7`; `skipped` was never asked).
+- **The 700 cap is shared**, one plane from each region in turn (#396). Filled region by region it
+  went to the US ones: on 2026-12-13 production answered 700 aircraft, all in the Americas.
+- The map shows the positions' age and drops them after an hour (`src/lib/aircraftAge.ts`).
 - On 2026-12-03 a preview from Cloudflare showed `timeout=1` to `timeout=2` of 8 with all 8 in
-  flight, and four clean refreshes in a row (0.5 to 6.9 s) with the cap of 6. adsb.lol answered
-  200 from Cloudflare throughout, so it does not refuse datacenter IPs.
-- The same rule covers `solar-cycle`, `geomag`, `solar-wind` and `sdo-times` (#391);
+  flight, and four clean refreshes in a row (0.5 to 6.9 s) with the cap of 6. The same day
+  production was refused with 429 in 6 and then all 8 regions: the quota, not a block on
+  datacenter IPs.
+- The rule that a degraded answer names its failure also covers `solar-cycle`, `geomag`, `solar-wind` and `sdo-times` (#391);
   `tests/unit/degraded-scan.test.ts` fails when a handler file returns `degraded:` without ever
   naming `X-Error-Kind` (a file-level heuristic; the per-handler tests are the real check). The
   no-key branches of `fires` and `air-quality` stay unmarked on purpose: a missing key is our

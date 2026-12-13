@@ -6,7 +6,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { onRequest as aircraft } from '../../../functions/api/aircraft'
 import { onRequest as geomag } from '../../../functions/api/geomag'
 import { onRequest as solarCycle } from '../../../functions/api/solar-cycle'
 import { onRequest as solarWind } from '../../../functions/api/solar-wind'
@@ -34,7 +33,6 @@ describe('degraded answers carry X-Error-Kind and X-Data-Source (#391)', () => {
   })
 
   const cases: [string, unknown, string, string][] = [
-    ['aircraft', aircraft, '/api/aircraft', 'adsb.lol'],
     ['solar-cycle', solarCycle, '/api/solar-cycle', 'cycle,kp-forecast'],
     ['geomag', geomag, '/api/geomag', 'dst,bz'],
     ['solar-wind', solarWind, '/api/solar-wind', 'kp,plasma'],

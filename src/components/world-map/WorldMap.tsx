@@ -17,8 +17,10 @@ import { useEvents } from '@/hooks/useEvents'
 import { useFires } from '@/hooks/useFires'
 import { useGdacs } from '@/hooks/useGdacs'
 import { useIss } from '@/hooks/useIss'
+import { useNow } from '@/hooks/useNow'
 import { useNwsAlerts } from '@/hooks/useNwsAlerts'
 import { useQuakes } from '@/hooks/useQuakes'
+import { currentAircraft } from '@/lib/aircraftAge'
 import { ISS_LABEL_FONT, warmBasemapPaint } from '@/lib/basemap'
 import { gibsCreditSource, modisSource, nightLightsSource, precipitationSource } from '@/lib/gibs'
 import {
@@ -47,6 +49,7 @@ import type { NwsFeature } from '@/schemas/nws'
 import type { Quake } from '@/schemas/quakes'
 import { type LayerKey, useUiStore } from '@/store/ui'
 
+import { AircraftStatus } from './AircraftStatus'
 import { MapLegend } from './MapLegend'
 import styles from './world-map.module.css'
 
@@ -109,6 +112,9 @@ function quakesToGeoJson(
     })),
   }
 }
+
+// How often the aircraft's age on the map is brought up to date.
+const AIRCRAFT_AGE_TICK_MS = 30_000
 
 // Gap between the credits corner and the legend above it (#384).
 const CREDIT_GAP_PX = 10
@@ -229,7 +235,9 @@ export function WorldMap({ layers: given }: WorldMapProps = {}) {
   const { data: firesData } = useFires(layers.fires)
   const { data: airData } = useAirQuality(layers.air)
   const { data: nwsData } = useNwsAlerts(layers.nws)
-  const { data: aircraftData } = useAircraft(layers.aircraft)
+  const { data: aircraftData, isError: aircraftFailed } = useAircraft(layers.aircraft)
+  const now = useNow(AIRCRAFT_AGE_TICK_MS).getTime()
+  const planes = currentAircraft(aircraftData, now)
   const { data: buoysData } = useBuoys(layers.buoys)
   const eonetFailed = useUiStore((s) => s.sourceErrors['eonet'] === true)
 
@@ -721,8 +729,8 @@ export function WorldMap({ layers: given }: WorldMapProps = {}) {
   useEffect(() => {
     if (!mapLoaded || !mapRef.current) return
     const src = mapRef.current.getSource<GeoJSONSource>('aircraft')
-    if (src) void src.setData(aircraftToGeoJson(aircraftData?.aircraft ?? []))
-  }, [mapLoaded, aircraftData])
+    if (src) void src.setData(aircraftToGeoJson(planes))
+  }, [mapLoaded, planes])
 
   useEffect(() => {
     if (!mapLoaded || !mapRef.current) return
@@ -804,6 +812,7 @@ export function WorldMap({ layers: given }: WorldMapProps = {}) {
     <div className={styles.mapWrap ?? ''}>
       <div ref={containerRef} className={styles.container ?? ''} />
       <MapLegend events={events?.events ?? []} issVisible={position !== null} />
+      {layers.aircraft && <AircraftStatus data={aircraftData} failed={aircraftFailed} now={now} />}
       {eonetFailed && (
         <div className={styles.eonetBadge ?? ''} role="status" aria-live="polite">
           EONET unavailable

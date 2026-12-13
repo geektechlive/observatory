@@ -179,7 +179,7 @@ export const SOURCES: Record<SourceName, SourceContract> = {
     maxAgeMs: 3 * HOUR,
     required: (data) => isRecord(data) && Array.isArray(data['forecasts']),
   },
-  aircraft: { label: 'Aircraft', headline: false, maxAgeMs: 5 * MINUTE, required: hasContent },
+  aircraft: { label: 'Aircraft', headline: false, maxAgeMs: 20 * MINUTE, required: hasContent },
   'air-quality': {
     label: 'Air Quality',
     headline: false,
