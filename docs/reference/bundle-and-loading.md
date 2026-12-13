@@ -385,6 +385,22 @@ Cloudflare Web Analytics (RUM) through GraphQL: `rumWebVitalsEventsAdaptiveGroup
 "observatory.geektechlive.com"`, values in microseconds. The owner prefers Cloudflare's free tools
 over Lighthouse.
 
+**Reading it at our traffic.** Ask one day at a time and look at `avg { sampleInterval }`: a row
+with an interval of 10 is one recorded event shown as 10. `navigationType: routing-apis` rows are
+moves inside the page, not page loads. `scripts/perf-home.mjs` runs may appear as iPhone visits.
+
+**After the flip (2026-12-03 to 2026-12-13): too few visits to judge.** Four page-load events:
+
+| Day (UTC) | From              | Load    | First paint  |
+| --------- | ----------------- | ------- | ------------ |
+| Dec 3     | US iPhone         | 3.6 s   | 1.5 s        |
+| Dec 7     | Canada, Edge      | 1.7 s   | not reported |
+| Dec 11    | Hong Kong, iPhone | 100.9 s | 14.8 s       |
+| Dec 13    | China, desktop    | 10.4 s  | 0.9 s        |
+
+The first is probably our own Slow 4G run (its first paint was 1.51 to 1.55 s). The two slow ones
+are far from the US; the cause is unknown. ADR 0017 stands.
+
 ## Baseline after the flip (#292, 2026-12-03)
 
 Local builds of the flip's parent and of the flip, gzip -9 of each file (`node scripts/check-bundle.mjs` rounds to 0.1 kB; these are bytes).
