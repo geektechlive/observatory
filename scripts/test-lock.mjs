@@ -13,6 +13,7 @@
  *   mkdir is atomic; a lock whose holder has died is cleared.
  * - After a long run the next one waits out a cool-down, then for the 1-minute load
  *   average to fall below half the cores (capped, so a busy machine can't stall it).
+ * - While it runs, a Mac is kept from idle sleep (#401).
  * - The child gets OBS_TEST_LOCK_HELD=1, so verify's inner test steps re-enter
  *   instead of deadlocking, and playwright/vitest configs refuse to start without it.
  */
@@ -46,6 +47,25 @@ export function cooldownWaitMs(last, now) {
 /** The machine is quiet enough to start when load is below half the cores. */
 export function loadIsQuiet(load1, ncpu) {
   return load1 < ncpu / 2
+}
+
+/**
+ * On battery macOS idle-sleeps in the middle of a run, and every spec running then times out
+ * (#401). `-w` ends the hold with the run. A closed lid or the power button still sleeps it.
+ */
+export function keepAwakeArgs(platform, pid) {
+  return platform === 'darwin' ? ['caffeinate', '-i', '-w', String(pid)] : null
+}
+
+/** Best effort: a run without it is still a run. Its cwd is `/`, so it never holds a worktree. */
+function keepAwake() {
+  const args = keepAwakeArgs(process.platform, process.pid)
+  if (!args) return
+  const child = spawn(args[0], args.slice(1), { stdio: 'ignore', cwd: '/' })
+  child.on('error', (err) => {
+    console.error(`test-lock: the machine may sleep during this run (${err.message})`)
+  })
+  child.unref()
 }
 
 function readOwner(lockDir) {
@@ -250,6 +270,7 @@ async function main(argv) {
   })
   await acquire(paths.lockDir, argv.join(' '))
   lockDir = paths.lockDir
+  keepAwake()
   await settle(paths.lastFile)
   startedAt = Date.now() // the run's own length decides the next cool-down, not our wait
   return run({ ...process.env, [HELD_ENV]: '1' })

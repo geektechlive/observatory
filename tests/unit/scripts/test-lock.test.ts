@@ -8,6 +8,7 @@ import {
   cooldownWaitMs,
   HELD_ENV,
   holderAlive,
+  keepAwakeArgs,
   loadIsQuiet,
   recordChild,
   releaseLock,
@@ -47,6 +48,17 @@ describe('loadIsQuiet', () => {
 
   it('is busy at or above half the cores', () => {
     expect(loadIsQuiet(9, 18)).toBe(false)
+  })
+})
+
+// #401: on battery the Mac idle-slept in the middle of an e2e run, and nine specs timed out.
+describe('keepAwakeArgs', () => {
+  it('holds off idle sleep on a Mac for as long as the run lives', () => {
+    expect(keepAwakeArgs('darwin', 42)).toEqual(['caffeinate', '-i', '-w', '42'])
+  })
+
+  it('does nothing elsewhere', () => {
+    expect(keepAwakeArgs('linux', 42)).toBeNull()
   })
 })
 
