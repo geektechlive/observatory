@@ -130,9 +130,15 @@ tests/e2e/orrery-soak.spec.ts`), so run it after a change to the frame loop, a l
   the original; window capture listeners (the drift's hold) see both, which is harmless. While
   Look closer is open the labels layer is `visibility: hidden`, so nothing is forwarded to the
   orrery behind the model. Before, 24 wheel steps over a re-entry label left the camera where it
-  was. A touch pinch that starts with a finger on a label is not forwarded: in headless Chromium
-  with touch emulation (1440 x 900, 2026-12-03) it left the camera where it was, while the same
-  pinch on the canvas zoomed it in about tenfold. Real phones are untested.
+  was.
+- **A pinch with a finger on a label zooms too (#393).** A touch belongs to the element it lands
+  on, so a finger on a label button never reached OrbitControls. One finger stays the label's, so a
+  tap opens it. Once two are down, `handPinchToCanvas` (`lib/orrery/labelPinch.ts`) has the canvas
+  capture each finger that is on a label and gives it a copy of that finger's `pointerdown`; the
+  browser then sends the real moves and the lift to the canvas, so nothing else is forwarded. The
+  labels carry `touch-action: none`, as the canvas does, or the browser takes the pinch as a page
+  zoom. e2e: `orrery-label-pinch.spec.ts` (Chromium touch through CDP). Not yet tried on a real
+  iPad or phone.
 - **Close-approach labels are capped on a small stage (#130).** Below `SMALL_STAGE_PX` (600 px)
   only `ASTEROID_LABELS_SMALL_STAGE` (6) of the approaches in view keep a label
   (`asteroidLabelKeys`): the hazardous first, then the smallest nominal miss distance (CAD's,
@@ -692,9 +698,8 @@ craft without them, opens the studio with a canvas of its own (ADR 0021).
   the page closes the view (the orrery re-attaches, never left detached). While it loads,
   `DetailLoading` (a status, marked `data-detail-loading`) stands in and Escape leaves it.
 - **Which objects.** `modelForKey` (`modelDescriptor.ts`): `naif:<id>` through
-  `spacecraftDescriptor`, `sat:<norad>` through `modelForSatellite`. The renderer has no
-  satellite family field yet, so only an object's own entry can match; both tables are empty
-  until #194. The home's address no longer carries `detail` (#382, ADR 0040's addendum); only
+  `spacecraftDescriptor`, `sat:<norad>` through `modelForSatellite`: the object's own entry, else
+  its family's stand-in (`satFamily`, by name, group and id; ADR 0028). The home's address no longer carries `detail` (#382, ADR 0040's addendum); only
   the guide's apply path (`useOrreryLink`) still opens the view, and on an object with no model it
   opens the focus alone.
 - **Probes for tests.** The page root carries `data-orrery-detail-scenes`, `-models` and

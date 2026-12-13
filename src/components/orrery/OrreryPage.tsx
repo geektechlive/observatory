@@ -28,6 +28,7 @@ import {
 } from '@/lib/orrery'
 import { dwarfNotice, type OrreryEntryGroup } from '@/lib/orrery/dwarfView'
 import { forwardWheel } from '@/lib/orrery/forwardWheel'
+import { handPinchToCanvas } from '@/lib/orrery/labelPinch'
 import { isLookupKey } from '@/lib/orrery/lookupTrack'
 import { modelForKey, sceneModel } from '@/lib/orrery/modelDescriptor'
 import { moonBodies } from '@/lib/orrery/moonState'
@@ -609,6 +610,13 @@ export function OrreryPage({
     return () => {
       layer.removeEventListener('wheel', onWheel)
     }
+  }, [renderer])
+
+  // A pinch with a finger on a label zooms as it would on the canvas (#393).
+  useEffect(() => {
+    const layer = labelsLayer.current
+    if (!renderer || !layer) return
+    return handPinchToCanvas(layer, renderer.canvas)
   }, [renderer])
 
   // Zoom-to-enter (#261): a fresh zoom-in gesture at the closest zoom on the selected craft

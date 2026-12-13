@@ -300,6 +300,7 @@
   position: absolute;
   transform: translate(8px, -50%);
   pointer-events: auto;
+  touch-action: none; /* as the canvas: a pinch starting here is the orrery's (#393) */
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius);
