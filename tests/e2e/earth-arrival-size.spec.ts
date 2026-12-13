@@ -14,6 +14,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { serveEarthFeeds } from './earthPayload'
 import { serveNearFeeds } from './nearPayload'
 import { gotoPreview } from './openingPayload'
+import { waitForPanel } from './panelHelpers'
 import { offlineSun } from './swpc'
 
 test.setTimeout(120_000)
@@ -71,6 +72,9 @@ for (const size of SIZES) {
         await expect(canvas(page)).toHaveAttribute('data-orrery-focus', 'Earth', {
           timeout: 60_000,
         })
+        // The flight holds Earth at about 15 px while its frame opens, long enough to read as
+        // settled, so the panel (it opens when the flight lands, #349) says when to measure.
+        await waitForPanel(page)
         const radius = await settledRadius(page)
         const openness = await canvas(page).getAttribute('data-orrery-earth-frame')
 

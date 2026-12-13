@@ -173,11 +173,9 @@ test.describe('Spacecraft in the orrery (#93)', () => {
     await page.getByRole('combobox', { name: /find/i }).fill('voyager')
     await expect(page.getByRole('option').first()).toContainText('no data for this date')
     await page.getByRole('option').first().click()
+    const panel = await waitForPanel(page)
     await expect(
-      page
-        .getByRole('complementary')
-        .getByRole('status')
-        .filter({ hasText: 'No data for this date' }),
+      panel.getByRole('status').filter({ hasText: 'No data for this date' }),
     ).toBeVisible()
   })
 })

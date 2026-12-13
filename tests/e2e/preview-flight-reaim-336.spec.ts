@@ -40,6 +40,26 @@ async function openHome(page: Page): Promise<void> {
   })
 }
 
+/**
+ * Waits for the flight home to land: at `end` (home's distance from its target, within 2 percent)
+ * and still. `settled` alone will not do mid-flight: a re-aimed flight turns toward home first, and
+ * for up to 0.9 s of turning its distance does not change, which reads as stopped.
+ */
+async function landedHome(page: Page, end: number): Promise<void> {
+  let before: Vec = (await cameraNow(page)).position
+  await expect
+    .poll(
+      async () => {
+        const now = await cameraNow(page)
+        const still = gap(before, now.position) < now.offset * 0.02
+        before = now.position
+        return still && Math.abs(now.offset - end) / end < 0.02
+      },
+      { intervals: [200], timeout: 60_000 },
+    )
+    .toBe(true)
+}
+
 test('a resize mid-flight home re-aims the flight: it keeps drawing, and ends framed for the new stage', async ({
   page,
 }) => {
@@ -76,7 +96,8 @@ test('a resize mid-flight home re-aims the flight: it keeps drawing, and ends fr
     .toBeLessThanOrEqual(NARROW.height)
   const here: Vec = (await cameraNow(page)).position
   await markDraws(page)
-  const end = (await settled(page)).position
+  await landedHome(page, framedNarrow)
+  const end = (await cameraNow(page)).position
   const travelled = gap(here, end)
   expect(travelled).toBeGreaterThan(10)
   const drawn = (await drawnPositions(page)).map((d) => gap(here, d))
@@ -158,9 +179,8 @@ const flightTimes = (page: Page): Promise<FlightTimes> =>
   })
 
 /**
- * Close Mars and wait for the flight home to land at `end` (its distance from its target within
- * 2 percent) and stop. `during` runs as soon as the flight is under way. Returns its page-clock
- * times.
+ * Close Mars and wait for the flight home to land at `end` and stop. `during` runs as soon as the
+ * flight is under way. Returns its page-clock times.
  */
 async function flyHome(page: Page, end: number, during: () => Promise<void>): Promise<FlightTimes> {
   await page.evaluate(() => {
@@ -175,18 +195,7 @@ async function flyHome(page: Page, end: number, during: () => Promise<void>): Pr
     .poll(() => awayFrom(page, atMars), { intervals: [20], timeout: 30_000 })
     .toBeGreaterThan(10)
   await during()
-  let before: Vec = (await cameraNow(page)).position
-  await expect
-    .poll(
-      async () => {
-        const now = await cameraNow(page)
-        const still = gap(before, now.position) < now.offset * 0.02
-        before = now.position
-        return still && Math.abs(now.offset - end) / end < 0.02
-      },
-      { intervals: [200], timeout: 60_000 },
-    )
-    .toBe(true)
+  await landedHome(page, end)
   return flightTimes(page)
 }
 

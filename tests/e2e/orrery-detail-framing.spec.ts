@@ -2,7 +2,7 @@
  * "Look closer" framing and layout (#205): the model is framed by its full bounds, so no part
  * is cropped at the default view or at the zoom-out limit, and the canvas sits between the top
  * bar and the credit band, so nothing draws under the credit line (a licence term), the title
- * or the controls. The shipped JWST and Parker models load for real (SwiftShader); Psyche is
+ * or the controls. The shipped JWST and Parker models load for real; Psyche is
  * the code-built stand-in. The canvas probe `data-detail-fit` is the model's projected
  * bounding box in CSS px from the canvas's top left: "minX,minY,maxX,maxY".
  */

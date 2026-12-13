@@ -9,7 +9,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
 import { serveNeo } from './neoPayload'
-import { closePanel } from './panelHelpers'
+import { closePanel, waitForPanel } from './panelHelpers'
 import { serveSats } from './satPayload'
 import { offlineSun } from './swpc'
 
@@ -37,7 +37,7 @@ async function focus(page: Page, query: string, option: RegExp) {
 test('the ISS has a Look closer view that loads its NASA model', async ({ page }) => {
   await openOrrery(page)
   await focus(page, 'ISS', /^ISS/)
-  const inspector = page.getByRole('complementary')
+  const inspector = await waitForPanel(page)
   await expect(inspector.getByRole('heading', { name: 'ISS (ZARYA)' })).toBeVisible()
   await page.getByRole('button', { name: 'Look closer' }).click()
   const view = page.locator('[data-detail-view]')
@@ -72,9 +72,8 @@ test('another active satellite shows the generic bus as a labelled stand-in', as
 
 test('a Starlink satellite has no Look closer button', async ({ page }) => {
   await openOrrery(page, '#orrery?focus=sat:44000')
-  await expect(
-    page.getByRole('complementary').getByRole('heading', { name: 'STARLINK-1' }),
-  ).toBeVisible()
+  const panel = await waitForPanel(page)
+  await expect(panel.getByRole('heading', { name: 'STARLINK-1' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Look closer' })).toHaveCount(0)
 })
 
@@ -100,7 +99,8 @@ async function chooseInScene(page: Page, id: string, name: string) {
   await canvas(page).evaluate((c) => {
     c.setAttribute('data-orrery-px', '')
   })
-  await expect(page.getByRole('complementary').getByRole('heading', { name })).toBeVisible()
+  const panel = await waitForPanel(page)
+  await expect(panel.getByRole('heading', { name })).toBeVisible()
 }
 
 test('the chosen ISS is drawn as its own model, 20 px radius at most, while the Sun is off screen', async ({

@@ -6,7 +6,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { gotoPreview } from './openingPayload'
 import { offlineSun } from './swpc'
-import { serveTodayFeeds } from './todayPayload'
+import { serveTodayFeeds, settledSheet } from './todayPayload'
 
 test.setTimeout(120_000)
 
@@ -25,6 +25,7 @@ test.describe('a raised Today sheet on a phone (390 px)', () => {
     await expect(handle).toBeVisible({ timeout: 60_000 })
     await handle.click()
     await expect(hub(page)).toBeVisible()
+    await settledSheet(page)
 
     const grab = await handle.boundingBox()
     const expand = await hub(page).getByRole('button', { name: 'Expand' }).boundingBox()

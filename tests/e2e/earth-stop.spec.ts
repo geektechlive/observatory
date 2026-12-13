@@ -6,7 +6,7 @@
  * untouched.
  *
  * Markers are checked through the DOM the page writes (the overlay's list items, their hidden
- * state), not through pixels: headless WebGL cannot be trusted to show the same thing as a GPU.
+ * state), not through pixels, which differ between GPUs.
  */
 import { expect, type Page, test } from '@playwright/test'
 

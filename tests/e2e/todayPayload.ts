@@ -9,7 +9,7 @@
  * - NASA's Deep Space Network, answered straight from eyes.nasa.gov by the page: Voyager 1 and 2 in
  *   contact, or nobody.
  */
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 import { serveNearFeeds } from './nearPayload'
 
@@ -154,4 +154,19 @@ export async function serveTodayFeeds(
   await page.route('https://eyes.nasa.gov/dsn/**', (route) =>
     route.fulfill({ status: 200, contentType: 'text/xml', body: dsnXml(dsn) }),
   )
+}
+
+/**
+ * Waits until the raised sheet can be measured: its list is in (the sheet is short while it loads)
+ * and its 200 ms rise is over.
+ */
+export async function settledSheet(page: Page): Promise<void> {
+  const hub = page.locator('[data-today-hub]')
+  await expect(hub.locator('ol li button').first()).toBeVisible({ timeout: 30_000 })
+  await hub.evaluate(async (el) => {
+    const finite = el
+      .getAnimations({ subtree: true })
+      .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+    await Promise.allSettled(finite.map((a) => a.finished))
+  })
 }

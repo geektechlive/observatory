@@ -17,6 +17,7 @@ import {
   LAUNCH_NAME,
   NEWS_TITLE,
   serveTodayFeeds,
+  settledSheet,
 } from './todayPayload'
 
 test.setTimeout(120_000)
@@ -333,6 +334,7 @@ test.describe('a phone (390 px)', () => {
     await expect(handle(page)).toHaveAttribute('aria-expanded', 'true')
     await expect(hub(page)).toBeVisible()
     await expect(hub(page)).toHaveAttribute('data-placement', 'sheet')
+    await settledSheet(page)
     const sheet = await hub(page).boundingBox()
     expect((sheet?.height ?? 0) + 44).toBeGreaterThan(844 * 0.6)
     expect((sheet?.x ?? -1) + (sheet?.width ?? 0)).toBeLessThanOrEqual(390.5)

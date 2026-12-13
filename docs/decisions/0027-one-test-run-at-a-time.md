@@ -54,6 +54,15 @@ The owner asked for this to be enforced rather than remembered.
 - Revisit if the gate moves off this machine, or if the e2e suite stops being sensitive to
   load. Signs of the second would be per-spec timeouts with headroom, or a single e2e worker.
 
+## Addendum, 2026-12-13 (#398, #401)
+
+- The e2e suite now draws on the GPU (ADR 0043) and peaks at a load of about 8 on 18 cores, where
+  software drawing had reached far higher. The lock, the cool-down and the load wait stay as they
+  are.
+- While a run holds the lock on a Mac, the lock keeps the machine from idle sleep. On battery it had
+  slept for 176 seconds in the middle of a run, and nine specs timed out (#401). A closed lid or
+  the power button still sleeps it.
+
 ## Evidence
 
 - `scripts/test-lock.mjs`, `tests/testLockGuard.ts`, `tests/unit/scripts/test-lock.test.ts`.

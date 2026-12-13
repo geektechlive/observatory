@@ -49,10 +49,10 @@ connects them. Without the binding, `/api/lookup` and `/api/trajectory` answer 5
 
 ## A real GPU in Playwright
 
-Headless Playwright runs on SwiftShader, which the globe calls low tier, so `pnpm verify` never
-draws bloom. To check bloom or capture a real frame, launch Playwright chromium headless with
-`--use-angle=metal --enable-gpu --ignore-gpu-blocklist` and check `data-globe-bloom="bloom"`.
-This needs a Mac.
+On a Mac the e2e suite draws WebGL on the GPU (ADR 0043): `playwright.config.ts` sets
+`channel: 'chromium'` and `--use-angle=metal --enable-gpu`, and `tests/e2e/gpu.spec.ts` fails if it
+falls back to software. Use the same settings in a one-off script that opens a 3D page. Playwright's
+default headless shell draws in software (SwiftShader) and takes about 7 times the CPU.
 
 ## Tests
 

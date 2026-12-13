@@ -136,10 +136,15 @@ test.describe('satellites (#98)', () => {
     await expect
       .poll(async () => Number(await attr(page, 'data-orrery-sat-drawn')))
       .toBeGreaterThan(55)
-    await page.getByRole('combobox', { name: /find/i }).fill('ISS')
-    await page.getByRole('option', { name: /^ISS/ }).first().click()
+    // A Starlink stays a dot. The ISS would not do: once its model is in, its ring follows the
+    // model and outgrows the Sun while the Sun is off screen (ADR 0030, orrery-sat-models.spec).
+    await page.evaluate(() => {
+      window.location.hash = '#place=sat:44000&tab=now'
+    })
     const px = async () =>
       JSON.parse((await attr(page, 'data-orrery-px')) || '{}') as Record<string, number | null>
+    // The panel opens when the flight lands (#349).
+    await waitForPanel(page)
     // Drawn, outside the marker and never as big as the Sun, all on one reading: a frame between
     // two reads can clear the ring (#387).
     await expect

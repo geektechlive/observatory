@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test'
 
 import { e2ePort } from './tests/e2ePort'
 import { assertUnderTestLock } from './tests/testLockGuard'
@@ -10,6 +10,20 @@ assertUnderTestLock(process.env, 'playwright')
 // build (#111).
 const PORT = e2ePort(import.meta.dirname, process.env)
 const BASE_URL = `http://localhost:${PORT}`
+
+/**
+ * The pages are 3D, so the suite draws them on the Mac's GPU (#398). Playwright's default
+ * headless shell draws WebGL in software (SwiftShader), on the CPU. `channel: 'chromium'`
+ * runs the full browser headless, which can reach Metal. `gpu.spec.ts` fails if the
+ * suite ever falls back to software drawing. Elsewhere there is no Metal: keep the default.
+ */
+const ON_THE_GPU: NonNullable<PlaywrightTestConfig['use']> =
+  process.platform === 'darwin'
+    ? {
+        channel: 'chromium',
+        launchOptions: { args: ['--use-angle=metal', '--enable-gpu'] },
+      }
+    : {}
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -25,16 +39,12 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      // Headless Chromium already gets WebGL through SwiftShader. Don't pin
-      // --use-angle=swiftshader: it forces software rendering for every page and
-      // slowed the suite 2.5x, enough to time out instrument.spec. If Chrome drops
-      // the fallback, globe-webgl.spec fails loudly on data-globe-mode (#46).
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], ...ON_THE_GPU },
       testIgnore: '**/mobile.spec.ts',
     },
     {
       name: 'mobile-chrome',
-      use: { ...devices['Pixel 5'] },
+      use: { ...devices['Pixel 5'], ...ON_THE_GPU },
       testMatch: '**/mobile.spec.ts',
     },
   ],

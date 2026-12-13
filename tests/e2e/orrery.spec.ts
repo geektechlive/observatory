@@ -1,7 +1,7 @@
 /**
  * The full-page orrery (#91): its own tab between Earth and Sun, a WebGL view of the
  * planets, search into an inspector, a clock that moves them, and a page that fits
- * phones. Headless Chromium runs WebGL on SwiftShader, which is enough for the planets.
+ * phones.
  */
 import { expect, type Page, test } from '@playwright/test'
 
@@ -102,9 +102,8 @@ test.describe('Orrery (#91)', () => {
     await openOrrery(page)
     await page.getByRole('combobox', { name: /find/i }).fill('mars')
     await page.keyboard.press('Enter')
-    const drawer = page.getByRole('complementary')
-    await expect(drawer).toBeVisible()
-    await page.waitForTimeout(1200) // the camera flight
+    const drawer = await waitForPanel(page)
+    await page.waitForTimeout(1200) // the view eases clear of the drawer once it is open (#394)
     const drawerLeft = (await drawer.boundingBox())?.x ?? 0
     const stageBox = await stage(page).boundingBox()
     const mars = await labelAt(page, 'Mars')

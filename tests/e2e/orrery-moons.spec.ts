@@ -7,6 +7,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { clickRail, openControls, openHome } from './homeOpen'
 import { serveMoons } from './moonPayload'
+import { waitForPanel } from './panelHelpers'
 import { offlineSun } from './swpc'
 
 test.beforeEach(async ({ page }) => {
@@ -79,7 +80,7 @@ test.describe('Moons in the orrery (#107)', () => {
   test('a moon from search opens its inspector and frames its planet', async ({ page }) => {
     await openOrrery(page)
     await find(page, 'Io')
-    const inspector = page.getByRole('complementary')
+    const inspector = await waitForPanel(page)
     await expect(inspector.getByRole('heading', { name: 'Io' })).toBeVisible()
     await expect(inspector).toContainText('Jupiter')
     await expect(inspector).toContainText(/not to scale/i)
