@@ -40,6 +40,17 @@ async function labelsUnder(page: Page, panel: Locator): Promise<string[]> {
   return under
 }
 
+/**
+ * From here nothing moves, so no frame is drawn for the hub's sake. The Pause button, not a key
+ * press: a key holds only the drift, and the fixture's M6.4 quake keeps the news pulse drawing.
+ */
+async function stopMotion(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Pause motion' }).click()
+  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-animating', 'false', {
+    timeout: 30_000,
+  })
+}
+
 test('no scene label sits under the Today hub at home', async ({ page }) => {
   await offlineSun(page)
   await serveEarthFeeds(page)
@@ -60,11 +71,7 @@ test('expanding the hub with the camera still lays the labels out again', async 
   await gotoPreview(page)
   const hub = page.locator('[data-today-hub]')
   await expect(hub).toBeVisible({ timeout: 60_000 })
-  // Any key holds the drift: from here nothing moves, so no frame is drawn for the hub's sake.
-  await page.keyboard.press('Shift')
-  await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-animating', 'false', {
-    timeout: 30_000,
-  })
+  await stopMotion(page)
 
   await hub.getByRole('button', { name: 'Expand' }).click()
   await expect(hub).toHaveAttribute('data-expanded', '')
@@ -94,11 +101,7 @@ for (const expandFirst of [false, true]) {
     await gotoPreview(page)
     const hub = page.locator('[data-today-hub]')
     await expect(hub).toBeVisible({ timeout: 60_000 })
-    // Any key holds the drift: from here nothing moves, so no frame is drawn for the hub's sake.
-    await page.keyboard.press('Shift')
-    await expect(orreryCanvas(page)).toHaveAttribute('data-orrery-animating', 'false', {
-      timeout: 30_000,
-    })
+    await stopMotion(page)
     if (expandFirst) {
       await hub.getByRole('button', { name: 'Expand' }).click()
       await expect(hub).toHaveAttribute('data-expanded', '')
